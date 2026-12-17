@@ -1,46 +1,63 @@
 # TODO — Sugar Gem Rush
 
-> **Status:** Versi **`1.0.5` (build 6)** — 3D Translucent Glass Crystal Sprites (`assets/gems/*.png`), Skor Target 5× Lipat (`7.000`–`130.000`), Licorice Spiral Blockers (`🌀`), & Target Special (`⚡`). Fokus berikutnya: **Phase 2 (`v1.0.6`) — UI Lebih Cerah & Bening + Laser Beam + Crystal Rush! Finale**.
+> **Status:** Versi **`1.0.6` (in-progress)** — Infinite Saga Map (6 Biome Berulang + Jembatan + Partikel), 16 Variasi Arena, 3 Tantangan Baru (*Crystal Lock, Spreading Slime, Countdown Bomb*), Sprite 3D SDF Glossy, & Bright Esports Glass HUD sudah terpasang.
+> **Fokus Berikutnya:** **Phase 4 — Living Board, Grid Besar Bersih, Animasi Lebih Slow & Audio Estetik (`v1.0.7`)**.
 
 ---
 
 ## Phase 1: Fondasi, Engine Match-3 & CI/CD (Done)
 - [x] Setup proyek Godot 4.5 Portrait 9:16 (`project.godot`, `export_presets.cfg`, `scenes/Main.tscn`, `assets/icon_512.png`, `assets/bg_sweet_916.jpg`)
-- [x] Buat 20 level data-driven di `data/levels.json` dengan bentuk papan unik (`cross_step`, `octagon`, `diamond`, `plus`, `heart`, `rect`) + loader `LevelCatalog.gd` + save progress `SaveData.gd`
-- [x] Bangun synthesizer audio prosedural `SfxManager.gd` (combo chime, bomb, laser, rainbow, star, victory, lose)
-- [x] Bangun sprite kristal kaca bening 3D orisinal di `assets/gems/*.png` (`gem_0..5`, `sp_comet`, `sp_prism`, `blocker_licorice`)
-- [x] Bangun engine Swap Match-3 di `GameBoard.gd`: Swipe/Tap swap, auto-cascade, auto-hint 4 detik, Multiplier Spots (`x2..x128`), Nova/Pulse/Comet/Prism, skor target 5× lipat, Ice, Licorice Blocker, & Target Special (`⚡`)
-- [x] **Refactor Modular & `AGENTS.md`:** Pecah `GameBoard.gd` (~1.400 → ~560 baris) menjadi 4 modul bersih di `scripts/board/` (`BoardShapes.gd`, `MatchEngine.gd`, `BoardVfx.gd` + Nova Laser Beams, `EndModal.gd`) & tambah panduan AI `AGENTS.md`.
-- [x] Tambah validator `tools/check_gd.py`, workflow CI/CD `.github/workflows/build-apk.yml`, & notifikasi APK Telegram otomatis
+- [x] Buat 20 level data-driven di `data/levels.json` + loader `LevelCatalog.gd` + save progress `SaveData.gd`
+- [x] Bangun synthesizer audio prosedural `SfxManager.gd` & validator `tools/check_gd.py`
+- [x] Refactor modular `scripts/board/` (`BoardShapes.gd`, `MatchEngine.gd`, `BoardVfx.gd`, `EndModal.gd`, `BoardUiTheme.gd`, `ChallengeRenderer.gd`) + `AGENTS.md` & `LOCKS.md`
+- [x] Workflow CI/CD `.github/workflows/build-apk.yml` + notifikasi APK Telegram
 
 ---
 
-## Phase 2: Bright Crystal Glass UI & Juicy VFX (`v1.0.6`) (Next)
-- [ ] **2.1 Glassmorphic Bright HUD & Board Frame (`GameBoard.gd`):**
-  - [ ] Upgrade Top HUD Pill & Bottom Booster Dock menjadi gaya kaca bening cerah (*frosted glass* + kilau gloss atas + shadow pastel lembut, tanpa kotak gelap berat).
-  - [ ] Perhalus papan kaca biru-aqua bening dengan sudut membulat lembut, inner glass grid tipis, dan *starburst* kilau bintang di atas Special Gem aktif.
-  - [ ] Tambah animasi **Star Milestone Pop** saat bar skor melewati ambang `1★`, `2★`, dan `3★` (bintang membesar + percikan emas + SFX `star`).
-- [ ] **2.2 Full-Length Nova Laser Beams (`GameBoard.gd`):**
-  - [ ] Render sinar laser bercahaya penuh dari ujung ke ujung papan (inti putih + halo warna kristal) setiap kali **Nova Cross** meledak horizontal/vertikal.
-- [ ] **2.3 Blok Crystal Frost 2-Lapis & Animasi Terbang ke Target (`assets/gems/`, `GameBoard.gd`, `data/levels.json`):**
-  - [ ] Generate aset orisinal `frost_layer_1.png` (kristal putih bening) & `frost_layer_2.png` (kristal pink-putih 2-lapis).
-  - [ ] Tambah mekanik kikis 2 lapis + animasi kepingan target **terbang melengkung ke kapsul target di Top HUD** disertai efek *pulse* counter.
-- [ ] **2.4 Selebrasi Akhir *"Crystal Rush!"* (`GameBoard.gd`):**
-  - [ ] Banner perayaan *"MENAKJUBKAN! LEVEL SELESAI!"* + hujan confetti warna-warni.
-  - [ ] Fase **Crystal Rush!**: konversi sisa *moves* satu per satu menjadi Special Gem di papan lalu meledak beruntun dengan laser warna-warni (tersedia *"Ketuk untuk melewati"*).
-  - [ ] Modal Victory cerah dengan mahkota + animasi bintang muncul berurutan (`1★ → 2★ → 3★`).
-- [ ] **2.5 Callout Tebal & Sparkle Hidup (`GameBoard.gd`):**
-  - [ ] Tambah callout besar ber-outline tebal (`SPARKLE!`, `DAZZLING!`, `BRILLIANT!`, `CRYSTAL RUSH!`) dengan efek *pop-in* elastis.
+## Phase 2: Infinite Saga Map, 3D Glossy Gems & Hard Challenges (Done)
+- [x] **2.1 Infinite Loop Saga Map (`scripts/saga/SagaBiomes.gd`, `SagaPropsRenderer.gd`, `SagaMapCanvas.gd`, `MainLobby.gd`):** Peta vertikal tak terbatas dengan 6 biome berulang, jembatan kayu, pita belang S-curve, pin avatar melayang, & generator level `21..∞` di `LevelCatalog.gd`.
+- [x] **2.2 Ultra-Plump 3D SDF Gems (`tools/render_3d_gems.py`, `assets/gems/*.png`):** 8 sprite kristal 3D supersampled (512→256) + bayangan kontak 3D di papan.
+- [x] **2.3 Bright Esports Glass HUD & Rounded Board (`scripts/board/BoardUiTheme.gd`, `GameBoard.gd`):** Top HUD kaca terang, badge MOVES menonjol, ubin papan kaca membulat, & Bottom Booster Dock 3D.
+- [x] **2.4 16 Variasi Arena & 3 Tantangan Hard-Mode (`BoardShapes.gd`, `ChallengeRenderer.gd`, `data/levels.json`):** Tambah 10 arena baru (`donut`, `hourglass`, `twin_towers`, `butterfly`, `castle`, `staircase`, `checker_void`, `h_bridge`, `crown`, `maze_cross`) + **⛓ Crystal Lock**, **🍯 Spreading Sugar Slime**, & **💣 Countdown Bomb**.
 
 ---
 
-## Phase 3: Saga Path Level Map & Audio (`v1.0.7`) (Planned)
-- [ ] **3.1 Saga Path Map di `MainLobby.gd`:** Ganti grid level menjadi peta jalur berliku vertikal (`1 → 2 → ... → 20`) di atas latar pastel dunia kristal dengan node bulat bernomor & bintang.
-- [ ] **3.2 Pre-Level Popup Card:** Tap nomor level menampilkan kartu target + preview ikon + tombol besar glossy `MAIN!`.
-- [ ] **3.3 BGM Ceria & Modal Settings:** Tambah BGM ringan ceria + tombol toggle `BGM` & `SFX` terpisah.
+## Phase 3: Living Board, Grid Besar Bersih, Animasi Slow & Audio Estetik (NEXT TARGET)
+> Referensi feel & ritme: *cozy, bersih, responsif, animasi empuk tidak terburu-buru, dan audio kristal-marimba hangat.*
+
+### 3.1 Grid Kotak Lebih Besar & Bersih Tanpa Tulisan `x2 / x4 / x8` (`scripts/GameBoard.gd`)
+- [ ] **Perbesar Ukuran Papan & Petak:** Perkecil margin kiri-kanan (`14px → 4–6px`) dan padding papan (`_board_rect()`) agar grid terasa besar, lega, dan nyaman disentuh di layar HP 9:16 (seperti referensi).
+- [ ] **Hapus Tulisan `x2 / x4 / x16 / x64` di Dalam Kotak:** Hilangkan seluruh teks/chip angka multiplier dari atas sel papan agar papan 100% bersih dan fokus ke gem 3D. (Efek bonus beruntun tetap bisa berjalan diam-diam lewat kilau warna halus atau combo chain tanpa tulisan di petak.)
+- [ ] **Rasio Gem Lebih Chunky:** Naikkan skala gambar gem di dalam sel (`0.92 → 0.96`) dengan padding sel minimal agar kristal terasa penuh dan empuk.
+
+### 3.2 Pindahkan Semua Tulisan Popup / Callout ke Atas (`scripts/board/BoardVfx.gd`, `scripts/GameBoard.gd`)
+- [ ] **Zona Callout di Atas Papan (Bukan Tengah):** Pindahkan posisi callout (`SPARKLE!`, `DAZZLING!`, `BRILLIANT!`, `NOVA CROSS!`, `SLIME SPREAD!`, `UNLOCKED!`, `DEFUSED!`) ke area aman di **atas papan** (antara Top HUD dan tepi atas board) supaya tidak pernah menutupi gem yang sedang dimainkan.
+- [ ] **Floating Score Ringkas & Tidak Mengganggu:** Buat angka skor `+xxx` tampil kecil-elegan, cepat naik ke atas, dan transparan lembut tanpa menumpuk di tengah grid.
+
+### 3.3 Animasi Lebih Slow, Empuk & Terasa Hidup (`scripts/GameBoard.gd`, `scripts/board/BoardVfx.gd`)
+- [ ] **Perlambat Tempo Animasi (Smooth & Readable):**
+  - Swap gem: `0.15s → 0.24s` (dengan kurva *ease-out back* halus).
+  - Jeda pecah/clear sebelum gravitasi: `0.15s → 0.26s` agar mata sempat menikmati efek pecah & laser.
+  - Gravitasi jatuh & refill: `0.24s → 0.38s` dengan interpolasi lebih lembut + efek **squash-and-stretch bounce** saat gem mendarat di sel.
+- [ ] **Efek Hidup di Papan:**
+  - **Idle Shimmer:** Kilauan cahaya diagonal lembut melintas acak pada 1–2 gem setiap ~1.5 detik sehingga papan terasa berkilau hidup saat diam.
+  - **Flying Target Arc:** Saat gem/es/lock/slime target hancur, kepingan mini **terbang melengkung** ke ikon objektif di Top HUD disertai efek *pulse* pada angka target.
+  - **Star Milestone Burst:** Saat progress bar skor melewati `1★`, `2★`, `3★`, bintang di Top HUD membesar (*pop bounce*) + percikan emas.
+  - **Selebrasi "Sugar Rush!" di Akhir Level:** Saat menang, tampilkan banner perayaan + confetti, lalu ubah sisa *moves* satu per satu menjadi Special yang meledak beruntun dengan tempo nikmat (disertai opsi *"Ketuk untuk melewati"*).
+
+### 3.4 Backsound (BGM) & Sound Effect (SFX) Lebih Estetik (`scripts/BgmManager.gd`, `scripts/SfxManager.gd`, `scripts/SaveData.gd`)
+- [ ] **BGM Prosedural Estetik (`scripts/BgmManager.gd` baru + Autoload):**
+  - Buat loop musik latar hangat bergaya *cozy marimba + celesta/music-box + soft bass waltz* (melodi ceria yang menenangkan, tidak berisik/8-bit kasar).
+  - Sediakan 2 mood otomatis: **Lobby Waltz** (santai & hangat di Saga Map) dan **Gameplay Groove** (ringan & ceria di papan).
+  - Tambah pengaturan `bgm_enabled` di `SaveData.gd` + tombol toggle BGM & SFX terpisah di HUD/Lobi.
+- [ ] **Upgrade SFX Organik & Kristal (`scripts/SfxManager.gd`):**
+  - **Combo Pop Pentatonis:** Nada marimba/kaca lembut naik tangga nada pentatonis (`C5 → D5 → E5 → G5 → A5 → C6 → D6 → E6`) agar tiap cascade terdengar merdu dan memuaskan.
+  - **Swap Whoosh & Soft Landing Thud:** Bunyi geser udara halus & bunyi mendarat empuk (*soft wooden/jelly tap*).
+  - **Target Collect Chime & Warm Victory Fanfare:** Arpeggio harpa lembut saat target masuk HUD + chord kemenangan hangat.
 
 ---
 
-## Phase 4: Ekspansi & Google Play Production (Planned)
-- [ ] Tambah Daily Challenge & 20 level lanjutan (Stage 21–40)
-- [ ] Tambah workflow `release-production.yml` untuk export Signed AAB & upload Google Play Store
+## Phase 4: Fitur Lanjutan & Ekspansi (Planned)
+- [ ] **Booster Shop & Daily Reward (`scripts/lobby/`):** Belanja booster memakai `SaveData.coins` + bonus login harian.
+- [ ] **2-Layer Crystal Frost (`frost_hp: 2 → 1 → 0`):** Blok es kristal 2 lapis yang terkikis bertahap.
+- [ ] **Ekspansi Biome 7–8 di `scripts/saga/SagaBiomes.gd` & `SagaPropsRenderer.gd`.**

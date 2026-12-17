@@ -51,8 +51,10 @@ Panduan arsitektur, arah visual, dan roadmap pengembangan **Sugar Gem Rush** (`i
      2. Masuk fase **"CRYSTAL RUSH!"**: setiap sisa moves diubah satu per satu menjadi **Nova Cross** di sel acak papan (dengan *skip* `"Ketuk untuk melewati"`), lalu semua meledak beruntun dengan laser warna-warni menambah bonus skor besar!
      3. Setelah selesai, tampilkan **Victory Modal Cerah** dengan mahkota + animasi 1–3 bintang emas muncul berurutan (`★ → ★ → ★`) + hadiah koin.
 
-### B. Saga Path Level Map & Pre-Level Popup (`v1.0.7`)
-- Ubah `MainLobby.gd` dari grid statis menjadi **Peta Jalur Berliku Vertikal (*Saga Path Map*)** di atas ilustrasi pastel dunia kristal:
-  - Jalur titik-titik/garis melengkung menghubungkan node bulat bernomor `1 → 2 → ... → 20` (dengan indikator bintang di bawah tiap node & efek denyut pada level aktif).
-  - Ketuk node level membuka **Popup Kartu Level** cerah (tujuan/target level dengan ikon kristal, pilihan pre-level booster, & tombol besar glossy **`MAIN!`**).
+### B. Curved Planet Saga World Map — Infinity Loop (`v1.0.7`)
+- Buat modul terpisah **`scripts/lobby/SagaWorldMap.gd`** yang menggantikan grid statis di `MainLobby.gd` menjadi **Peta Dunia Melengkung Seperti Permukaan Bumi (*Curved Planet Horizon*)**:
+  - **Proyeksi Kurva Bumi:** Setiap koordinat jarak jalan `z` dipetakan ke sudut kurva $\theta = (z - \text{scroll}) / R$ sehingga jalanan berliku, jembatan, pohon kristal, lampu pastel, dan node level muncul melengkung dari balik cakrawala, membesar secara perspektif saat turun ke tengah layar, lalu menggulung mulus ke bawah dengan momentum *flick* touch.
+  - **Infinity Loop 4 Bioma Orisinal:** *Crystal Meadow* (Mint-Pink) → *Sapphire Glacier* (Biru Es) → *Topaz Valley* (Emas Hangat) → *Amethyst Cloud* (Ungu Pastel) berulang terus menerus tanpa batas (`modulo`), lengkap dengan jembatan pemisah antar-bioma.
+  - **Node Level + Floating Locator Pin:** Node level selesai bermahkota + 1–3 bintang emas; level aktif berdenyut dengan badge `!`; tersedia tombol *Floating Locator Pin* di bawah untuk meluncur mulus kembali ke posisi level aktif bila user sedang scroll jauh.
+  - **Pre-Level Popup & Bottom Nav:** Ketuk node level membuka **Popup Kartu Level** cerah (tujuan/target level + tombol besar **`MAIN!`**), dilengkapi Top Pill Bar (Stars, Avatar, Coins, Settings) dan Bottom Nav Bar (Peta, Misi, Koleksi, Shop).
 - Tambah **BGM Ceria Prosedural / Loop Ringan** + toggle terpisah `BGM` & `SFX` di modal Settings.
