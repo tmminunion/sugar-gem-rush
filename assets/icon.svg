@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#192858"/>
+      <stop offset="100%" stop-color="#070B1A"/>
+    </radialGradient>
+    <linearGradient id="gemTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5CF3FF"/>
+      <stop offset="50%" stop-color="#22A8FF"/>
+      <stop offset="100%" stop-color="#FF3EA5"/>
+    </linearGradient>
+    <linearGradient id="gemBot" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF5CC8"/>
+      <stop offset="100%" stop-color="#7B2CFF"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="110" fill="url(#bg)"/>
+  <rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="#2EE8FF" stroke-width="8" stroke-opacity="0.75"/>
+  <polygon points="154,122 358,122 436,214 256,418 76,214" fill="url(#gemBot)" stroke="#9AF6FF" stroke-width="10" stroke-linejoin="round"/>
+  <polygon points="154,122 358,122 436,214 76,214" fill="url(#gemTop)"/>
+  <polygon points="154,122 256,214 76,214" fill="#FFFFFF" fill-opacity="0.32"/>
+  <polygon points="256,122 358,122 256,214" fill="#FFFFFF" fill-opacity="0.18"/>
+  <polygon points="168,214 344,214 256,418" fill="#FFFFFF" fill-opacity="0.16"/>
+  <polygon points="256,82 268,108 294,120 268,132 256,158 244,132 218,120 244,108" fill="#FFE055"/>
+</svg>
