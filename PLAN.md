@@ -17,14 +17,16 @@ Panduan arsitektur, arah visual, dan roadmap pengembangan **Sugar Gem Rush** (`i
 
 ---
 
-## 2. Peta File Utama
+## 2. Peta File Utama (Arsitektur Modular)
+- `AGENTS.md`: Panduan onboarding & tabel kontrak modul untuk AI/kontributor lain.
 - `scripts/Main.gd`: Router layar (`StartupSplash` → `MainLobby` → `GameBoard`) dengan transisi loading bar cerah mulus `0% → 100%`.
 - `scripts/StartupSplash.gd`: Splash screen pastel-cerah dengan logo kristal & loading bar `0% → 100%`.
 - `scripts/MainLobby.gd`: Lobi 9:16 (saat ini Hero Card + 20-Level Grid; direncanakan upgrade ke **Saga Path Map** berliku vertikal + popup kartu level).
-- `scripts/GameBoard.gd`: Engine Match-3 utama:
-  - Swipe 1 jari & Tap-to-Swap, bounce-back jika tidak cocok, auto-cascade berantai, auto-hint 4 detik, auto-shuffle.
-  - Special Gems orisinal: **Nova Cross** (Match-4), **Pulse Wave** (L/T), **Comet Strike** (2×2), **Prism Burst** (Match-5).
-  - **Multiplier Spots** (`x2 → x128`), **Ice Tiles**, **Licorice Blockers**, **Target Special (`⚡`)**, & **Skor 5× Lipat** (`7.000`–`130.000`).
+- `scripts/GameBoard.gd`: Thin orchestrator gameplay (~560 baris) yang menghubungkan input, gravitasi, HUD, dan 4 modul terpisah di `scripts/board/`:
+  - `scripts/board/BoardShapes.gd`: Pure logic mask bentuk papan (`cross_step`, `octagon`, `diamond`, `plus`, `heart`, `rect`).
+  - `scripts/board/MatchEngine.gd`: Pure logic deteksi Match-3+, 2×2 Comet, L/T Pulse, Match-4 Nova, Match-5 Prism, valid-swap, & auto-hint.
+  - `scripts/board/BoardVfx.gd`: Modul VFX (starburst, partikel kristal, **Full-Length Nova Laser Beams**, flying comet/collectible, floating popups, callout, & shake).
+  - `scripts/board/EndModal.gd`: Helper style `sweet_box`/`sweet_btn` & Modal Victory/Defeat.
 - `scripts/LevelCatalog.gd` & `data/levels.json`: 20 level progresif (`SWEET` → `DELUXE` → `ROYAL` → `MASTER` → `LEGEND`).
 - `scripts/SfxManager.gd`: Synthesizer audio PCM prosedural (combo chime naik nada, laser, bomb, rainbow, star, victory, lose).
 - `scripts/SaveData.gd`: Simpan progres level, bintang, best score, coins, & setting SFX (`user://sugar_gem_save.cfg`).

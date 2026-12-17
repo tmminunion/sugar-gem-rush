@@ -10,6 +10,7 @@
 - [x] Bangun synthesizer audio prosedural `SfxManager.gd` (combo chime, bomb, laser, rainbow, star, victory, lose)
 - [x] Bangun sprite kristal kaca bening 3D orisinal di `assets/gems/*.png` (`gem_0..5`, `sp_comet`, `sp_prism`, `blocker_licorice`)
 - [x] Bangun engine Swap Match-3 di `GameBoard.gd`: Swipe/Tap swap, auto-cascade, auto-hint 4 detik, Multiplier Spots (`x2..x128`), Nova/Pulse/Comet/Prism, skor target 5× lipat, Ice, Licorice Blocker, & Target Special (`⚡`)
+- [x] **Refactor Modular & `AGENTS.md`:** Pecah `GameBoard.gd` (~1.400 → ~560 baris) menjadi 4 modul bersih di `scripts/board/` (`BoardShapes.gd`, `MatchEngine.gd`, `BoardVfx.gd` + Nova Laser Beams, `EndModal.gd`) & tambah panduan AI `AGENTS.md`.
 - [x] Tambah validator `tools/check_gd.py`, workflow CI/CD `.github/workflows/build-apk.yml`, & notifikasi APK Telegram otomatis
 
 ---

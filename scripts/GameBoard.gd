@@ -1,27 +1,20 @@
 extends Control
-# GameBoard.gd — Sugar Gem Rush (Crystal Sugar Edition 9:16)
-# Sprite 3D-rendered glossy HD, Shaped Boards (berundak/berlian/hati/oktagon), Swipe/Tap Swap Match-3,
-# Nova Cross, Pulse Wave, Comet (kotak 2x2), Prism Burst, Multiplier Spots (x2..x128), & Squash-Stretch.
+# GameBoard.gd — Thin Orchestrator Modular untuk Sugar Gem Rush.
+# Logika terpisah di scripts/board/: BoardShapes.gd, MatchEngine.gd, BoardVfx.gd, EndModal.gd.
 
 signal back_to_lobby
 signal replay_level(level_id: int)
 signal next_level(level_id: int)
-
-const SP_NONE: int = 0
-const SP_NOVA: int = 1
-const SP_PULSE: int = 2
-const SP_PRISM: int = 3
-const SP_COMET: int = 4
 
 var _lv: Dictionary = {}
 var _rows: int = 7
 var _cols: int = 7
 var _num_colors: int = 4
 var _shape: String = "cross_step"
-var _moves_left: int = 18
+var _moves_left: int = 22
 var _score: int = 0
-var _target_score: int = 1400
-var _star_thresholds: Array = [1400, 2400, 3800]
+var _target_score: int = 7000
+var _star_thresholds: Array = [7000, 12000, 19000]
 var _collect_targets: Dictionary = {}
 var _collect_done: Dictionary = {}
 var _ice_total: int = 0
@@ -31,19 +24,20 @@ var _blocker_left: int = 0
 var _special_target: int = 0
 var _special_done: int = 0
 
-var _mask: Array = []       # [r][c] = bool (shaped board)
+var _mask: Array = []       # [r][c] = bool
 var _grid: Array = []       # [r][c] = int color (-1 empty, -2 licorice blocker)
-var _specials: Array = []   # [r][c] = SP_*
+var _specials: Array = []   # [r][c] = MatchEngine.SP_*
 var _spot_hits: Array = []  # [r][c] = 0..8
 var _ice: Array = []        # [r][c] = bool
-var _vis_pos: Array = []    # [r][c] = Vector2 current draw pos
-var _vis_scale: Array = []  # [r][c] = Vector2 squash & stretch scale
+var _vis_pos: Array = []    # [r][c] = Vector2
+var _vis_scale: Array = []  # [r][c] = Vector2
 
 var _tex_gems: Array = []
-var _tex_rainbow: Texture2D = null
-var _tex_fish: Texture2D = null
+var _tex_prism: Texture2D = null
+var _tex_comet: Texture2D = null
 var _tex_blocker: Texture2D = null
 
+var _vfx: BoardVfx = BoardVfx.new()
 var _busy: bool = false
 var _game_ended: bool = false
 var _hammer_mode: bool = false
@@ -57,20 +51,11 @@ var _drag_start_pos: Vector2 = Vector2.ZERO
 var _drag_swapped: bool = false
 var _idle_time: float = 0.0
 var _hint_pair: Array = []
-
 var _t: float = 0.0
-var _shake_amp: float = 0.0
-var _particles: Array = []
-var _bursts: Array = []   # starburst radial glow
-var _popups: Array = []
 var _moves_made: int = 0
 var _rush_given: int = 0
 var _frost_every: int = 0
 var _frost_added: int = 0
-var _flying_fish: Array = [] # [{pos: Vector2, start: Vector2, target: Vector2, t: float, col: Color}]
-var _callout_text: String = ""
-var _callout_col: Color = Color(1.0, 0.28, 0.56)
-var _callout_timer: float = 0.0
 
 var _board_canvas: Control = null
 var _moves_lbl: Label = null
@@ -95,40 +80,11 @@ func _load_textures() -> void:
 		var p: String = "res://assets/gems/gem_%d.png" % i
 		_tex_gems.append(load(p) as Texture2D if ResourceLoader.exists(p) else null)
 	if ResourceLoader.exists("res://assets/gems/sp_prism.png"):
-		_tex_rainbow = load("res://assets/gems/sp_prism.png") as Texture2D
+		_tex_prism = load("res://assets/gems/sp_prism.png") as Texture2D
 	if ResourceLoader.exists("res://assets/gems/sp_comet.png"):
-		_tex_fish = load("res://assets/gems/sp_comet.png") as Texture2D
+		_tex_comet = load("res://assets/gems/sp_comet.png") as Texture2D
 	if ResourceLoader.exists("res://assets/gems/blocker_licorice.png"):
 		_tex_blocker = load("res://assets/gems/blocker_licorice.png") as Texture2D
-
-func _sweet_box(bg: Color, border: Color, rad: int = 24, bw: int = 3, ph: float = 14.0, pv: float = 10.0) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(bw)
-	sb.set_corner_radius_all(rad)
-	sb.content_margin_left = ph
-	sb.content_margin_right = ph
-	sb.content_margin_top = pv
-	sb.content_margin_bottom = pv
-	sb.shadow_color = Color(0.14, 0.22, 0.38, 0.25)
-	sb.shadow_size = 7
-	sb.shadow_offset = Vector2(0, 3)
-	return sb
-
-func _sweet_btn(txt: String, bg: Color, border: Color, fsz: int = 16, min_sz: Vector2 = Vector2(150, 54)) -> Button:
-	var b := Button.new()
-	b.text = txt
-	b.custom_minimum_size = min_sz
-	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_size_override("font_size", fsz)
-	b.add_theme_color_override("font_color", Color(1, 1, 1))
-	b.add_theme_color_override("font_hover_color", Color(1, 1, 1))
-	b.add_theme_stylebox_override("normal", _sweet_box(bg, border, 24, 3, 12.0, 8.0))
-	b.add_theme_stylebox_override("hover", _sweet_box(bg.lightened(0.08), Color(1, 1, 1, 0.9), 24, 3, 12.0, 8.0))
-	b.add_theme_stylebox_override("pressed", _sweet_box(bg.darkened(0.10), border, 24, 3, 12.0, 8.0))
-	b.add_theme_stylebox_override("disabled", _sweet_box(Color(0.58, 0.66, 0.76, 0.72), Color(0.75, 0.82, 0.88, 0.7), 24, 2, 12.0, 8.0))
-	return b
 
 func _build_ui() -> void:
 	var margin := MarginContainer.new()
@@ -143,9 +99,9 @@ func _build_ui() -> void:
 	root.add_theme_constant_override("separation", 12)
 	margin.add_child(root)
 
-	# 1. Top Glossy Pink-Cream HUD Pill
+	# 1. Top Bright Glass Pink-Cream HUD Pill
 	var hud_card := PanelContainer.new()
-	hud_card.add_theme_stylebox_override("panel", _sweet_box(Color(1.0, 0.90, 0.95, 0.96), Color(1.0, 0.62, 0.82), 30, 3, 14.0, 10.0))
+	hud_card.add_theme_stylebox_override("panel", EndModal.sweet_box(Color(1.0, 0.92, 0.96, 0.94), Color(1.0, 0.72, 0.86), 30, 3, 14.0, 10.0))
 	root.add_child(hud_card)
 
 	var hud_row := HBoxContainer.new()
@@ -153,24 +109,22 @@ func _build_ui() -> void:
 	hud_row.add_theme_constant_override("separation", 10)
 	hud_card.add_child(hud_row)
 
-	var back_b := _sweet_btn("◀", Color(0.95, 0.34, 0.62), Color(1.0, 0.84, 0.92), 18, Vector2(50, 50))
+	var back_b := EndModal.sweet_btn("◀", Color(0.95, 0.34, 0.62), Color(1.0, 0.84, 0.92), 18, Vector2(50, 50))
 	back_b.pressed.connect(func():
 		Sfx.play("click")
 		back_to_lobby.emit()
 	)
 	hud_row.add_child(back_b)
 
-	# Moves Column
 	var mv_vb := VBoxContainer.new()
 	mv_vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	mv_vb.custom_minimum_size = Vector2(72, 0)
 	mv_vb.add_theme_constant_override("separation", -2)
 	hud_row.add_child(mv_vb)
 	mv_vb.add_child(EsportsTheme.make_label("MOVES", 11, Color(0.75, 0.16, 0.42), HORIZONTAL_ALIGNMENT_CENTER))
-	_moves_lbl = EsportsTheme.make_label("18", 34, Color(0.82, 0.08, 0.34), HORIZONTAL_ALIGNMENT_CENTER)
+	_moves_lbl = EsportsTheme.make_label("22", 34, Color(0.82, 0.08, 0.34), HORIZONTAL_ALIGNMENT_CENTER)
 	mv_vb.add_child(_moves_lbl)
 
-	# Center Progress + Pink Target Pill
 	var mid_vb := VBoxContainer.new()
 	mid_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid_vb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -185,7 +139,7 @@ func _build_ui() -> void:
 	_bar_track = Panel.new()
 	_bar_track.custom_minimum_size = Vector2(180, 14)
 	_bar_track.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_bar_track.add_theme_stylebox_override("panel", _sweet_box(Color(0.88, 0.72, 0.82), Color(1.0, 1.0, 1.0, 0.9), 7, 2, 0.0, 0.0))
+	_bar_track.add_theme_stylebox_override("panel", EndModal.sweet_box(Color(0.88, 0.72, 0.82), Color(1.0, 1.0, 1.0, 0.9), 7, 2, 0.0, 0.0))
 	star_row.add_child(_bar_track)
 
 	_bar_fill = ColorRect.new()
@@ -201,7 +155,7 @@ func _build_ui() -> void:
 		_star_lbls.append(sl)
 
 	var target_pill := PanelContainer.new()
-	target_pill.add_theme_stylebox_override("panel", _sweet_box(Color(0.95, 0.30, 0.62), Color(1.0, 0.82, 0.92), 18, 2, 12.0, 5.0))
+	target_pill.add_theme_stylebox_override("panel", EndModal.sweet_box(Color(0.95, 0.30, 0.62), Color(1.0, 0.82, 0.92), 18, 2, 12.0, 5.0))
 	mid_vb.add_child(target_pill)
 
 	var t_row := HBoxContainer.new()
@@ -214,17 +168,17 @@ func _build_ui() -> void:
 	_obj_box.add_theme_constant_override("separation", 8)
 	t_row.add_child(_obj_box)
 
-	_score_lbl = EsportsTheme.make_label("0/1400", 14, Color(1.0, 0.96, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
+	_score_lbl = EsportsTheme.make_label("0/7000", 14, Color(1.0, 0.96, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
 	t_row.add_child(_score_lbl)
 
-	var retry_b := _sweet_btn("↻", Color(0.22, 0.72, 0.98), Color(0.82, 0.96, 1.0), 19, Vector2(50, 50))
+	var retry_b := EndModal.sweet_btn("↻", Color(0.22, 0.72, 0.98), Color(0.82, 0.96, 1.0), 19, Vector2(50, 50))
 	retry_b.pressed.connect(func():
 		Sfx.play("click")
 		replay_level.emit(int(_lv.get("id", 1)))
 	)
 	hud_row.add_child(retry_b)
 
-	# 2. Center Shaped Candy Board Canvas
+	# 2. Board Canvas
 	_board_canvas = Control.new()
 	_board_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_board_canvas.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -232,23 +186,23 @@ func _build_ui() -> void:
 	_board_canvas.connect("gui_input", Callable(self, "_on_board_input"))
 	root.add_child(_board_canvas)
 
-	# 3. Bottom Sweet Glossy Booster Bar
+	# 3. Bottom Booster Bar
 	var b_row := HBoxContainer.new()
 	b_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	b_row.add_theme_constant_override("separation", 10)
 	root.add_child(b_row)
 
-	_hammer_btn = _sweet_btn("🔨 HAMMER (2)", Color(0.94, 0.26, 0.56), Color(1.0, 0.84, 0.92), 15, Vector2(150, 54))
+	_hammer_btn = EndModal.sweet_btn("🔨 HAMMER (2)", Color(0.94, 0.26, 0.56), Color(1.0, 0.84, 0.92), 15, Vector2(150, 54))
 	_hammer_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hammer_btn.pressed.connect(func(): _on_booster_hammer())
 	b_row.add_child(_hammer_btn)
 
-	_shuffle_btn = _sweet_btn("🔀 SHUFFLE (2)", Color(0.18, 0.68, 0.98), Color(0.82, 0.96, 1.0), 15, Vector2(150, 54))
+	_shuffle_btn = EndModal.sweet_btn("🔀 SHUFFLE (2)", Color(0.18, 0.68, 0.98), Color(0.82, 0.96, 1.0), 15, Vector2(150, 54))
 	_shuffle_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_shuffle_btn.pressed.connect(func(): _on_booster_shuffle())
 	b_row.add_child(_shuffle_btn)
 
-	_prism_btn = _sweet_btn("🌈 PRISM (1)", Color(1.0, 0.72, 0.14), Color(1.0, 0.95, 0.72), 15, Vector2(150, 54))
+	_prism_btn = EndModal.sweet_btn("🌈 PRISM (1)", Color(1.0, 0.72, 0.14), Color(1.0, 0.95, 0.72), 15, Vector2(150, 54))
 	_prism_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_prism_btn.pressed.connect(func(): _on_booster_prism())
 	b_row.add_child(_prism_btn)
@@ -265,8 +219,8 @@ func start_level(lv_def: Dictionary) -> void:
 	_cols = clampi(int(_lv.get("cols", 7)), 6, 9)
 	_num_colors = clampi(int(_lv.get("colors", 4)), 4, 6)
 	_shape = String(_lv.get("shape", "cross_step"))
-	_moves_left = maxi(5, int(_lv.get("moves", 18)))
-	_target_score = maxi(500, int(_lv.get("target_score", 1400)))
+	_moves_left = maxi(5, int(_lv.get("moves", 22)))
+	_target_score = maxi(500, int(_lv.get("target_score", 7000)))
 	var st_arr: Variant = _lv.get("stars", [_target_score, int(_target_score * 1.6), int(_target_score * 2.4)])
 	_star_thresholds = (st_arr as Array) if (st_arr is Array and (st_arr as Array).size() >= 3) else [_target_score, int(_target_score * 1.6), int(_target_score * 2.4)]
 	_score = 0
@@ -280,14 +234,11 @@ func start_level(lv_def: Dictionary) -> void:
 	_drag_cell = Vector2i(-1, -1)
 	_idle_time = 0.0
 	_hint_pair.clear()
-	_particles.clear()
-	_bursts.clear()
-	_popups.clear()
-	_flying_fish.clear()
 	_moves_made = 0
 	_rush_given = 0
 	_frost_added = 0
-	_frost_every = maxi(0, int(_lv.get("frost_every", 0)))
+	_frost_every = 4 if int(_lv.get("id", 1)) >= 8 else 0
+	_vfx.clear()
 
 	_collect_targets.clear()
 	_collect_done.clear()
@@ -304,54 +255,14 @@ func start_level(lv_def: Dictionary) -> void:
 	_blocker_left = 0
 	_special_target = maxi(0, int(_lv.get("special_target", 0)))
 	_special_done = 0
-	_build_shape_mask()
+
+	_mask = BoardShapes.build_mask(_shape, _rows, _cols)
 	_init_board_data()
 	_update_hud()
 	call_deferred("_snap_visual_positions_with_drop")
 
-func _build_shape_mask() -> void:
-	_mask.clear()
-	for r in range(_rows):
-		var mr: Array = []
-		for c in range(_cols):
-			var on: bool = true
-			if _shape == "cross_step":
-				# Bentuk berundak cantik
-				var dr: int = mini(r, _rows - 1 - r)
-				var dc: int = mini(c, _cols - 1 - c)
-				if dr + dc <= 1:
-					on = false
-			elif _shape == "octagon":
-				var dr2: int = mini(r, _rows - 1 - r)
-				var dc2: int = mini(c, _cols - 1 - c)
-				if dr2 == 0 and dc2 == 0:
-					on = false
-			elif _shape == "diamond":
-				var cy: float = float(_rows - 1) * 0.5
-				var cx: float = float(_cols - 1) * 0.5
-				if absf(float(r) - cy) + absf(float(c) - cx) > float(maxi(_rows, _cols)) * 0.62:
-					on = false
-			elif _shape == "plus":
-				var dr3: int = mini(r, _rows - 1 - r)
-				var dc3: int = mini(c, _cols - 1 - c)
-				if dr3 == 0 and dc3 <= 1:
-					on = false
-				if dc3 == 0 and dr3 <= 1:
-					on = false
-			elif _shape == "heart":
-				if r == 0 and (c == 0 or c == _cols - 1 or c == _cols / 2):
-					on = false
-				if r == _rows - 1 and (c <= 1 or c >= _cols - 2):
-					on = false
-				if r == _rows - 2 and (c == 0 or c == _cols - 1):
-					on = false
-			mr.append(on)
-		_mask.append(mr)
-
 func _is_active(r: int, c: int) -> bool:
-	if r < 0 or r >= _rows or c < 0 or c >= _cols:
-		return false
-	return bool(_mask[r][c])
+	return BoardShapes.is_active(_mask, r, c)
 
 func _init_board_data() -> void:
 	_grid.clear()
@@ -384,7 +295,7 @@ func _init_board_data() -> void:
 				gr.append(pick)
 				if r >= 1:
 					active_coords.append(Vector2i(r, c))
-			sr.append(SP_NONE)
+			sr.append(MatchEngine.SP_NONE)
 			hr.append(0)
 			ir.append(false)
 			vp.append(Vector2.ZERO)
@@ -444,19 +355,15 @@ func _cell_center(r: int, c: int) -> Vector2:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if _shake_amp > 0.1:
-		_shake_amp = maxf(0.0, _shake_amp - delta * 28.0)
-	if _callout_timer > 0.0:
-		_callout_timer = maxf(0.0, _callout_timer - delta)
+	_vfx.update(delta)
 
 	if not _busy and not _game_ended:
 		_idle_time += delta
 		if _idle_time >= 4.0 and _hint_pair.is_empty():
-			_hint_pair = _find_any_valid_swap()
+			_hint_pair = MatchEngine.find_any_valid_swap(_grid, _specials, _mask, _rows, _cols)
 	else:
 		_idle_time = 0.0
 
-	# Smooth fall & squash-and-stretch kenyal
 	for r in range(_rows):
 		for c in range(_cols):
 			if not _is_active(r, c):
@@ -469,55 +376,9 @@ func _process(delta: float) -> void:
 				var prev_y: float = cur.y
 				cur = cur.lerp(target, minf(1.0, delta * 17.0))
 				if absf(target.y - prev_y) > 4.0 and absf(target.y - cur.y) <= 4.0:
-					_vis_scale[r][c] = Vector2(1.18, 0.84) # squash saat mendarat!
+					_vis_scale[r][c] = Vector2(1.18, 0.84)
 				_vis_pos[r][c] = cur
-			var sc: Vector2 = _vis_scale[r][c] as Vector2
-			_vis_scale[r][c] = sc.lerp(Vector2.ONE, minf(1.0, delta * 13.0))
-
-	# Update starbursts, particles, flying fish, popups
-	var keep_b: Array = []
-	for b_v in _bursts:
-		var b: Dictionary = b_v as Dictionary
-		b["life"] = float(b["life"]) - delta
-		if float(b["life"]) > 0.0:
-			keep_b.append(b)
-	_bursts = keep_b
-
-	var keep_p: Array = []
-	for p_v in _particles:
-		var p: Dictionary = p_v as Dictionary
-		p["life"] = float(p["life"]) - delta
-		if float(p["life"]) > 0.0:
-			var vel: Vector2 = p["vel"] as Vector2
-			vel.y += 460.0 * delta
-			p["vel"] = vel
-			p["pos"] = (p["pos"] as Vector2) + vel * delta
-			keep_p.append(p)
-	_particles = keep_p
-
-	var keep_f: Array = []
-	for f_v in _flying_fish:
-		var f: Dictionary = f_v as Dictionary
-		f["t"] = float(f["t"]) + delta * 2.2
-		var u: float = clampf(float(f["t"]), 0.0, 1.0)
-		var st: Vector2 = f["start"] as Vector2
-		var tg: Vector2 = f["target"] as Vector2
-		var mid: Vector2 = (st + tg) * 0.5 + Vector2(0.0, -90.0)
-		var p1: Vector2 = st.lerp(mid, u)
-		var p2: Vector2 = mid.lerp(tg, u)
-		f["pos"] = p1.lerp(p2, u)
-		if u < 1.0:
-			keep_f.append(f)
-	_flying_fish = keep_f
-
-	var keep_pop: Array = []
-	for pop_v in _popups:
-		var po: Dictionary = pop_v as Dictionary
-		po["life"] = float(po["life"]) - delta
-		if float(po["life"]) > 0.0:
-			po["pos"] = (po["pos"] as Vector2) + Vector2(0.0, -52.0 * delta)
-			keep_pop.append(po)
-	_popups = keep_pop
+			_vis_scale[r][c] = (_vis_scale[r][c] as Vector2).lerp(Vector2.ONE, minf(1.0, delta * 13.0))
 
 	if _board_canvas != null:
 		_board_canvas.queue_redraw()
@@ -587,9 +448,10 @@ func _handle_press(pos: Vector2) -> void:
 			_try_swap(a, cell)
 			return
 		elif _selected == cell:
-			if int(_specials[cell.x][cell.y]) != SP_NONE:
+			if int(_specials[cell.x][cell.y]) != MatchEngine.SP_NONE:
 				_selected = Vector2i(-1, -1)
 				_moves_left = maxi(0, _moves_left - 1)
+				_moves_made += 1
 				_update_hud()
 				_execute_clear_cells([cell], 0, {})
 				return
@@ -636,31 +498,33 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 
 	var sp_a: int = int(_specials[a.x][a.y])
 	var sp_b: int = int(_specials[b.x][b.y])
-	if sp_a == SP_PRISM or sp_b == SP_PRISM:
+	if sp_a == MatchEngine.SP_PRISM or sp_b == MatchEngine.SP_PRISM:
 		_moves_left = maxi(0, _moves_left - 1)
+		_moves_made += 1
+		_special_done += 1
 		_update_hud()
-		var tcol: int = int(_grid[b.x][b.y]) if sp_a == SP_PRISM else int(_grid[a.x][a.y])
+		var tcol: int = int(_grid[b.x][b.y]) if sp_a == MatchEngine.SP_PRISM else int(_grid[a.x][a.y])
 		var cells: Array = [a, b]
 		for r in range(_rows):
 			for c in range(_cols):
 				if _is_active(r, c) and int(_grid[r][c]) == tcol:
 					cells.append(Vector2i(r, c))
-		_specials[a.x][a.y] = SP_NONE
-		_specials[b.x][b.y] = SP_NONE
-		_special_done += 1
+		_specials[a.x][a.y] = MatchEngine.SP_NONE
+		_specials[b.x][b.y] = MatchEngine.SP_NONE
 		Sfx.play("rainbow")
-		_shake_amp = 9.0
-		_show_callout("PRISM BURST!", Color(1.0, 0.25, 0.58))
+		_vfx.add_shake(9.0)
+		_vfx.show_callout("PRISM BURST!", Color(1.0, 0.25, 0.58))
 		await _execute_clear_cells(cells, 0, {})
 		return
 
-	if sp_a != SP_NONE and sp_b != SP_NONE:
+	if sp_a != MatchEngine.SP_NONE and sp_b != MatchEngine.SP_NONE:
 		_moves_left = maxi(0, _moves_left - 1)
+		_moves_made += 1
 		_update_hud()
 		await _execute_clear_cells([a, b], 0, {})
 		return
 
-	var match_info: Dictionary = _find_all_matches(a, b)
+	var match_info: Dictionary = MatchEngine.find_all_matches(_grid, _mask, _rows, _cols, a, b)
 	var matched: Array = match_info["cells"] as Array
 	if matched.is_empty():
 		Sfx.play("error", -5.0)
@@ -670,143 +534,27 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 		return
 
 	_moves_left = maxi(0, _moves_left - 1)
+	_moves_made += 1
 	_update_hud()
 	await _execute_clear_cells(matched, 0, match_info["spawns"] as Dictionary)
 
-func _find_all_matches(pivot_a: Vector2i = Vector2i(-1, -1), pivot_b: Vector2i = Vector2i(-1, -1)) -> Dictionary:
-	var h_runs: Array = []
-	var v_runs: Array = []
-	var cell_to_h: Dictionary = {}
-	var cell_to_v: Dictionary = {}
-	var all_cells: Dictionary = {}
-	var spawns: Dictionary = {}
-
-	# Horizontal 3+
-	for r in range(_rows):
-		var c: int = 0
-		while c < _cols:
-			if not _is_active(r, c) or int(_grid[r][c]) < 0:
-				c += 1
-				continue
-			var col: int = int(_grid[r][c])
-			var run: Array = [Vector2i(r, c)]
-			var nc: int = c + 1
-			while nc < _cols and _is_active(r, nc) and int(_grid[r][nc]) == col:
-				run.append(Vector2i(r, nc))
-				nc += 1
-			if run.size() >= 3:
-				var idx: int = h_runs.size()
-				h_runs.append({"cells": run, "color": col})
-				for p in run:
-					cell_to_h[p] = idx
-			c = nc
-
-	# Vertical 3+
-	for c in range(_cols):
-		var r: int = 0
-		while r < _rows:
-			if not _is_active(r, c) or int(_grid[r][c]) < 0:
-				r += 1
-				continue
-			var col: int = int(_grid[r][c])
-			var run: Array = [Vector2i(r, c)]
-			var nr: int = r + 1
-			while nr < _rows and _is_active(nr, c) and int(_grid[nr][c]) == col:
-				run.append(Vector2i(nr, c))
-				nr += 1
-			if run.size() >= 3:
-				var idx: int = v_runs.size()
-				v_runs.append({"cells": run, "color": col})
-				for p in run:
-					cell_to_v[p] = idx
-			r = nr
-
-	# 2x2 Square Match -> Comet (menembak dua diagonal)
-	for r in range(_rows - 1):
-		for c in range(_cols - 1):
-			if not (_is_active(r, c) and _is_active(r, c + 1) and _is_active(r + 1, c) and _is_active(r + 1, c + 1)):
-				continue
-			var col: int = int(_grid[r][c])
-			if col >= 0 and int(_grid[r][c + 1]) == col and int(_grid[r + 1][c]) == col and int(_grid[r + 1][c + 1]) == col:
-				var sq: Array = [Vector2i(r, c), Vector2i(r, c + 1), Vector2i(r + 1, c), Vector2i(r + 1, c + 1)]
-				for p in sq:
-					all_cells[p] = true
-				var fpos: Vector2i = Vector2i(r, c)
-				if sq.has(pivot_a):
-					fpos = pivot_a
-				elif sq.has(pivot_b):
-					fpos = pivot_b
-				if not spawns.has(fpos):
-					spawns[fpos] = {"sp": SP_COMET, "color": col}
-
-	# L/T intersection -> Pulse (ledakan berbentuk wajik)
-	for p_v in cell_to_h.keys():
-		var p: Vector2i = p_v as Vector2i
-		if cell_to_v.has(p):
-			spawns[p] = {"sp": SP_PULSE, "color": int(_grid[p.x][p.y])}
-
-	for run_d_v in h_runs + v_runs:
-		var run_d: Dictionary = run_d_v as Dictionary
-		var rcells: Array = run_d["cells"] as Array
-		var col: int = int(run_d["color"])
-		for p in rcells:
-			all_cells[p] = true
-		if rcells.size() >= 4:
-			var sp_pos: Vector2i = rcells[rcells.size() / 2] as Vector2i
-			if rcells.has(pivot_a):
-				sp_pos = pivot_a
-			elif rcells.has(pivot_b):
-				sp_pos = pivot_b
-			if not spawns.has(sp_pos):
-				spawns[sp_pos] = {"sp": SP_PRISM if rcells.size() >= 5 else SP_NOVA, "color": col}
-
-	return {"cells": all_cells.keys(), "spawns": spawns}
-
 func _frost_tick() -> void:
-	if _frost_every <= 0 or _frost_added >= 6 or _game_ended or _objectives_met():
-		return
-	_moves_made += 1
-	if _moves_made % _frost_every != 0:
+	if _frost_every <= 0 or _frost_added >= 4 or _moves_made <= 0 or (_moves_made % _frost_every) != 0:
 		return
 	var cands: Array = []
 	for r in range(_rows):
 		for c in range(_cols):
-			if _is_active(r, c) and int(_grid[r][c]) >= 0 and not bool(_ice[r][c]):
+			if _is_active(r, c) and not bool(_ice[r][c]) and int(_grid[r][c]) >= 0 and int(_specials[r][c]) == MatchEngine.SP_NONE:
 				cands.append(Vector2i(r, c))
 	if cands.is_empty():
 		return
-	var pick: Vector2i = cands[randi() % cands.size()] as Vector2i
-	_ice[pick.x][pick.y] = true
+	var p: Vector2i = cands[randi() % cands.size()] as Vector2i
+	_ice[p.x][p.y] = true
 	_ice_total += 1
 	_ice_left += 1
 	_frost_added += 1
-	_spawn_particles(_cell_center(pick.x, pick.y), Color(0.7, 0.95, 1.0), 12)
-	_show_callout("FROST! ❄", Color(0.35, 0.78, 1.0))
-	_update_hud()
-
-func _pick_fish_target(exclude: Dictionary) -> Vector2i:
-	# Prioritaskan sel Es atau warna koleksi target!
-	var ice_cands: Array = []
-	var col_cands: Array = []
-	var any_cands: Array = []
-	for r in range(_rows):
-		for c in range(_cols):
-			var p := Vector2i(r, c)
-			if not _is_active(r, c) or exclude.has(p) or int(_grid[r][c]) < 0:
-				continue
-			if bool(_ice[r][c]):
-				ice_cands.append(p)
-			elif _collect_targets.has(int(_grid[r][c])):
-				col_cands.append(p)
-			else:
-				any_cands.append(p)
-	if not ice_cands.is_empty():
-		return ice_cands[randi() % ice_cands.size()] as Vector2i
-	if not col_cands.is_empty():
-		return col_cands[randi() % col_cands.size()] as Vector2i
-	if not any_cands.is_empty():
-		return any_cands[randi() % any_cands.size()] as Vector2i
-	return Vector2i(-1, -1)
+	_vfx.spawn_particles(_cell_center(p.x, p.y), Color(0.65, 0.94, 1.0), 8)
+	_vfx.show_callout("FROST SPREAD!", Color(0.35, 0.85, 1.0))
 
 func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictionary) -> void:
 	_busy = true
@@ -818,16 +566,22 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 			to_clear[p] = true
 			queue.append(p)
 
-	var triggered_sp: int = SP_NONE
+	var br: Rect2 = _board_rect()
+	var triggered_sp: int = MatchEngine.SP_NONE
 	while not queue.is_empty():
 		var cur: Vector2i = queue.pop_front() as Vector2i
 		var sp: int = int(_specials[cur.x][cur.y])
-		if sp == SP_NONE:
+		if sp == MatchEngine.SP_NONE:
 			continue
 		triggered_sp = maxi(triggered_sp, sp)
 		_special_done += 1
-		_specials[cur.x][cur.y] = SP_NONE
-		if sp == SP_NOVA:
+		_specials[cur.x][cur.y] = MatchEngine.SP_NONE
+		var cur_col_i: int = clampi(int(_grid[cur.x][cur.y]), 0, EsportsTheme.GEM_COLORS.size() - 1)
+		var lcol: Color = EsportsTheme.GEM_COLORS[cur_col_i] as Color
+		if sp == MatchEngine.SP_NOVA:
+			var cp_n: Vector2 = _cell_center(cur.x, cur.y)
+			_vfx.add_laser(Vector2(br.position.x, cp_n.y), Vector2(br.end.x, cp_n.y), lcol)
+			_vfx.add_laser(Vector2(cp_n.x, br.position.y), Vector2(cp_n.x, br.end.y), lcol)
 			for cc in range(_cols):
 				var np := Vector2i(cur.x, cc)
 				if _is_active(np.x, np.y) and not to_clear.has(np):
@@ -838,7 +592,7 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 				if _is_active(np2.x, np2.y) and not to_clear.has(np2):
 					to_clear[np2] = true
 					queue.append(np2)
-		elif sp == SP_PULSE:
+		elif sp == MatchEngine.SP_PULSE:
 			for dr in range(-2, 3):
 				for dc in range(-2, 3):
 					if absi(dr) + absi(dc) > 2:
@@ -847,7 +601,7 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 					if _is_active(np3.x, np3.y) and not to_clear.has(np3):
 						to_clear[np3] = true
 						queue.append(np3)
-		elif sp == SP_COMET:
+		elif sp == MatchEngine.SP_COMET:
 			var st_p: Vector2 = _cell_center(cur.x, cur.y)
 			for dir_v in [Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
 				var dirv: Vector2i = dir_v as Vector2i
@@ -861,9 +615,9 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 							queue.append(np5)
 					np5 += dirv
 				if last != cur:
-					_flying_fish.append({"pos": st_p, "start": st_p, "target": _cell_center(last.x, last.y), "t": 0.0, "col": Color(1.0, 0.85, 0.3)})
-		elif sp == SP_PRISM:
-			var best_col: int = _most_common_color()
+					_vfx.add_flying(st_p, _cell_center(last.x, last.y), Color(1.0, 0.85, 0.24))
+		elif sp == MatchEngine.SP_PRISM:
+			var best_col: int = MatchEngine.most_common_color(_grid, _mask, _rows, _cols)
 			for rr in range(_rows):
 				for cc in range(_cols):
 					if _is_active(rr, cc) and int(_grid[rr][cc]) == best_col:
@@ -889,12 +643,11 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 		var cp: Vector2 = _cell_center(p.x, p.y)
 		pos_sum += cp
 		var gcol: Color = (EsportsTheme.GEM_COLORS[clampi(col_i, 0, EsportsTheme.GEM_COLORS.size() - 1)] as Color) if col_i >= 0 else EsportsTheme.GOLD
-		_spawn_particles(cp, gcol, 6 if cleared_list.size() < 8 else 4)
-		_bursts.append({"pos": cp, "life": 0.34, "max_life": 0.34, "col": gcol})
+		_vfx.spawn_particles(cp, gcol, 6 if cleared_list.size() < 8 else 4)
+		_vfx.add_burst(cp, gcol)
 		_grid[p.x][p.y] = -1
-		_specials[p.x][p.y] = SP_NONE
+		_specials[p.x][p.y] = MatchEngine.SP_NONE
 
-	# Pecahkan Es & Licorice Blocker di sel atau tetangga langsung
 	for p_v in cleared_list:
 		var p: Vector2i = p_v as Vector2i
 		for d_v in [Vector2i(0, 0), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
@@ -904,14 +657,13 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 			if _is_active(nr, nc) and bool(_ice[nr][nc]):
 				_ice[nr][nc] = false
 				_ice_left = maxi(0, _ice_left - 1)
-				_spawn_particles(_cell_center(nr, nc), Color(0.75, 0.96, 1.0), 8)
+				_vfx.spawn_particles(_cell_center(nr, nc), Color(0.75, 0.96, 1.0), 8)
 			if _is_active(nr, nc) and int(_grid[nr][nc]) == -2:
 				_grid[nr][nc] = -1
 				_blocker_left = maxi(0, _blocker_left - 1)
-				_spawn_particles(_cell_center(nr, nc), Color(0.28, 0.32, 0.42), 9)
-				_bursts.append({"pos": _cell_center(nr, nc), "life": 0.30, "max_life": 0.30, "col": Color(0.85, 0.92, 1.0)})
+				_vfx.spawn_particles(_cell_center(nr, nc), Color(0.28, 0.32, 0.42), 9)
+				_vfx.add_burst(_cell_center(nr, nc), Color(0.85, 0.92, 1.0), 0.30)
 
-	# Spawn Special Gems
 	for sp_pos_v in spawns.keys():
 		var sp_pos: Vector2i = sp_pos_v as Vector2i
 		var sd: Dictionary = spawns[sp_pos_v] as Dictionary
@@ -926,36 +678,37 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 
 	var avg_p: Vector2 = pos_sum / float(maxi(1, cleared_list.size()))
 	var pop_txt: String = "+%d" % gained if eff_mult <= 1 else "+%d  x%d!" % [gained, eff_mult]
-	_popups.append({"pos": avg_p, "text": pop_txt, "col": Color(1.0, 0.92, 0.25) if eff_mult >= 2 else Color(1, 1, 1), "life": 0.88, "max_life": 0.88})
+	_vfx.add_popup(avg_p, pop_txt, Color(1.0, 0.92, 0.25) if eff_mult >= 2 else Color(1, 1, 1))
 
-	if triggered_sp == SP_PRISM:
+	if triggered_sp == MatchEngine.SP_PRISM:
 		Sfx.play("rainbow")
-		_shake_amp = 9.0
-		_show_callout("COLOR BOMB!", Color(1.0, 0.22, 0.56))
-	elif triggered_sp == SP_COMET:
+		_vfx.add_shake(9.0)
+		_vfx.show_callout("PRISM BURST!", Color(1.0, 0.22, 0.56))
+	elif triggered_sp == MatchEngine.SP_COMET:
 		Sfx.play("star")
-		_show_callout("COMET STRIKE!", Color(0.18, 0.76, 1.0))
-	elif triggered_sp == SP_PULSE:
+		_vfx.show_callout("COMET STRIKE!", Color(0.18, 0.76, 1.0))
+	elif triggered_sp == MatchEngine.SP_PULSE:
 		Sfx.play("bomb")
-		_shake_amp = 8.0
-		_show_callout("PULSE WAVE!", Color(1.0, 0.58, 0.14))
-	elif triggered_sp == SP_NOVA:
+		_vfx.add_shake(8.0)
+		_vfx.show_callout("PULSE WAVE!", Color(1.0, 0.58, 0.14))
+	elif triggered_sp == MatchEngine.SP_NOVA:
 		Sfx.play("laser")
-		_shake_amp = 5.0
-		_show_callout("NOVA CROSS!", Color(0.16, 0.82, 1.0))
+		_vfx.add_shake(5.0)
+		_vfx.show_callout("NOVA CROSS!", Color(0.16, 0.82, 1.0))
 	else:
 		Sfx.play_combo_pop(combo_idx)
 		if combo_idx >= 3 or eff_mult >= 8:
-			_show_callout("BRILLIANT!", Color(1.0, 0.24, 0.58))
+			_vfx.show_callout("BRILLIANT!", Color(1.0, 0.24, 0.58))
 		elif combo_idx >= 2 or eff_mult >= 4:
-			_show_callout("DAZZLING!", Color(1.0, 0.72, 0.12))
+			_vfx.show_callout("DAZZLING!", Color(1.0, 0.72, 0.12))
 		elif combo_idx >= 1 or eff_mult >= 2:
-			_show_callout("SPARKLE!", Color(0.18, 0.78, 0.98))
+			_vfx.show_callout("SPARKLE!", Color(0.18, 0.78, 0.98))
 
 	if combo_idx == 2 and _rush_given < 3 and not _game_ended:
 		_rush_given += 1
 		_moves_left += 1
-		_show_callout("RUSH! +1 LANGKAH", Color(1.0, 0.62, 0.12))
+		_vfx.show_callout("RUSH +1 MOVE!", Color(0.18, 0.88, 0.48))
+
 	_update_hud()
 	await get_tree().create_timer(0.15).timeout
 	if not is_inside_tree():
@@ -966,7 +719,7 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 	if not is_inside_tree():
 		return
 
-	var next_m: Dictionary = _find_all_matches()
+	var next_m: Dictionary = MatchEngine.find_all_matches(_grid, _mask, _rows, _cols)
 	var next_cells: Array = next_m["cells"] as Array
 	if not next_cells.is_empty():
 		await _execute_clear_cells(next_cells, combo_idx + 1, next_m["spawns"] as Dictionary)
@@ -990,7 +743,7 @@ func _apply_gravity_and_refill() -> void:
 			if int(_grid[r][c]) >= 0:
 				existing.append({"col": int(_grid[r][c]), "sp": int(_specials[r][c]), "pos": _vis_pos[r][c]})
 				_grid[r][c] = -1
-				_specials[r][c] = SP_NONE
+				_specials[r][c] = MatchEngine.SP_NONE
 		var idx: int = 0
 		for r in active_rows:
 			if idx < existing.size():
@@ -1000,65 +753,24 @@ func _apply_gravity_and_refill() -> void:
 				_vis_pos[r][c] = it["pos"]
 			else:
 				_grid[r][c] = randi() % _num_colors
-				_specials[r][c] = SP_NONE
+				_specials[r][c] = MatchEngine.SP_NONE
 				var drop_n: int = idx - existing.size() + 1
 				var cc: Vector2 = _cell_center(r, c)
 				_vis_pos[r][c] = Vector2(cc.x, br.position.y - float(drop_n) * ch)
 				_vis_scale[r][c] = Vector2(0.84, 1.18)
 			idx += 1
 
-func _find_any_valid_swap() -> Array:
-	for r in range(_rows):
-		for c in range(_cols):
-			if not _is_active(r, c) or int(_grid[r][c]) < 0:
-				continue
-			if int(_specials[r][c]) == SP_PRISM:
-				for d in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]:
-					if _is_active(r + d.x, c + d.y) and int(_grid[r + d.x][c + d.y]) >= 0:
-						return [Vector2i(r, c), Vector2i(r + d.x, c + d.y)]
-			for d in [Vector2i(0, 1), Vector2i(1, 0)]:
-				var nr: int = r + d.x
-				var nc: int = c + d.y
-				if not _is_active(nr, nc) or int(_grid[nr][nc]) < 0 or int(_grid[r][c]) == int(_grid[nr][nc]):
-					continue
-				var t: int = int(_grid[r][c])
-				_grid[r][c] = _grid[nr][nc]
-				_grid[nr][nc] = t
-				var has_m: bool = not (_find_all_matches()["cells"] as Array).is_empty()
-				_grid[nr][nc] = _grid[r][c]
-				_grid[r][c] = t
-				if has_m:
-					return [Vector2i(r, c), Vector2i(nr, nc)]
-	return []
-
 func _ensure_valid_swap(show_banner: bool) -> void:
 	var tries: int = 0
-	while _find_any_valid_swap().is_empty() and tries < 14:
+	while MatchEngine.find_any_valid_swap(_grid, _specials, _mask, _rows, _cols).is_empty() and tries < 14:
 		tries += 1
 		for r in range(_rows):
 			for c in range(_cols):
-				if _is_active(r, c) and int(_grid[r][c]) >= 0 and int(_specials[r][c]) == SP_NONE:
+				if _is_active(r, c) and int(_grid[r][c]) >= 0 and int(_specials[r][c]) == MatchEngine.SP_NONE:
 					_grid[r][c] = randi() % _num_colors
 					_vis_scale[r][c] = Vector2(0.72, 0.72)
 	if tries > 0 and show_banner:
-		_show_callout("AUTO SHUFFLE!", Color(0.18, 0.78, 1.0))
-
-func _most_common_color() -> int:
-	var counts: Dictionary = {}
-	var best_c: int = 0
-	var best_n: int = -1
-	for r in range(_rows):
-		for c in range(_cols):
-			if not _is_active(r, c):
-				continue
-			var col: int = int(_grid[r][c])
-			if col >= 0:
-				var n: int = int(counts.get(col, 0)) + 1
-				counts[col] = n
-				if n > best_n:
-					best_n = n
-					best_c = col
-	return best_c
+		_vfx.show_callout("AUTO SHUFFLE!", Color(0.18, 0.78, 1.0))
 
 func _objectives_met() -> bool:
 	if _score < _target_score or _ice_left > 0 or _blocker_left > 0:
@@ -1085,79 +797,19 @@ func _check_end_state() -> void:
 		var br: Rect2 = _board_rect()
 		for i in range(6):
 			var fp := Vector2(br.position.x + randf_range(0.15, 0.85) * br.size.x, br.position.y + randf_range(0.15, 0.8) * br.size.y)
-			_spawn_particles(fp, EsportsTheme.GEM_COLORS[i % EsportsTheme.GEM_COLORS.size()] as Color, 16)
-			_bursts.append({"pos": fp, "life": 0.6, "max_life": 0.6, "col": Color(1.0, 0.92, 0.35)})
-		_show_end_modal(true, stars, bonus, reward_coins)
+			_vfx.spawn_particles(fp, EsportsTheme.GEM_COLORS[i % EsportsTheme.GEM_COLORS.size()] as Color, 16)
+			_vfx.add_burst(fp, Color(1.0, 0.92, 0.35), 0.6)
+		EndModal.show_modal(_modal_layer, _lv, true, _score, _target_score, stars, bonus, reward_coins, LevelCatalog.get_level_count(),
+			func(nid: int): next_level.emit(nid),
+			func(rid: int): replay_level.emit(rid),
+			func(): back_to_lobby.emit())
 	elif _moves_left <= 0:
 		_game_ended = true
 		Sfx.play("lose", -2.0)
-		_show_end_modal(false, 0, 0, 0)
-
-func _show_end_modal(won: bool, stars: int, move_bonus: int, reward_coins: int) -> void:
-	if _modal_layer == null:
-		return
-	for ch in _modal_layer.get_children():
-		ch.queue_free()
-	var dim := ColorRect.new()
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.08, 0.14, 0.28, 0.62)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_modal_layer.add_child(dim)
-
-	var cc := CenterContainer.new()
-	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.add_child(cc)
-
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(540, 0)
-	card.add_theme_stylebox_override("panel", _sweet_box(Color(1.0, 0.94, 0.97, 0.98), Color(1.0, 0.56, 0.78) if won else Color(0.55, 0.68, 0.86), 30, 4, 28.0, 26.0))
-	cc.add_child(card)
-
-	var vb := VBoxContainer.new()
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 12)
-	card.add_child(vb)
-
-	vb.add_child(EsportsTheme.make_label("LEVEL %02d  ·  %s" % [int(_lv.get("id", 1)), String(_lv.get("name", ""))], 15, Color(0.24, 0.52, 0.78), HORIZONTAL_ALIGNMENT_CENTER))
-	vb.add_child(EsportsTheme.make_label("CRYSTAL VICTORY! 🎉" if won else "OUT OF MOVES!", 34, Color(0.88, 0.14, 0.44) if won else Color(0.32, 0.38, 0.56), HORIZONTAL_ALIGNMENT_CENTER))
-
-	if won:
-		var st_s: String = ""
-		for s in range(3):
-			st_s += "★ " if s < stars else "☆ "
-		vb.add_child(EsportsTheme.make_label(st_s.strip_edges(), 48, Color(1.0, 0.76, 0.08), HORIZONTAL_ALIGNMENT_CENTER))
-		vb.add_child(EsportsTheme.make_label("SKOR AKHIR: %d  (Bonus +%d)" % [_score, move_bonus], 18, Color(0.24, 0.26, 0.38), HORIZONTAL_ALIGNMENT_CENTER))
-		vb.add_child(EsportsTheme.make_label("HADIAH: +%d ◈ COINS" % reward_coins, 17, Color(0.14, 0.68, 0.36), HORIZONTAL_ALIGNMENT_CENTER))
-	else:
-		vb.add_child(EsportsTheme.make_label("SKOR: %d / %d" % [_score, _target_score], 18, Color(0.28, 0.32, 0.45), HORIZONTAL_ALIGNMENT_CENTER))
-
-	var btn_row := HBoxContainer.new()
-	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	btn_row.add_theme_constant_override("separation", 12)
-	vb.add_child(btn_row)
-
-	var cur_id: int = int(_lv.get("id", 1))
-	if won and cur_id < LevelCatalog.get_level_count():
-		var nb := _sweet_btn("NEXT LEVEL ▶", Color(0.18, 0.78, 0.38), Color(0.84, 1.0, 0.88), 18, Vector2(200, 56))
-		nb.pressed.connect(func():
-			Sfx.play("click")
-			next_level.emit(cur_id + 1)
-		)
-		btn_row.add_child(nb)
-
-	var rb := _sweet_btn("REPLAY ↻" if won else "TRY AGAIN ↻", Color(0.22, 0.70, 0.98), Color(0.82, 0.96, 1.0), 17, Vector2(156, 56))
-	rb.pressed.connect(func():
-		Sfx.play("click")
-		replay_level.emit(cur_id)
-	)
-	btn_row.add_child(rb)
-
-	var lb := _sweet_btn("LOBI", Color(0.94, 0.32, 0.60), Color(1.0, 0.84, 0.92), 16, Vector2(110, 56))
-	lb.pressed.connect(func():
-		Sfx.play("click")
-		back_to_lobby.emit()
-	)
-	btn_row.add_child(lb)
+		EndModal.show_modal(_modal_layer, _lv, false, _score, _target_score, 0, 0, 0, LevelCatalog.get_level_count(),
+			func(nid: int): next_level.emit(nid),
+			func(rid: int): replay_level.emit(rid),
+			func(): back_to_lobby.emit())
 
 func _on_booster_hammer() -> void:
 	if _busy or _game_ended or _hammer_stock <= 0:
@@ -1165,7 +817,7 @@ func _on_booster_hammer() -> void:
 		return
 	Sfx.play("click")
 	_hammer_mode = not _hammer_mode
-	_show_callout("TAP 1 PERMEN!" if _hammer_mode else "HAMMER BATAL", Color(0.94, 0.24, 0.56))
+	_vfx.show_callout("TAP 1 KRISTAL!" if _hammer_mode else "HAMMER BATAL", Color(0.94, 0.24, 0.56))
 	_update_hud()
 
 func _on_booster_shuffle() -> void:
@@ -1176,11 +828,11 @@ func _on_booster_shuffle() -> void:
 	_shuffle_stock -= 1
 	for r in range(_rows):
 		for c in range(_cols):
-			if _is_active(r, c) and int(_grid[r][c]) >= 0 and int(_specials[r][c]) == SP_NONE:
+			if _is_active(r, c) and int(_grid[r][c]) >= 0 and int(_specials[r][c]) == MatchEngine.SP_NONE:
 				_grid[r][c] = randi() % _num_colors
 				_vis_scale[r][c] = Vector2(0.70, 0.70)
 	_ensure_valid_swap(false)
-	_show_callout("SHUFFLED!", Color(0.18, 0.72, 0.98))
+	_vfx.show_callout("SHUFFLED!", Color(0.18, 0.72, 0.98))
 	_update_hud()
 
 func _on_booster_prism() -> void:
@@ -1189,7 +841,7 @@ func _on_booster_prism() -> void:
 		return
 	_prism_stock -= 1
 	_update_hud()
-	var best_col: int = _most_common_color()
+	var best_col: int = MatchEngine.most_common_color(_grid, _mask, _rows, _cols)
 	var targets: Array = []
 	for r in range(_rows):
 		for c in range(_cols):
@@ -1198,24 +850,6 @@ func _on_booster_prism() -> void:
 	if not targets.is_empty():
 		Sfx.play("rainbow")
 		_execute_clear_cells(targets, 0, {})
-
-func _show_callout(txt: String, col: Color) -> void:
-	_callout_text = txt
-	_callout_col = col
-	_callout_timer = 1.05
-
-func _spawn_particles(pos: Vector2, col: Color, count: int) -> void:
-	for i in range(count):
-		var ang: float = randf_range(0.0, TAU)
-		var spd: float = randf_range(80.0, 260.0)
-		_particles.append({
-			"pos": pos,
-			"vel": Vector2(cos(ang), sin(ang)) * spd + Vector2(0.0, -70.0),
-			"col": col.lightened(randf_range(0.0, 0.4)),
-			"sz": randf_range(4.0, 8.5),
-			"life": randf_range(0.32, 0.60),
-			"max_life": 0.60,
-		})
 
 func _update_hud() -> void:
 	if _moves_lbl != null:
@@ -1271,53 +905,46 @@ func _draw_board() -> void:
 	var br: Rect2 = _board_rect()
 	var cw: float = br.size.x / float(_cols)
 	var ch: float = br.size.y / float(_rows)
-	var shake := Vector2(randf_range(-_shake_amp, _shake_amp), randf_range(-_shake_amp, _shake_amp)) if _shake_amp > 0.1 else Vector2.ZERO
+	var shake: Vector2 = _vfx.get_shake_offset()
 	var font: Font = ThemeDB.fallback_font
 
-	# 1. Outer slate-blue frame backing untuk sel aktif (membentuk siluet papan berundak rapi
+	# 1. Outer bright glass frame
 	for r in range(_rows):
 		for c in range(_cols):
 			if not _is_active(r, c):
 				continue
 			var outer := Rect2(br.position.x + float(c) * cw - 5.0 + shake.x, br.position.y + float(r) * ch - 5.0 + shake.y, cw + 10.0, ch + 10.0)
-			_board_canvas.draw_rect(outer, Color(0.18, 0.30, 0.48, 0.94), true)
+			_board_canvas.draw_rect(outer, Color(0.16, 0.34, 0.54, 0.86), true)
 
-	# 2. Inner slate-blue glass tiles + Multiplier Spots (x2..x128) + Ice
+	# 2. Inner bright translucent glass tiles + Multiplier Spots + Ice
 	for r in range(_rows):
 		for c in range(_cols):
 			if not _is_active(r, c):
 				continue
 			var cell_r := Rect2(br.position.x + float(c) * cw + 2.0 + shake.x, br.position.y + float(r) * ch + 2.0 + shake.y, cw - 4.0, ch - 4.0)
 			var hits: int = int(_spot_hits[r][c])
-			var tile_col: Color = Color(0.24, 0.39, 0.58, 0.92) if ((r + c) % 2 == 0) else Color(0.28, 0.44, 0.64, 0.92)
+			var tile_col: Color = Color(0.22, 0.44, 0.66, 0.76) if ((r + c) % 2 == 0) else Color(0.26, 0.50, 0.72, 0.76)
 			if hits == 1:
-				tile_col = Color(0.38, 0.56, 0.80, 0.95)
+				tile_col = Color(0.36, 0.62, 0.86, 0.88)
 			elif hits >= 2:
 				var m_cols: Array = [Color(0.26, 0.72, 0.96), Color(0.24, 0.80, 0.52), Color(0.98, 0.74, 0.18), Color(0.98, 0.48, 0.22), Color(0.96, 0.28, 0.62), Color(0.68, 0.38, 0.96), Color(1.0, 0.86, 0.24)]
-				tile_col = (m_cols[mini(hits - 2, m_cols.size() - 1)] as Color).darkened(0.25)
+				tile_col = (m_cols[mini(hits - 2, m_cols.size() - 1)] as Color).darkened(0.22)
 			_board_canvas.draw_rect(cell_r, tile_col, true)
-			_board_canvas.draw_rect(cell_r, Color(0.55, 0.74, 0.92, 0.38), false, 1.5)
+			_board_canvas.draw_rect(cell_r, Color(0.85, 0.96, 1.0, 0.36), false, 1.5)
 
 			if hits >= 2:
 				var mult_val: int = int(pow(2.0, float(mini(hits - 1, 7))))
 				_board_canvas.draw_string(font, cell_r.position + Vector2(4, 15), "x%d" % mult_val, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.96, 0.68))
 
 			if bool(_ice[r][c]):
-				_board_canvas.draw_rect(cell_r, Color(0.66, 0.94, 1.0, 0.38), true)
-				_board_canvas.draw_rect(cell_r, Color(0.88, 0.99, 1.0, 0.90), false, 2.5)
-				_board_canvas.draw_line(cell_r.position + Vector2(6, 6), cell_r.position + Vector2(cell_r.size.x * 0.45, 6), Color(1, 1, 1, 0.8), 2.5)
+				_board_canvas.draw_rect(cell_r, Color(0.72, 0.96, 1.0, 0.38), true)
+				_board_canvas.draw_rect(cell_r, Color(0.92, 0.99, 1.0, 0.90), false, 2.5)
+				_board_canvas.draw_line(cell_r.position + Vector2(6, 6), cell_r.position + Vector2(cell_r.size.x * 0.45, 6), Color(1, 1, 1, 0.82), 2.5)
 
-	# 3. Starburst radial light glows di belakang/tengah ledakan
-	for b_v in _bursts:
-		var b: Dictionary = b_v as Dictionary
-		var a: float = clampf(float(b["life"]) / float(b["max_life"]), 0.0, 1.0)
-		var bp: Vector2 = (b["pos"] as Vector2) + shake
-		_board_canvas.draw_circle(bp, cw * 0.68 * (1.2 - a * 0.4), Color(1.0, 1.0, 1.0, a * 0.55))
-		for k in range(8):
-			var ang: float = float(k) * TAU / 8.0 + _t * 2.0
-			_board_canvas.draw_line(bp, bp + Vector2(cos(ang), sin(ang)) * cw * 0.72 * a, Color(1.0, 1.0, 1.0, a * 0.75), 3.0 * a)
+	# 3. Starbursts di belakang kristal
+	_vfx.draw_bursts(_board_canvas, cw, shake, _t)
 
-	# 4. Glossy 3D Glass Gems + Licorice Blockers + Special Overlays (Nova / Pulse / Comet / Prism)
+	# 4. Glossy 3D Glass Gems + Licorice Blockers + Special Overlays
 	for r in range(_rows):
 		for c in range(_cols):
 			if not _is_active(r, c) or int(_grid[r][c]) == -1:
@@ -1325,9 +952,8 @@ func _draw_board() -> void:
 			var col_i: int = int(_grid[r][c])
 			if col_i == -2:
 				var bctr: Vector2 = _cell_center(r, c) + shake
-				var brect := Rect2(bctr - Vector2(cw * 0.44, ch * 0.44), Vector2(cw * 0.88, ch * 0.88))
 				if _tex_blocker != null:
-					_board_canvas.draw_texture_rect(_tex_blocker, brect, false, Color(1, 1, 1, 1))
+					_board_canvas.draw_texture_rect(_tex_blocker, Rect2(bctr - Vector2(cw * 0.44, ch * 0.44), Vector2(cw * 0.88, ch * 0.88)), false, Color(1, 1, 1, 1))
 				continue
 			var sp: int = int(_specials[r][c])
 			var ctr: Vector2 = (_vis_pos[r][c] as Vector2) + shake
@@ -1338,64 +964,33 @@ func _draw_board() -> void:
 				sc *= 1.14
 				_board_canvas.draw_circle(ctr, cw * 0.46, Color(1.0, 0.96, 0.55, 0.35))
 			elif is_hint:
-				var pulse: float = 1.0 + sin(_t * 8.0) * 0.10
-				sc *= pulse
+				sc *= (1.0 + sin(_t * 8.0) * 0.10)
 
 			var draw_w: float = cw * 0.90 * sc.x
 			var draw_h: float = ch * 0.90 * sc.y
 			var drect := Rect2(ctr - Vector2(draw_w * 0.5, draw_h * 0.5), Vector2(draw_w, draw_h))
 
-			if sp == SP_PULSE:
-				var ring: float = draw_w * (0.56 + 0.05 * sin(_t * 5.0))
-				_board_canvas.draw_arc(ctr, ring, 0.0, TAU, 36, Color(1.0, 1.0, 1.0, 0.85), 3.0, true)
+			if sp == MatchEngine.SP_PULSE:
+				_board_canvas.draw_arc(ctr, draw_w * (0.52 + 0.05 * sin(_t * 5.0)), 0.0, TAU, 36, Color(1.0, 1.0, 1.0, 0.88), 3.0, true)
 
 			var tex: Texture2D = null
-			if sp == SP_PRISM and _tex_rainbow != null:
-				tex = _tex_rainbow
-			elif sp == SP_COMET and _tex_fish != null:
-				tex = _tex_fish
+			if sp == MatchEngine.SP_PRISM and _tex_prism != null:
+				tex = _tex_prism
+			elif sp == MatchEngine.SP_COMET and _tex_comet != null:
+				tex = _tex_comet
 			elif col_i < _tex_gems.size():
 				tex = _tex_gems[col_i] as Texture2D
 
 			if tex != null:
 				var tint := Color(1, 1, 1, 1)
-				if sp == SP_COMET:
-					var gc: Color = EsportsTheme.GEM_COLORS[clampi(col_i, 0, EsportsTheme.GEM_COLORS.size() - 1)] as Color
-					tint = gc.lightened(0.28)
+				if sp == MatchEngine.SP_COMET:
+					tint = (EsportsTheme.GEM_COLORS[clampi(col_i, 0, EsportsTheme.GEM_COLORS.size() - 1)] as Color).lightened(0.28)
 				_board_canvas.draw_texture_rect(tex, drect, false, tint)
 
-			if sp == SP_NOVA:
-				var arm: float = draw_w * 0.40
-				_board_canvas.draw_line(ctr + Vector2(-arm, 0), ctr + Vector2(arm, 0), Color(1.0, 1.0, 1.0, 0.92), 4.0)
-				_board_canvas.draw_line(ctr + Vector2(0, -arm), ctr + Vector2(0, arm), Color(1.0, 1.0, 1.0, 0.92), 4.0)
+			if sp == MatchEngine.SP_NOVA:
+				for off in [-0.20, 0.0, 0.20]:
+					var yy: float = ctr.y + draw_h * off
+					_board_canvas.draw_line(Vector2(ctr.x - draw_w * 0.34, yy), Vector2(ctr.x + draw_w * 0.34, yy), Color(1.0, 1.0, 1.0, 0.92), 4.0)
 
-	# 5. Flying Comets + Particles + Floating Popups + Callout
-	for f_v in _flying_fish:
-		var f: Dictionary = f_v as Dictionary
-		var fp: Vector2 = f["pos"] as Vector2
-		if _tex_fish != null:
-			_board_canvas.draw_texture_rect(_tex_fish, Rect2(fp - Vector2(36, 36), Vector2(72, 72)), false, Color(1, 1, 1, 1))
-
-	for p_v in _particles:
-		var p: Dictionary = p_v as Dictionary
-		var a: float = clampf(float(p["life"]) / float(p["max_life"]), 0.0, 1.0)
-		var pc: Color = p["col"] as Color
-		pc.a = a
-		_board_canvas.draw_circle((p["pos"] as Vector2) + shake, float(p["sz"]) * a, pc)
-
-	for pop_v in _popups:
-		var po: Dictionary = pop_v as Dictionary
-		var a: float = clampf(float(po["life"]) / float(po["max_life"]), 0.0, 1.0)
-		var tc: Color = po["col"] as Color
-		tc.a = a
-		var pp: Vector2 = (po["pos"] as Vector2) + shake
-		_board_canvas.draw_string(font, pp + Vector2(-46, 2), String(po["text"]), HORIZONTAL_ALIGNMENT_CENTER, 120, 22, Color(0.12, 0.16, 0.32, a * 0.85))
-		_board_canvas.draw_string(font, pp + Vector2(-48, 0), String(po["text"]), HORIZONTAL_ALIGNMENT_CENTER, 120, 22, tc)
-
-	if _callout_timer > 0.0 and _callout_text != "":
-		var ca: float = clampf(_callout_timer / 0.4, 0.0, 1.0)
-		var cc_col: Color = _callout_col
-		cc_col.a = ca
-		var by: float = br.position.y + br.size.y * 0.48
-		_board_canvas.draw_string(font, Vector2(br.position.x + 2, by + 2), _callout_text, HORIZONTAL_ALIGNMENT_CENTER, br.size.x, 42, Color(1.0, 1.0, 1.0, ca * 0.9))
-		_board_canvas.draw_string(font, Vector2(br.position.x, by), _callout_text, HORIZONTAL_ALIGNMENT_CENTER, br.size.x, 42, cc_col)
+	# 5. Lasers, Flying Comets, Particles, Popups & Callouts
+	_vfx.draw_foreground(_board_canvas, br, _tex_comet, shake)
