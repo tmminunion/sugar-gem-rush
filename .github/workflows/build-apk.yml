@@ -61,9 +61,10 @@ jobs:
           mv /tmp/tpl_extract/templates/* ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/
           rm -rf /tmp/godot.zip /tmp/templates.tpz /tmp/tpl_extract
 
-      - name: Configure Debug Keystore
+      - name: Configure Debug Keystore & Godot Android Settings
         run: |
-          mkdir -p ~/.android build
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          mkdir -p ~/.android ~/.config/godot build
           if [ ! -f ~/.android/debug.keystore ]; then
             keytool -genkeypair -v \
               -keystore ~/.android/debug.keystore \
@@ -72,6 +73,18 @@ jobs:
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
+          cat <<EOF > ~/.config/godot/editor_settings-4.5.tres
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          export/android/android_sdk_path = "${SDK_DIR}"
+          export/android/debug_keystore = "${HOME}/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+          cp ~/.config/godot/editor_settings-4.5.tres ~/.config/godot/editor_settings-4.tres
+          ls -la ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/ | head -n 20
 
       - name: Import & Export Android APK
         id: export
@@ -82,7 +95,7 @@ jobs:
           OUT_APK="build/SugarGemRush-v${VER_NAME}-debug.apk"
           "$GODOT" --headless --path . --import || true
           set -o pipefail
-          "$GODOT" --headless --path . --export-debug "Android" "$OUT_APK" 2>&1 | tee /tmp/export.log
+          "$GODOT" --headless --verbose --path . --export-debug "Android" "$OUT_APK" 2>&1 | tee /tmp/export.log
           ls -lh "$OUT_APK"
           echo "apk_path=${OUT_APK}" >> "$GITHUB_OUTPUT"
           echo "apk_name=SugarGemRush-v${VER_NAME}-debug.apk" >> "$GITHUB_OUTPUT"
