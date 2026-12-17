@@ -14,6 +14,9 @@ const CHAPTER_H: float = STEP_Y * float(CHAPTER_LEN)
 const MIN_SCROLL_Y: float = -110.0
 const TOP_SAFE_MARGIN: float = 128.0
 const BOTTOM_SAFE_MARGIN: float = 165.0
+const PLANET_RADIUS_WY: float = 590.0
+const MAX_HORIZON_RAD: float = 1.44
+const MIN_BOTTOM_RAD: float = -0.82
 
 var scroll_y: float = 0.0
 var _vel_y: float = 0.0
@@ -64,18 +67,45 @@ func _world_y_for_level(lv: int) -> float:
 	return float(maxi(1, lv) - 1) * STEP_Y
 
 func _base_screen_y() -> float:
-	return size.y * 0.64
+	return size.y * 0.66
+
+func _horizon_screen_y() -> float:
+	return size.y * 0.145
+
+func _world_theta(wy: float) -> float:
+	return (wy - scroll_y) / PLANET_RADIUS_WY
+
+func _is_on_planet_face(wy: float) -> bool:
+	var th: float = _world_theta(wy)
+	return th >= MIN_BOTTOM_RAD - 0.35 and th <= MAX_HORIZON_RAD + 0.06
+
+func _depth_scale(wy: float) -> float:
+	var th: float = clampf(_world_theta(wy), MIN_BOTTOM_RAD, MAX_HORIZON_RAD)
+	# Mengecil ke arah cakrawala atas (0.34x) dan membesar di dekat kamera bawah (1.16x)
+	var cos_v: float = cos(clampf(th - 0.08, -0.85, 1.48))
+	return clampf(0.28 + cos_v * 0.88, 0.30, 1.16)
 
 func _world_to_screen_y(wy: float) -> float:
-	return _base_screen_y() - (wy - scroll_y)
+	var th: float = _world_theta(wy)
+	var base_y: float = _base_screen_y()
+	var span_y: float = maxf(120.0, base_y - _horizon_screen_y())
+	if th > MAX_HORIZON_RAD:
+		return _horizon_screen_y() - (th - MAX_HORIZON_RAD) * 40.0
+	if th < MIN_BOTTOM_RAD:
+		return base_y - sin(MIN_BOTTOM_RAD) * span_y - (th - MIN_BOTTOM_RAD) * span_y * 0.85
+	return base_y - sin(th) * span_y
 
 func _screen_to_world_y(sy: float) -> float:
-	return scroll_y + (_base_screen_y() - sy)
+	var base_y: float = _base_screen_y()
+	var span_y: float = maxf(120.0, base_y - _horizon_screen_y())
+	var s: float = clampf((base_y - sy) / span_y, -0.92, 0.992)
+	return scroll_y + asin(s) * PLANET_RADIUS_WY
 
 func _path_x_at_world_y(wy: float) -> float:
 	var w: float = maxf(360.0, size.x)
 	var cx: float = w * 0.5
-	var amp: float = minf(w * 0.25, 168.0)
+	var sc: float = _depth_scale(wy)
+	var amp: float = minf(w * 0.27, 178.0) * sc
 	var t: float = wy / STEP_Y
 	var phase: float = fposmod(t, float(CHAPTER_LEN))
 	var dist_bridge: float = minf(phase, float(CHAPTER_LEN) - phase)
@@ -173,206 +203,267 @@ func _draw() -> void:
 	if w < 10.0 or h < 10.0:
 		return
 
-	var min_wy: float = _screen_to_world_y(h + 260.0)
-	var max_wy: float = _screen_to_world_y(-260.0)
+	var hy: float = _horizon_screen_y()
+	var min_wy: float = scroll_y + (MIN_BOTTOM_RAD - 0.25) * PLANET_RADIUS_WY
+	var max_wy: float = scroll_y + MAX_HORIZON_RAD * PLANET_RADIUS_WY
 	var ch_start: int = maxi(0, int(floor(min_wy / CHAPTER_H)) - 1)
 	var ch_end: int = maxi(ch_start, int(floor(max_wy / CHAPTER_H)) + 1)
 
-	for ch_idx in range(ch_start, ch_end + 1):
-		_draw_biome_chunk(ch_idx, w)
+	# 1. Langit Pastel & Awan Melayang di Atas Cakrawala Planet
+	_draw_planet_sky_and_horizon(w, h, hy)
+
+	# 2. Permukaan Planet Melengkung (slice dari cakrawala atas ke bawah)
+	for ch_idx in range(ch_end, ch_start - 1, -1):
+		_draw_biome_chunk(ch_idx, w, min_wy, max_wy)
 
 	_draw_corridor_river(min_wy, max_wy, w)
 
+	# 3. Props & Dekorasi di-render back-to-front (dari cakrawala ke bawah) dengan skala perspektif bumi!
 	var biome_count: int = SagaBiomes.get_count()
-	for ch_idx in range(ch_start, ch_end + 1):
+	for ch_idx in range(ch_end, ch_start - 1, -1):
 		var biome_idx: int = posmod(ch_idx, biome_count)
 		var pal: Dictionary = SagaBiomes.get_palette(ch_idx)
 		var wy_base: float = float(ch_idx) * CHAPTER_H
-		for slot_i in range(5):
+		for slot_i in range(4, -1, -1):
 			var wy: float = wy_base + (float(slot_i) + 0.55) * (CHAPTER_H / 5.0)
-			var sy: float = _world_to_screen_y(wy)
-			if sy < -150.0 or sy > h + 150.0:
+			if wy < min_wy or wy > max_wy:
 				continue
+			var sy: float = _world_to_screen_y(wy)
+			if sy < hy - 12.0 or sy > h + 150.0:
+				continue
+			var sc: float = _depth_scale(wy)
 			var px: float = _path_x_at_world_y(wy)
-			var left_x: float = maxf(54.0, px - minf(w * 0.34, 218.0))
-			var right_x: float = minf(w - 54.0, px + minf(w * 0.34, 218.0))
+			var spread: float = minf(w * 0.34, 218.0) * sc
+			var left_x: float = maxf(36.0, px - spread)
+			var right_x: float = minf(w - 36.0, px + spread)
 			var use_left: bool = ((ch_idx + slot_i) % 2) == 0
 			var pos_main := Vector2(left_x if use_left else right_x, sy)
-			var pos_alt := Vector2(right_x if use_left else left_x, sy + 28.0)
-			SagaProps.draw_biome_prop(self, biome_idx, slot_i, ch_idx, pos_main, pos_alt, use_left, _anim_time)
+			var pos_alt := Vector2(right_x if use_left else left_x, sy + 24.0 * sc)
+			draw_set_transform(pos_main, 0.0, Vector2(sc, sc))
+			SagaProps.draw_biome_prop(self, biome_idx, slot_i, ch_idx, Vector2.ZERO, (pos_alt - pos_main) / maxf(0.25, sc), use_left, _anim_time)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 		var wy_bot: float = float(ch_idx) * CHAPTER_H - STEP_Y * 0.5
 		SagaProps.draw_ambient_particles(self, ch_idx, biome_idx, pal["particle"], wy_bot, CHAPTER_H, w, _anim_time, Callable(self, "_world_to_screen_y"))
 
-	for ch_idx in range(maxi(1, ch_start), ch_end + 1):
+	# 4. Jembatan Antar-Bioma berskala perspektif bumi
+	for ch_idx in range(ch_end, maxi(1, ch_start) - 1, -1):
 		var bridge_wy: float = float(ch_idx) * CHAPTER_H - STEP_Y * 0.5
-		if bridge_wy >= min_wy - 120.0 and bridge_wy <= max_wy + 120.0:
+		if bridge_wy >= min_wy and bridge_wy <= max_wy:
 			var pal_b: Dictionary = SagaBiomes.get_palette(ch_idx)
-			SagaProps.draw_chapter_bridge(self, _path_x_at_world_y(bridge_wy), _world_to_screen_y(bridge_wy), pal_b["accent"])
+			var bsc: float = _depth_scale(bridge_wy)
+			var bpos := Vector2(_path_x_at_world_y(bridge_wy), _world_to_screen_y(bridge_wy))
+			draw_set_transform(bpos, 0.0, Vector2(bsc, bsc))
+			SagaProps.draw_chapter_bridge(self, 0.0, 0.0, pal_b["accent"])
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	for ch_idx in range(ch_start, ch_end + 1):
+	for ch_idx in range(ch_end, ch_start - 1, -1):
 		var banner_wy: float = float(ch_idx) * CHAPTER_H + STEP_Y * 0.12
-		var by: float = _world_to_screen_y(banner_wy)
-		if by >= -80.0 and by <= h + 80.0:
-			_draw_chapter_banner(ch_idx, by, w)
+		if banner_wy >= min_wy and banner_wy <= max_wy:
+			var by: float = _world_to_screen_y(banner_wy)
+			if by >= hy + 8.0 and by <= h + 70.0:
+				_draw_chapter_banner(ch_idx, by, w, _depth_scale(banner_wy))
 
 	var lv_min: int = maxi(1, int(floor(min_wy / STEP_Y)) - 1)
-	var lv_max: int = maxi(lv_min + 1, int(ceil(max_wy / STEP_Y)) + 2)
-	_draw_candy_ribbon(lv_min, lv_max)
+	var lv_max: int = maxi(lv_min + 1, int(ceil(max_wy / STEP_Y)) + 1)
+	_draw_candy_ribbon(lv_min, lv_max, min_wy, max_wy)
 
+	# 5. Node Level dari cakrawala ke depan (perspektif bola bumi)
 	_visible_node_hits.clear()
 	var unlocked: int = maxi(1, SaveData.unlocked_level)
-	for lv in range(lv_min, lv_max + 1):
+	for lv in range(lv_max, lv_min - 1, -1):
 		var wy: float = _world_y_for_level(lv)
-		var sy: float = _world_to_screen_y(wy)
-		if sy < -90.0 or sy > h + 90.0:
+		if wy < min_wy or wy > max_wy:
 			continue
-		_draw_level_node(lv, Vector2(_path_x_at_world_y(wy), sy), unlocked)
+		var sy: float = _world_to_screen_y(wy)
+		if sy < hy - 4.0 or sy > h + 90.0:
+			continue
+		_draw_level_node(lv, Vector2(_path_x_at_world_y(wy), sy), unlocked, _depth_scale(wy))
+
+	# 6. Lengkungan kabut atmosfer cakrawala lembut agar planet terasa bulat nyata
+	draw_rect(Rect2(0.0, hy - 8.0, w, 34.0), Color(0.95, 0.96, 1.0, 0.24), true)
+	draw_rect(Rect2(0.0, hy + 24.0, w, 24.0), Color(0.95, 0.96, 1.0, 0.10), true)
 
 	_draw_floating_avatar_pin(unlocked, w, h)
 
-func _draw_biome_chunk(ch_idx: int, w: float) -> void:
+func _draw_planet_sky_and_horizon(w: float, _h: float, hy: float) -> void:
+	# Gradien langit pastel cerah di atas cakrawala bumi
+	var bands: int = 6
+	var bh: float = (hy + 26.0) / float(bands)
+	var sky_top := Color(0.76, 0.88, 1.0)
+	var sky_bot := Color(1.0, 0.90, 0.96)
+	for i in range(bands):
+		var t: float = float(i) / float(bands - 1)
+		draw_rect(Rect2(0.0, float(i) * bh, w, bh + 2.0), sky_top.lerp(sky_bot, t), true)
+	# Awan lembut melayang horizontal
+	for ci in range(4):
+		var cx: float = fposmod(float(ci) * (w * 0.32) + _anim_time * (10.0 + float(ci) * 3.0), w + 140.0) - 70.0
+		var cy: float = hy * (0.42 + float(ci % 2) * 0.24)
+		draw_circle(Vector2(cx, cy), 30.0, Color(1.0, 1.0, 1.0, 0.55))
+		draw_circle(Vector2(cx + 24.0, cy + 4.0), 22.0, Color(1.0, 1.0, 1.0, 0.48))
+		draw_circle(Vector2(cx - 22.0, cy + 6.0), 20.0, Color(1.0, 1.0, 1.0, 0.45))
+
+func _draw_biome_chunk(ch_idx: int, w: float, min_wy: float, max_wy: float) -> void:
 	var pal: Dictionary = SagaBiomes.get_palette(ch_idx)
 	var wy_bot: float = float(ch_idx) * CHAPTER_H - STEP_Y * 0.5
 	var wy_top: float = wy_bot + CHAPTER_H
-	var y_top: float = _world_to_screen_y(wy_top)
-	var y_bot: float = _world_to_screen_y(wy_bot)
+	var c_bot: float = maxf(wy_bot, min_wy)
+	var c_top: float = minf(wy_top, max_wy)
+	if c_top <= c_bot:
+		return
 
-	var slices: int = 8
-	var sh: float = (y_bot - y_top) / float(slices)
+	var slices: int = 10
 	var col_a: Color = pal["ground_a"]
 	var col_b: Color = pal["ground_b"]
 	for i in range(slices):
-		var t: float = float(i) / float(slices - 1)
-		draw_rect(Rect2(0.0, y_top + float(i) * sh - 1.0, w, sh + 2.5), col_a.lerp(col_b, t), true)
+		var w0: float = lerpf(c_bot, c_top, float(i) / float(slices))
+		var w1: float = lerpf(c_bot, c_top, float(i + 1) / float(slices))
+		var y0: float = _world_to_screen_y(w0)
+		var y1: float = _world_to_screen_y(w1)
+		var t: float = clampf((w0 - wy_bot) / CHAPTER_H, 0.0, 1.0)
+		draw_rect(Rect2(0.0, y1 - 1.0, w, (y0 - y1) + 2.5), col_b.lerp(col_a, t), true)
 
 	var hill_c: Color = pal["hill"]
 	for k in range(5):
 		var hwy: float = wy_bot + (float(k) + 0.45) * (CHAPTER_H / 5.0)
-		var hy: float = _world_to_screen_y(hwy)
-		var hx: float = (w * 0.08) if (((ch_idx + k) % 2) == 0) else (w * 0.92)
-		var rx: float = w * 0.34
-		draw_circle(Vector2(hx, hy), rx, Color(hill_c.r, hill_c.g, hill_c.b, 0.55))
-		draw_circle(Vector2(hx, hy - 14.0), rx * 0.74, Color(1.0, 1.0, 1.0, 0.14))
+		if hwy < c_bot or hwy > c_top:
+			continue
+		var hy_p: float = _world_to_screen_y(hwy)
+		var sc: float = _depth_scale(hwy)
+		var hx: float = (w * 0.5 - w * 0.42 * sc) if (((ch_idx + k) % 2) == 0) else (w * 0.5 + w * 0.42 * sc)
+		var rx: float = w * 0.34 * sc
+		draw_circle(Vector2(hx, hy_p), rx, Color(hill_c.r, hill_c.g, hill_c.b, 0.52))
+		draw_circle(Vector2(hx, hy_p - 12.0 * sc), rx * 0.74, Color(1.0, 1.0, 1.0, 0.14))
 
-	if ch_idx > 0:
-		draw_rect(Rect2(0.0, y_bot - 22.0, w, 44.0), Color(0.24, 0.62, 0.90, 0.72), true)
-		draw_rect(Rect2(0.0, y_bot - 25.0, w, 6.0), Color(0.95, 0.99, 1.0, 0.65), true)
-		draw_rect(Rect2(0.0, y_bot + 19.0, w, 6.0), Color(0.95, 0.99, 1.0, 0.65), true)
+	if ch_idx > 0 and wy_bot >= min_wy and wy_bot <= max_wy:
+		var yb: float = _world_to_screen_y(wy_bot)
+		var bsc: float = _depth_scale(wy_bot)
+		var rh: float = 42.0 * bsc
+		draw_rect(Rect2(0.0, yb - rh * 0.5, w, rh), Color(0.24, 0.62, 0.90, 0.72), true)
+		draw_rect(Rect2(0.0, yb - rh * 0.5 - 3.0 * bsc, w, 5.0 * bsc), Color(0.95, 0.99, 1.0, 0.65), true)
+		draw_rect(Rect2(0.0, yb + rh * 0.5 - 2.0 * bsc, w, 5.0 * bsc), Color(0.95, 0.99, 1.0, 0.65), true)
 
 func _draw_corridor_river(min_wy: float, max_wy: float, w: float) -> void:
-	var step: float = 28.0
+	var step: float = 24.0
 	var wy: float = floor(min_wy / step) * step
-	var half_w: float = minf(w * 0.25, 165.0)
+	var base_half_w: float = minf(w * 0.27, 175.0)
 	while wy < max_wy:
-		var wy2: float = wy + step + 2.0
+		var wy2: float = minf(wy + step + 2.0, max_wy)
 		var ch_idx: int = maxi(0, int(floor((wy + STEP_Y * 0.5) / CHAPTER_H)))
 		var pal: Dictionary = SagaBiomes.get_palette(ch_idx)
+		var sc1: float = _depth_scale(wy)
+		var sc2: float = _depth_scale(wy2)
+		var hw1: float = base_half_w * sc1
+		var hw2: float = base_half_w * sc2
 		var x1: float = _path_x_at_world_y(wy)
 		var y1: float = _world_to_screen_y(wy)
 		var x2: float = _path_x_at_world_y(wy2)
 		var y2: float = _world_to_screen_y(wy2)
 
 		var poly := PackedVector2Array([
-			Vector2(x1 - half_w, y1),
-			Vector2(x1 + half_w, y1),
-			Vector2(x2 + half_w, y2),
-			Vector2(x2 - half_w, y2),
+			Vector2(x1 - hw1, y1),
+			Vector2(x1 + hw1, y1),
+			Vector2(x2 + hw2, y2),
+			Vector2(x2 - hw2, y2),
 		])
 		draw_colored_polygon(poly, pal["road"])
-		draw_line(Vector2(x1 - half_w, y1), Vector2(x2 - half_w, y2), pal["road_edge"], 6.0, true)
-		draw_line(Vector2(x1 + half_w, y1), Vector2(x2 + half_w, y2), pal["road_edge"], 6.0, true)
+		draw_line(Vector2(x1 - hw1, y1), Vector2(x2 - hw2, y2), pal["road_edge"], maxf(2.0, 6.0 * sc1), true)
+		draw_line(Vector2(x1 + hw1, y1), Vector2(x2 + hw2, y2), pal["road_edge"], maxf(2.0, 6.0 * sc1), true)
 
 		if sin(wy * 0.025 + _anim_time * 1.8) > 0.72:
-			var rx: float = (x1 + x2) * 0.5 + sin(wy * 0.09) * (half_w * 0.45)
+			var rx: float = (x1 + x2) * 0.5 + sin(wy * 0.09) * (hw1 * 0.45)
 			var ry: float = (y1 + y2) * 0.5
-			draw_line(Vector2(rx - 18.0, ry), Vector2(rx + 18.0, ry), Color(1.0, 1.0, 1.0, 0.32), 3.0, true)
+			draw_line(Vector2(rx - 18.0 * sc1, ry), Vector2(rx + 18.0 * sc1, ry), Color(1.0, 1.0, 1.0, 0.34), maxf(1.5, 3.0 * sc1), true)
 		wy += step
 
-func _draw_chapter_banner(ch_idx: int, sy: float, w: float) -> void:
+func _draw_chapter_banner(ch_idx: int, sy: float, w: float, sc: float) -> void:
 	var ch_info: Dictionary = LevelCatalog.get_chapter_info(ch_idx * CHAPTER_LEN + 1)
 	var pal: Dictionary = SagaBiomes.get_palette(ch_idx)
 	var label_txt: String = "CHAPTER %d · %s" % [int(ch_info.get("chapter", 1)), String(ch_info.get("title", "BERRY MEADOW"))]
 	var font: Font = ThemeDB.fallback_font
-	var fsz: int = 16
+	var fsz: int = clampi(int(round(16.0 * sc)), 10, 18)
 	var tw: float = font.get_string_size(label_txt, HORIZONTAL_ALIGNMENT_CENTER, -1, fsz).x
-	var pw: float = clampf(tw + 44.0, 210.0, w - 60.0)
-	var ph: float = 34.0
+	var pw: float = clampf(tw + 38.0 * sc, 140.0 * sc, w - 60.0)
+	var ph: float = maxf(20.0, 34.0 * sc)
 	var bx: float = (w - pw) * 0.5
-	var by: float = sy + 52.0
+	var by: float = sy + 42.0 * sc
 	draw_rect(Rect2(bx, by, pw, ph), pal["banner_bg"], true)
-	draw_rect(Rect2(bx, by, pw, ph), Color(1, 1, 1, 0.88), false, 2.5)
-	draw_string(font, Vector2(bx, by + 23.0), label_txt, HORIZONTAL_ALIGNMENT_CENTER, pw, fsz, Color(1, 1, 1))
+	draw_rect(Rect2(bx, by, pw, ph), Color(1, 1, 1, 0.88), false, maxf(1.2, 2.4 * sc))
+	draw_string(font, Vector2(bx, by + ph * 0.68), label_txt, HORIZONTAL_ALIGNMENT_CENTER, pw, fsz, Color(1, 1, 1))
 
-func _draw_candy_ribbon(lv_min: int, lv_max: int) -> void:
-	var wy_start: float = _world_y_for_level(lv_min)
-	var wy_end: float = _world_y_for_level(lv_max)
+func _draw_candy_ribbon(lv_min: int, lv_max: int, min_wy: float, max_wy: float) -> void:
+	var wy_start: float = maxf(_world_y_for_level(lv_min), min_wy)
+	var wy_end: float = minf(_world_y_for_level(lv_max), max_wy)
 	var seg: float = 16.0
 	var wy: float = wy_start
 	var idx: int = int(floor(wy_start / seg))
 	while wy < wy_end:
 		var wy2: float = minf(wy + seg, wy_end)
+		var sc: float = _depth_scale(wy)
 		var p1 := Vector2(_path_x_at_world_y(wy), _world_to_screen_y(wy))
 		var p2 := Vector2(_path_x_at_world_y(wy2), _world_to_screen_y(wy2))
-		draw_line(p1 + Vector2(0, 4), p2 + Vector2(0, 4), Color(0.20, 0.14, 0.34, 0.22), 16.0, true)
-		draw_line(p1, p2, Color(1.0, 0.96, 0.98), 15.0, true)
+		draw_line(p1 + Vector2(0, 4.0 * sc), p2 + Vector2(0, 4.0 * sc), Color(0.20, 0.14, 0.34, 0.22), maxf(4.0, 16.0 * sc), true)
+		draw_line(p1, p2, Color(1.0, 0.96, 0.98), maxf(3.5, 15.0 * sc), true)
 		var stripe_c: Color = Color(1.0, 0.48, 0.78) if (idx % 2 == 0) else Color(1.0, 0.92, 0.96)
-		draw_line(p1, p2, stripe_c, 9.0, true)
+		draw_line(p1, p2, stripe_c, maxf(2.0, 9.0 * sc), true)
 		wy += seg
 		idx += 1
 
-func _draw_level_node(lv: int, pos: Vector2, unlocked: int) -> void:
+func _draw_level_node(lv: int, pos: Vector2, unlocked: int, sc: float) -> void:
 	var font: Font = ThemeDB.fallback_font
 	var stars: int = SaveData.get_stars(lv)
 	var is_active: bool = (lv == unlocked)
 	var is_cleared: bool = (lv < unlocked or stars > 0)
 	var is_selected: bool = (lv == _selected_level)
 
-	var r: float = 34.0 if is_active else (28.0 if is_cleared else 22.0)
-	_visible_node_hits.append({"id": lv, "pos": pos, "r": r})
-	draw_circle(pos + Vector2(0, 6), r + 2.0, Color(0.16, 0.14, 0.32, 0.24))
+	var r: float = (34.0 if is_active else (28.0 if is_cleared else 22.0)) * sc
+	_visible_node_hits.append({"id": lv, "pos": pos, "r": maxf(18.0, r)})
+	draw_circle(pos + Vector2(0, 6.0 * sc), r + 2.0 * sc, Color(0.16, 0.14, 0.32, 0.24))
 
 	if is_selected and not is_active:
-		draw_arc(pos, r + 8.0, 0.0, TAU, 32, Color(0.16, 0.90, 1.0, 0.9), 4.0, true)
+		draw_arc(pos, r + 8.0 * sc, 0.0, TAU, 32, Color(0.16, 0.90, 1.0, 0.9), maxf(2.0, 4.0 * sc), true)
 
 	if is_active:
 		var pulse: float = 0.5 + 0.5 * sin(_anim_time * 4.2)
-		draw_circle(pos, r + 9.0 + pulse * 7.0, Color(1.0, 0.26, 0.62, 0.26 + pulse * 0.18))
-		draw_circle(pos, r + 4.0, Color(1.0, 1.0, 1.0))
+		draw_circle(pos, r + (9.0 + pulse * 7.0) * sc, Color(1.0, 0.26, 0.62, 0.26 + pulse * 0.18))
+		draw_circle(pos, r + 4.0 * sc, Color(1.0, 1.0, 1.0))
 		draw_circle(pos, r, Color(0.92, 0.14, 0.52))
-		draw_circle(pos + Vector2(-8, -10), r * 0.42, Color(1.0, 0.62, 0.82, 0.45))
-		draw_string(font, Vector2(pos.x - 42.0, pos.y + 9.0), str(lv), HORIZONTAL_ALIGNMENT_CENTER, 84.0, 24 if lv < 1000 else 18, Color(1, 1, 1))
-		var bob: float = sin(_anim_time * 3.4) * 5.0
+		draw_circle(pos + Vector2(-8.0, -10.0) * sc, r * 0.42, Color(1.0, 0.62, 0.82, 0.45))
+		var afsz: int = clampi(int(round((24.0 if lv < 1000 else 18.0) * sc)), 11, 26)
+		draw_string(font, Vector2(pos.x - 42.0 * sc, pos.y + float(afsz) * 0.36), str(lv), HORIZONTAL_ALIGNMENT_CENTER, 84.0 * sc, afsz, Color(1, 1, 1))
+		var bob: float = sin(_anim_time * 3.4) * 5.0 * sc
 		var av_side: float = -1.0 if pos.x > size.x * 0.5 else 1.0
-		_draw_avatar_badge(Vector2(pos.x + av_side * 66.0, pos.y - 6.0 + bob), 28.0, true)
+		_draw_avatar_badge(Vector2(pos.x + av_side * 64.0 * sc, pos.y - 6.0 * sc + bob), 26.0 * sc, true)
 	elif is_cleared:
 		var crown := PackedVector2Array([
-			pos + Vector2(-18, -r + 6),
-			pos + Vector2(-22, -r - 12),
-			pos + Vector2(-8, -r - 3),
-			pos + Vector2(0, -r - 17),
-			pos + Vector2(8, -r - 3),
-			pos + Vector2(22, -r - 12),
-			pos + Vector2(18, -r + 6),
+			pos + Vector2(-18, -28 + 6) * sc,
+			pos + Vector2(-22, -28 - 12) * sc,
+			pos + Vector2(-8, -28 - 3) * sc,
+			pos + Vector2(0, -28 - 17) * sc,
+			pos + Vector2(8, -28 - 3) * sc,
+			pos + Vector2(22, -28 - 12) * sc,
+			pos + Vector2(18, -28 + 6) * sc,
 		])
 		draw_colored_polygon(crown, Color(1.0, 0.78, 0.14))
-		draw_polyline(crown, Color(1.0, 0.96, 0.72), 2.0, true)
-		draw_circle(pos, r + 3.0, Color(1.0, 0.96, 0.78))
+		draw_polyline(crown, Color(1.0, 0.96, 0.72), maxf(1.2, 2.0 * sc), true)
+		draw_circle(pos, r + 3.0 * sc, Color(1.0, 0.96, 0.78))
 		draw_circle(pos, r, Color(0.98, 0.68, 0.10))
-		draw_circle(pos + Vector2(-6, -8), r * 0.42, Color(1.0, 0.95, 0.68, 0.45))
-		draw_string(font, Vector2(pos.x - 36.0, pos.y + 7.0), str(lv), HORIZONTAL_ALIGNMENT_CENTER, 72.0, 20 if lv < 1000 else 15, Color(1, 1, 1))
+		draw_circle(pos + Vector2(-6.0, -8.0) * sc, r * 0.42, Color(1.0, 0.95, 0.68, 0.45))
+		var cfsz: int = clampi(int(round((20.0 if lv < 1000 else 15.0) * sc)), 10, 22)
+		draw_string(font, Vector2(pos.x - 36.0 * sc, pos.y + float(cfsz) * 0.36), str(lv), HORIZONTAL_ALIGNMENT_CENTER, 72.0 * sc, cfsz, Color(1, 1, 1))
 		for si in range(3):
-			var sx: float = pos.x + float(si - 1) * 16.0
-			var sy: float = pos.y + r + 10.0
+			var sx: float = pos.x + float(si - 1) * 16.0 * sc
+			var sy: float = pos.y + r + 10.0 * sc
 			var filled: bool = (si < stars)
-			draw_circle(Vector2(sx, sy), 5.5, Color(1.0, 0.86, 0.18) if filled else Color(0.45, 0.36, 0.52, 0.45))
+			draw_circle(Vector2(sx, sy), maxf(2.5, 5.5 * sc), Color(1.0, 0.86, 0.18) if filled else Color(0.45, 0.36, 0.52, 0.45))
 			if filled:
-				draw_circle(Vector2(sx - 1.5, sy - 1.5), 2.0, Color(1, 1, 1, 0.85))
+				draw_circle(Vector2(sx - 1.5 * sc, sy - 1.5 * sc), maxf(1.0, 2.0 * sc), Color(1, 1, 1, 0.85))
 	else:
-		draw_circle(pos, r + 2.5, Color(1.0, 0.96, 0.98))
+		draw_circle(pos, r + 2.5 * sc, Color(1.0, 0.96, 0.98))
 		draw_circle(pos, r, Color(1.0, 0.66, 0.84))
-		draw_circle(pos + Vector2(-5, -6), r * 0.36, Color(1, 1, 1, 0.38))
-		draw_string(font, Vector2(pos.x - 32.0, pos.y + 5.0), str(lv), HORIZONTAL_ALIGNMENT_CENTER, 64.0, 14 if lv < 1000 else 11, Color(0.68, 0.24, 0.48, 0.82))
+		draw_circle(pos + Vector2(-5.0, -6.0) * sc, r * 0.36, Color(1, 1, 1, 0.38))
+		var lfsz: int = clampi(int(round((14.0 if lv < 1000 else 11.0) * sc)), 9, 16)
+		draw_string(font, Vector2(pos.x - 32.0 * sc, pos.y + float(lfsz) * 0.36), str(lv), HORIZONTAL_ALIGNMENT_CENTER, 64.0 * sc, lfsz, Color(0.68, 0.24, 0.48, 0.82))
 
 func _draw_avatar_badge(center: Vector2, r: float, show_alert: bool) -> void:
 	draw_circle(center + Vector2(0, 4), r + 3.0, Color(0.18, 0.10, 0.28, 0.26))
