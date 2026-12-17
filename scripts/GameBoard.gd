@@ -70,15 +70,16 @@ var _key_omni: OmniLight3D = null
 var _vfx_overlay: Control = null
 
 # HUD nodes
-var _moves_lbl: Label = null
+var _moves_badge: EsportsHudKit.MovesHexBadge = null
 var _score_lbl: Label = null
 var _bar_track: Panel = null
 var _bar_fill: ColorRect = null
 var _obj_box: HBoxContainer = null
-var _hammer_btn: Button = null
-var _shuffle_btn: Button = null
-var _prism_btn: Button = null
-var _stage_lbl: Label = null
+var _hammer_btn: EsportsHudKit.BoosterChamferButton = null
+var _shuffle_btn: EsportsHudKit.BoosterChamferButton = null
+var _prism_btn: EsportsHudKit.BoosterChamferButton = null
+var _stage_num_lbl: Label = null
+var _stage_sub_lbl: Label = null
 var _modal_layer: Control = null
 
 func _ready() -> void:
@@ -122,8 +123,10 @@ func start_level(lv_def: Dictionary) -> void:
 	_init_board_data()
 	_rebuild_3d_scene()
 	_update_hud()
-	if _stage_lbl != null:
-		_stage_lbl.text = "STAGE %02d  ·  %s" % [int(_lv.get("id", 1)), String(_lv.get("name", "ARENA"))]
+	if _stage_num_lbl != null:
+		_stage_num_lbl.text = "STAGE %02d" % int(_lv.get("id", 1))
+	if _stage_sub_lbl != null:
+		_stage_sub_lbl.text = "« %s »" % String(_lv.get("name", "ARENA"))
 
 func _build_ui() -> void:
 	var margin := MarginContainer.new()
@@ -138,72 +141,90 @@ func _build_ui() -> void:
 	root.add_theme_constant_override("separation", 10)
 	margin.add_child(root)
 
-	# 1. Top Nav Bar
+	# 1. Top Esports Nav Bar (Hex Pause/Lobi | Chamfer Stage Ribbon | Hex Retry)
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
 	root.add_child(top)
 
-	var back_b := EsportsTheme.make_button("◀ LOBI", EsportsTheme.PANEL_BG, 14, Vector2(96, 44))
+	var back_b := EsportsHudKit.HexIconButton.new()
+	back_b.icon_kind = "pause"
+	back_b.accent = EsportsTheme.CYAN
 	back_b.pressed.connect(func():
 		Sfx.play("click")
 		back_to_lobby.emit()
 	)
 	top.add_child(back_b)
 
-	_stage_lbl = EsportsTheme.make_label("STAGE 01 · NEON SPARK", 18, EsportsTheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	_stage_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(_stage_lbl)
+	var stage_panel := EsportsHudKit.ChamferPanel.new()
+	stage_panel.cut = 14.0
+	stage_panel.border_col = EsportsTheme.CYAN
+	stage_panel.fill_col = Color(0.03, 0.08, 0.20, 0.90)
+	stage_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage_panel.custom_minimum_size = Vector2(0, 58)
+	top.add_child(stage_panel)
 
-	var retry_b := EsportsTheme.make_button("↻", EsportsTheme.PANEL_BG, 18, Vector2(54, 44))
+	var st_vb := VBoxContainer.new()
+	st_vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	st_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	st_vb.add_theme_constant_override("separation", 0)
+	stage_panel.add_child(st_vb)
+	_stage_num_lbl = EsportsTheme.make_label("STAGE 01", 21, Color(1.0, 1.0, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	st_vb.add_child(_stage_num_lbl)
+	_stage_sub_lbl = EsportsTheme.make_label("« NEON SPARK »", 12, EsportsTheme.CYAN, HORIZONTAL_ALIGNMENT_CENTER)
+	st_vb.add_child(_stage_sub_lbl)
+
+	var retry_b := EsportsHudKit.HexIconButton.new()
+	retry_b.icon_kind = "retry"
+	retry_b.accent = EsportsTheme.CYAN
 	retry_b.pressed.connect(func():
 		Sfx.play("click")
 		replay_level.emit(int(_lv.get("id", 1)))
 	)
 	top.add_child(retry_b)
 
-	# 2. Telemetry HUD
-	var hud_panel := PanelContainer.new()
-	hud_panel.add_theme_stylebox_override("panel", EsportsTheme.panel_box(EsportsTheme.PANEL_BG, EsportsTheme.CYAN, 20, 2, 14.0, 10.0))
-	root.add_child(hud_panel)
+	# 2. Telemetry HUD (Hex MOVES Magenta | Chamfer SCORE Cyan + Objectives)
+	var hud_row := HBoxContainer.new()
+	hud_row.add_theme_constant_override("separation", 10)
+	hud_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	root.add_child(hud_row)
 
-	var hud_vb := VBoxContainer.new()
-	hud_vb.add_theme_constant_override("separation", 8)
-	hud_panel.add_child(hud_vb)
+	_moves_badge = EsportsHudKit.MovesHexBadge.new()
+	hud_row.add_child(_moves_badge)
 
-	var hud_top := HBoxContainer.new()
-	hud_top.add_theme_constant_override("separation", 12)
-	hud_vb.add_child(hud_top)
+	var score_panel := EsportsHudKit.ChamferPanel.new()
+	score_panel.cut = 16.0
+	score_panel.border_col = EsportsTheme.CYAN
+	score_panel.fill_col = Color(0.03, 0.075, 0.19, 0.88)
+	score_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	score_panel.custom_minimum_size = Vector2(0, 84)
+	hud_row.add_child(score_panel)
 
-	var mv_box := PanelContainer.new()
-	mv_box.custom_minimum_size = Vector2(114, 68)
-	mv_box.add_theme_stylebox_override("panel", EsportsTheme.panel_box(EsportsTheme.PANEL_DEEP, EsportsTheme.MAGENTA, 14, 2, 8.0, 4.0))
-	hud_top.add_child(mv_box)
-	var mv_vb := VBoxContainer.new()
-	mv_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	mv_vb.add_theme_constant_override("separation", 0)
-	mv_box.add_child(mv_vb)
-	mv_vb.add_child(EsportsTheme.make_label("MOVES", 12, EsportsTheme.MAGENTA, HORIZONTAL_ALIGNMENT_CENTER))
-	_moves_lbl = EsportsTheme.make_label("18", 30, EsportsTheme.TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
-	mv_vb.add_child(_moves_lbl)
+	var sc_m := MarginContainer.new()
+	sc_m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sc_m.add_theme_constant_override("margin_left", 18)
+	sc_m.add_theme_constant_override("margin_right", 18)
+	sc_m.add_theme_constant_override("margin_top", 10)
+	sc_m.add_theme_constant_override("margin_bottom", 10)
+	score_panel.add_child(sc_m)
 
 	var sc_vb := VBoxContainer.new()
-	sc_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc_vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	sc_vb.add_theme_constant_override("separation", 6)
-	hud_top.add_child(sc_vb)
+	sc_m.add_child(sc_vb)
 
 	var sc_row := HBoxContainer.new()
 	sc_vb.add_child(sc_row)
-	var sc_tag := EsportsTheme.make_label("SCORE", 13, EsportsTheme.CYAN)
+	var sc_tag := EsportsTheme.make_label("SCORE", 15, EsportsTheme.CYAN)
 	sc_tag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc_row.add_child(sc_tag)
-	_score_lbl = EsportsTheme.make_label("0 / 1400", 17, EsportsTheme.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	_score_lbl = EsportsTheme.make_label("0 / 1400", 19, EsportsTheme.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 	sc_row.add_child(_score_lbl)
 
 	_bar_track = Panel.new()
 	_bar_track.custom_minimum_size = Vector2(0, 14)
 	_bar_track.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_bar_track.add_theme_stylebox_override("panel", EsportsTheme.panel_box(EsportsTheme.PANEL_DEEP, Color(0.14, 0.90, 1.0, 0.55), 7, 2, 0.0, 0.0))
+	_bar_track.add_theme_stylebox_override("panel", EsportsTheme.panel_box(EsportsTheme.PANEL_DEEP, Color(0.14, 0.90, 1.0, 0.65), 7, 2, 0.0, 0.0))
 	sc_vb.add_child(_bar_track)
 
 	_bar_fill = ColorRect.new()
@@ -215,18 +236,29 @@ func _build_ui() -> void:
 	_obj_box = HBoxContainer.new()
 	_obj_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	_obj_box.add_theme_constant_override("separation", 10)
-	hud_vb.add_child(_obj_box)
+	root.add_child(_obj_box)
 
-	# 3. Real 3D SubViewport Board Container
-	var board_wrap := PanelContainer.new()
-	board_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	board_wrap.add_theme_stylebox_override("panel", EsportsTheme.panel_box(Color(0.025, 0.045, 0.11, 0.95), Color(0.14, 0.90, 1.0, 0.65), 22, 2, 6.0, 6.0))
-	root.add_child(board_wrap)
+	# 3. Real 3D SubViewport Board Container berbingkai Chamfered Neon Cyan
+	var board_frame := EsportsHudKit.ChamferPanel.new()
+	board_frame.cut = 22.0
+	board_frame.border_col = EsportsTheme.CYAN
+	board_frame.fill_col = Color(0.02, 0.045, 0.12, 0.72)
+	board_frame.side_accents = true
+	board_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(board_frame)
+
+	var stage_m := MarginContainer.new()
+	stage_m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stage_m.add_theme_constant_override("margin_left", 10)
+	stage_m.add_theme_constant_override("margin_right", 10)
+	stage_m.add_theme_constant_override("margin_top", 10)
+	stage_m.add_theme_constant_override("margin_bottom", 10)
+	board_frame.add_child(stage_m)
 
 	var stage_holder := Control.new()
 	stage_holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stage_holder.clip_contents = true
-	board_wrap.add_child(stage_holder)
+	stage_m.add_child(stage_holder)
 
 	_vp_container = SubViewportContainer.new()
 	_vp_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -250,28 +282,30 @@ func _build_ui() -> void:
 	_vfx_overlay.connect("draw", Callable(self, "_draw_vfx_overlay"))
 	stage_holder.add_child(_vfx_overlay)
 
-	# 4. Bottom Booster Dock
-	var dock := PanelContainer.new()
-	dock.add_theme_stylebox_override("panel", EsportsTheme.panel_box(EsportsTheme.PANEL_BG, EsportsTheme.VIOLET, 18, 2, 12.0, 10.0))
-	root.add_child(dock)
-
+	# 4. Bottom Booster Bar (3 Chamfered Neon Buttons persis target UI)
 	var dhb := HBoxContainer.new()
 	dhb.alignment = BoxContainer.ALIGNMENT_CENTER
-	dhb.add_theme_constant_override("separation", 10)
-	dock.add_child(dhb)
+	dhb.add_theme_constant_override("separation", 8)
+	root.add_child(dhb)
 
-	_hammer_btn = EsportsTheme.make_button("HAMMER (2)", EsportsTheme.MAGENTA, 15, Vector2(160, 50))
-	_hammer_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hammer_btn = EsportsHudKit.BoosterChamferButton.new()
+	_hammer_btn.booster_title = "HAMMER"
+	_hammer_btn.booster_kind = "hammer"
+	_hammer_btn.accent = EsportsTheme.MAGENTA
 	_hammer_btn.pressed.connect(func(): _on_booster_hammer())
 	dhb.add_child(_hammer_btn)
 
-	_shuffle_btn = EsportsTheme.make_button("SHUFFLE (2)", EsportsTheme.CYAN, 15, Vector2(160, 50))
-	_shuffle_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_shuffle_btn = EsportsHudKit.BoosterChamferButton.new()
+	_shuffle_btn.booster_title = "SHUFFLE"
+	_shuffle_btn.booster_kind = "shuffle"
+	_shuffle_btn.accent = EsportsTheme.CYAN
 	_shuffle_btn.pressed.connect(func(): _on_booster_shuffle())
 	dhb.add_child(_shuffle_btn)
 
-	_prism_btn = EsportsTheme.make_button("PRISM (1)", EsportsTheme.GOLD, 15, Vector2(160, 50))
-	_prism_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_prism_btn = EsportsHudKit.BoosterChamferButton.new()
+	_prism_btn.booster_title = "PRISM"
+	_prism_btn.booster_kind = "prism"
+	_prism_btn.accent = EsportsTheme.GOLD
 	_prism_btn.pressed.connect(func(): _on_booster_prism())
 	dhb.add_child(_prism_btn)
 
@@ -289,37 +323,38 @@ func _setup_3d_world() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.55, 0.72, 1.0)
-	env.ambient_light_energy = 0.75
+	env.ambient_light_color = Color(0.35, 0.52, 0.85)
+	env.ambient_light_energy = 0.30
 	we.environment = env
 	_world_root.add_child(we)
 
-	# Key Light 3D (utama atas-depan untuk kilau specular berlian)
+	# Key Light 3D (sudut tajam kiri-atas untuk kilau facet berlian kontras tinggi)
 	var key_l := DirectionalLight3D.new()
-	key_l.light_color = Color(1.0, 0.98, 0.94)
-	key_l.light_energy = 1.45
-	key_l.rotation_degrees = Vector3(-52.0, 26.0, 0.0)
+	key_l.light_color = Color(1.0, 0.98, 0.95)
+	key_l.light_energy = 1.65
+	key_l.rotation_degrees = Vector3(-46.0, 34.0, 0.0)
 	_world_root.add_child(key_l)
 
-	# Rim Light Cyan/Magenta dari samping-bawah untuk kesan Esports 3D
+	# Rim Light Cyan dari kanan-bawah untuk aksen Esports 3D
 	var rim_l := DirectionalLight3D.new()
-	rim_l.light_color = Color(0.28, 0.85, 1.0)
-	rim_l.light_energy = 0.75
-	rim_l.rotation_degrees = Vector3(-25.0, -145.0, 0.0)
+	rim_l.light_color = Color(0.24, 0.86, 1.0)
+	rim_l.light_energy = 0.65
+	rim_l.rotation_degrees = Vector3(-24.0, -142.0, 0.0)
 	_world_root.add_child(rim_l)
 
-	# Dynamic OmniLight bergerak perlahan di atas papan untuk pantulan berlian hidup
+	# Dynamic OmniLight bergerak perlahan di atas papan untuk kilau specular hidup
 	_key_omni = OmniLight3D.new()
-	_key_omni.light_color = Color(1.0, 0.88, 0.96)
-	_key_omni.light_energy = 2.4
+	_key_omni.light_color = Color(1.0, 0.92, 0.98)
+	_key_omni.light_energy = 2.6
 	_key_omni.omni_range = 18.0
 	_key_omni.position = Vector3(0.0, 4.5, 2.0)
 	_world_root.add_child(_key_omni)
 
 	_cam = Camera3D.new()
+	_cam.keep_aspect = Camera3D.KEEP_WIDTH
 	_cam.fov = 38.0
 	_cam.near = 0.1
-	_cam.far = 100.0
+	_cam.far = 120.0
 	_cam.current = true
 	_world_root.add_child(_cam)
 
@@ -406,12 +441,12 @@ func _rebuild_3d_scene() -> void:
 	_tile_labels.clear()
 	_ice_nodes.clear()
 
-	# Posisi kamera 3D dengan sudut tilt ~15° agar bentuk 3D berlian & ketebalan papan benar-benar menonjol
-	var span: float = float(maxi(_rows, _cols)) * CELL_PITCH
-	var dist: float = span * 1.48 + 1.8
-	_cam_base_pos = Vector3(0.0, dist * 0.94, dist * 0.30)
+	# Posisi kamera 3D KEEP_WIDTH: seluruh kolom (7x7 / 8x8) dijamin 100% muat penuh tanpa terpotong kiri-kanan!
+	var half_w: float = (float(_cols) * CELL_PITCH + 0.92) * 0.5
+	var dist: float = half_w / tan(deg_to_rad(_cam.fov * 0.5))
+	_cam_base_pos = Vector3(0.0, dist * 0.97, dist * 0.22)
 	_cam.position = _cam_base_pos
-	_cam.look_at(Vector3(0.0, -0.15, 0.15), Vector3.UP)
+	_cam.look_at(Vector3(0.0, -0.10, 0.12), Vector3.UP)
 
 	# Basis papan esports 3D (bingkai neon berketebalan)
 	var base_mi := MeshInstance3D.new()
@@ -584,7 +619,8 @@ func _process(delta: float) -> void:
 			var bob: float = sin(_t * 2.6 + ph) * 0.045 + (0.24 if is_sel else 0.0)
 			var desired := Vector3(tp.x, tp.y + bob, tp.z)
 			gn.position = gn.position.lerp(desired, minf(1.0, delta * 16.0))
-			gn.rotation.y += delta * (1.8 if is_sel else 0.75)
+			gn.rotation.x = deg_to_rad(8.0)
+			gn.rotation.y += delta * (1.8 if is_sel else 0.65)
 
 			var is_hint: bool = (_hint_pair.size() == 2 and (Vector2i(r, c) == _hint_pair[0] or Vector2i(r, c) == _hint_pair[1]))
 			var target_sc: float = 1.18 if is_sel else (1.0 + sin(_t * 7.5) * 0.11 if is_hint else 1.0)
@@ -1329,9 +1365,8 @@ func _show_callout(txt: String, col: Color) -> void:
 	_callout_timer = 1.05
 
 func _update_hud() -> void:
-	if _moves_lbl != null:
-		_moves_lbl.text = str(_moves_left)
-		_moves_lbl.add_theme_color_override("font_color", Color(1.0, 0.35, 0.42) if _moves_left <= 5 else EsportsTheme.TEXT_MAIN)
+	if _moves_badge != null:
+		_moves_badge.set_moves(_moves_left)
 	if _score_lbl != null:
 		_score_lbl.text = "%d / %d" % [_score, _target_score]
 	if _bar_fill != null and _bar_track != null:
@@ -1340,14 +1375,11 @@ func _update_hud() -> void:
 		_bar_fill.size.x = max_w * ratio
 		_bar_fill.color = EsportsTheme.CYAN.lerp(EsportsTheme.GOLD, ratio)
 	if _hammer_btn != null:
-		_hammer_btn.text = "HAMMER ON" if _hammer_mode else "HAMMER (%d)" % _hammer_stock
-		_hammer_btn.disabled = _hammer_stock <= 0
+		_hammer_btn.update_state(_hammer_stock, _hammer_mode)
 	if _shuffle_btn != null:
-		_shuffle_btn.text = "SHUFFLE (%d)" % _shuffle_stock
-		_shuffle_btn.disabled = _shuffle_stock <= 0
+		_shuffle_btn.update_state(_shuffle_stock, false)
 	if _prism_btn != null:
-		_prism_btn.text = "PRISM (%d)" % _prism_stock
-		_prism_btn.disabled = _prism_stock <= 0
+		_prism_btn.update_state(_prism_stock, false)
 
 	if _obj_box != null:
 		for ch in _obj_box.get_children():

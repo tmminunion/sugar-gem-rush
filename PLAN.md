@@ -19,7 +19,7 @@ Game puzzle berlian bergaya **Modern Esports Neon (9:16 Portrait)** di **Godot 4
   - **Multiplier Spots 3D**: Ubin 3D berpendar emissive + `Label3D` (`x2, x4, x8, x16, x32, x64, x128`) yang dijumlahkan saat match pecah di atasnya.
   - **Special Gems 3D**: Match-4 → `LINE BLAST`, L/T → `CRYSTAL BOMB` (3×3), Match-5 → `RAINBOW PRISM` (swap dengan warna apa pun untuk sapu semua berlian warna itu!).
   - **Ice 3D & Boosters**: Kotak es 3D transparan, shard ledakan 3D, `HAMMER`, `SHUFFLE`, `PRISM`.
-- `scripts/EsportsTheme.gd`: Palet warna neon & factory komponen UI.
+- `scripts/EsportsTheme.gd` & `scripts/EsportsHudKit.gd`: Palet warna neon, komponen UI chamfered glow (`ChamferPanel`, `HexIconButton`, `MovesHexBadge`, `BoosterChamferButton`), & latar arena 9:16 (`assets/bg_arena_916.jpg`).
 - `scripts/SfxManager.gd`: Synthesizer audio PCM prosedural (pop naik nada tiap combo, bomb, laser, rainbow, victory, lose).
 - `scripts/SaveData.gd`: Simpan progres level, bintang, best score, coins, dan setting SFX di `user://sugar_gem_save.cfg`.
 - `scripts/LevelCatalog.gd` & `data/levels.json`: 20 level progresif (`ROOKIE`, `PRO`, `ELITE`, `MASTER`, `LEGEND`).

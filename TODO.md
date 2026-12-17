@@ -1,13 +1,13 @@
 # TODO — Sugar Gem Rush
 
-> **Status:** Versi **`1.0.1` (build 2)** — Real 3D Faceted Diamonds + Swap Match-3 Engine + Telegram CI/CD aktif.
+> **Status:** Versi **`1.0.2` (build 3)** — Cyberpunk Esports Target UI (Chamfered HUD + Arena Backdrop 9:16 + Sharp Faceted 3D Gems + Fixed `KEEP_WIDTH` 3D Camera).
 
 ## Phase 1: Fondasi, Engine Gameplay & CI/CD (Done)
-- [x] Setup proyek Godot 4.5 Portrait 9:16 (`project.godot`, `export_presets.cfg`, `scenes/Main.tscn`, `assets/icon_512.png`)
+- [x] Setup proyek Godot 4.5 Portrait 9:16 (`project.godot`, `export_presets.cfg`, `scenes/Main.tscn`, `assets/icon_512.png`, `assets/bg_arena_916.jpg`)
 - [x] Buat 20 level data-driven di `data/levels.json` + loader `LevelCatalog.gd` + save progress `SaveData.gd`
 - [x] Bangun synthesizer audio prosedural `SfxManager.gd` (combo chime, bomb, laser, rainbow, victory)
-- [x] Bangun UI Modern Esports 9:16 (`EsportsTheme.gd`, `StartupSplash.gd`, `MainLobby.gd`, `Main.gd`)
-- [x] Upgrade `GameBoard.gd` & `GemMesh3D.gd` menjadi **Real 3D Diamond Board** (`SubViewport` 3D, 6 potongan berlian PBR metallic/clearcoat berputar, pencahayaan dinamis, blok es 3D, shard ledakan 3D) dengan **Sistem Geser (Swipe / Tap Swap Match-3)**, auto-cascade, auto-hint 4 detik, Multiplier Spots (`x2..x128`), Special Gems (`Line`, `Bomb`, `Rainbow Prism`), & 3 Boosters
+- [x] Bangun UI Modern Esports 9:16 (`EsportsTheme.gd`, `EsportsHudKit.gd`, `StartupSplash.gd`, `MainLobby.gd`, `Main.gd`) dengan tombol heksagonal, MOVES hex badge magenta, chamfered stage ribbon, bingkai papan glow cyan, dan 3 tombol booster chamfered ber-badge
+- [x] Upgrade `GameBoard.gd` & `GemMesh3D.gd`: vertex-shaded faceted 3D diamonds + PBR clearcoat, fix `Camera3D.KEEP_WIDTH` agar 7×7/8×8 muat 100% tanpa terpotong, Swap Match-3 + auto-cascade + Multiplier Spots (`x2..x128`) + Special Gems + Ice 3D
 - [x] Tambah validator `tools/check_gd.py`, workflow CI/CD `.github/workflows/build-apk.yml`, & notifikasi APK Telegram otomatis
 
 ## Phase 2: Polish & Ekspansi Berikutnya (Planned)
