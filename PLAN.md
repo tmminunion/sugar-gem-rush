@@ -58,3 +58,31 @@ Panduan arsitektur, arah visual, dan roadmap pengembangan **Sugar Gem Rush** (`i
   - **Node Level + Floating Locator Pin:** Node level selesai bermahkota + 1–3 bintang emas; level aktif berdenyut dengan badge `!`; tersedia tombol *Floating Locator Pin* di bawah untuk meluncur mulus kembali ke posisi level aktif bila user sedang scroll jauh.
   - **Pre-Level Popup & Bottom Nav:** Ketuk node level membuka **Popup Kartu Level** cerah (tujuan/target level + tombol besar **`MAIN!`**), dilengkapi Top Pill Bar (Stars, Avatar, Coins, Settings) dan Bottom Nav Bar (Peta, Misi, Koleksi, Shop).
 - Tambah **BGM Ceria Prosedural / Loop Ringan** + toggle terpisah `BGM` & `SFX` di modal Settings.
+
+
+---
+
+## 4. Rencana Polish Living Board, Grid Besar, Animasi Slow & Audio Estetik
+
+### 1. Grid Besar & Bersih (Tanpa Tulisan `x2 / x4 / x64` di Petak)
+- **Area Papan (`GameBoard.gd` -> `_board_rect()`):** Kurangi margin horizontal `MarginContainer` dari `14px` ke `4–6px` dan padding `_board_rect()` dari `12px` ke `4px` agar ubin papan hampir memenuhi lebar layar 9:16 dan terasa chunky saat disentuh.
+- **Hapus Badge/Teks Multiplier di Sel:** Hapus rendering `x2`, `x4`, `x8`, dst. dari `_draw_board()`. Bonus skor tetap dihitung murni lewat combo chain & special gem, sehingga petak papan tampil bersih seperti kaca bening tanpa gangguan teks.
+- **Skala Gem:** Perbesar rasio gem dari `0.92` ke `0.96` terhadap lebar sel agar kristal 3D terlihat padat dan menonjol.
+
+### 2. Popup & Callout Pindah ke Zona Atas
+- **BoardVfx (`scripts/board/BoardVfx.gd`):** Pindahkan anchor Y callout (`SPARKLE!`, `DAZZLING!`, `BRILLIANT!`, `NOVA CROSS!`, `UNLOCKED!`, `SLIME SPREAD!`, dll.) dari tengah papan (`br.get_center().y`) ke zona atas (`br.position.y - 38.0` atau area tepat di bawah Top HUD).
+- **Floating Popups:** Perkecil ukuran teks `+skor`, naikkan kecepatan pudar lembut ke atas agar tidak pernah menumpuk di tengah area main.
+
+### 3. Animasi Lebih Slow, Empuk & Hidup
+- **Timing Baru (`GameBoard.gd`):**
+  - Swap: `0.15s` → **`0.24s`** (lerp/tween halus).
+  - Clear / Pop Pause: `0.15s` → **`0.26s`**.
+  - Gravity & Refill: `0.24s` → **`0.38s`** dengan kecepatan lerp visual posisi lebih rileks (`delta * 10.5` bukan `18+`) + *squash-and-stretch* mendarat (`Vector2(1.12, 0.88)` → `Vector2.ONE`).
+- **Efek Hidup:**
+  - *Idle Shimmer*: kilau miring tipis di 1–2 gem acak tiap ~1.5 detik.
+  - *Flying Collectible Arc*: kepingan target meluncur melengkung ke kapsul target di Top HUD saat hancur.
+  - *Sugar Rush! Celebration*: saat menang, sisa moves berubah satu per satu jadi Special yang meledak berantai + confetti (dengan *"Ketuk untuk melewati"*).
+
+### 4. Backsound (BGM) & SFX Estetik
+- **`scripts/BgmManager.gd` (Autoload baru):** Synthesizer loop WAV prosedural bergaya *cozy marimba + celesta + soft bass waltz* (sampling 22050/44100 Hz, attack/release lembut, filter low-pass hangat) dengan 2 track: **Lobby Waltz** dan **Gameplay Groove**, plus `bgm_enabled` di `SaveData.gd`.
+- **`scripts/SfxManager.gd`:** Ganti gelombang kasar menjadi nada kristal/marimba harmonis dengan *envelope* lembut — tangga nada pentatonis naik untuk combo (`C5, D5, E5, G5, A5, C6, D6, E6`), *whoosh* halus saat swap, *soft thud* saat jatuh, dan *harp chime* saat target masuk HUD.
