@@ -6,6 +6,8 @@ signal back_to_lobby
 signal replay_level(level_id: int)
 signal next_level(level_id: int)
 
+const BoardUi = preload("res://scripts/board/BoardUiTheme.gd")
+
 var _lv: Dictionary = {}
 var _rows: int = 7
 var _cols: int = 7
@@ -89,19 +91,19 @@ func _load_textures() -> void:
 func _build_ui() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 16)
-	margin.add_theme_constant_override("margin_right", 16)
-	margin.add_theme_constant_override("margin_top", 20)
-	margin.add_theme_constant_override("margin_bottom", 20)
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 18)
 	add_child(margin)
 
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 12)
 	margin.add_child(root)
 
-	# 1. Top Bright Glass Pink-Cream HUD Pill
+	# 1. Top Bright Modern Esports Glass HUD Bar
 	var hud_card := PanelContainer.new()
-	hud_card.add_theme_stylebox_override("panel", EndModal.sweet_box(Color(1.0, 0.92, 0.96, 0.94), Color(1.0, 0.72, 0.86), 30, 3, 14.0, 10.0))
+	hud_card.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.97, 0.99, 1.0, 0.95), Color(0.28, 0.80, 1.0), 28, 3, 12.0, 10.0, 6))
 	root.add_child(hud_card)
 
 	var hud_row := HBoxContainer.new()
@@ -109,26 +111,31 @@ func _build_ui() -> void:
 	hud_row.add_theme_constant_override("separation", 10)
 	hud_card.add_child(hud_row)
 
-	var back_b := EndModal.sweet_btn("◀", Color(0.95, 0.34, 0.62), Color(1.0, 0.84, 0.92), 18, Vector2(50, 50))
+	var back_b := BoardUi.esports_3d_btn("◀", Color(0.98, 0.22, 0.54), Color(1.0, 0.78, 0.88), 18, Vector2(52, 54), 24)
 	back_b.pressed.connect(func():
 		Sfx.play("click")
 		back_to_lobby.emit()
 	)
 	hud_row.add_child(back_b)
 
+	# Badge MOVES cerah & menonjol (gaya esports-casual)
+	var mv_card := PanelContainer.new()
+	mv_card.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.98, 0.18, 0.50), Color(1.0, 0.86, 0.92), 20, 2, 12.0, 4.0, 5))
+	mv_card.custom_minimum_size = Vector2(78, 0)
+	hud_row.add_child(mv_card)
+
 	var mv_vb := VBoxContainer.new()
 	mv_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	mv_vb.custom_minimum_size = Vector2(72, 0)
-	mv_vb.add_theme_constant_override("separation", -2)
-	hud_row.add_child(mv_vb)
-	mv_vb.add_child(EsportsTheme.make_label("MOVES", 11, Color(0.75, 0.16, 0.42), HORIZONTAL_ALIGNMENT_CENTER))
-	_moves_lbl = EsportsTheme.make_label("22", 34, Color(0.82, 0.08, 0.34), HORIZONTAL_ALIGNMENT_CENTER)
+	mv_vb.add_theme_constant_override("separation", -4)
+	mv_card.add_child(mv_vb)
+	mv_vb.add_child(BoardUi.make_label("MOVES", 10, Color(1.0, 0.92, 0.96), HORIZONTAL_ALIGNMENT_CENTER))
+	_moves_lbl = BoardUi.make_label("22", 34, Color(1.0, 1.0, 1.0), HORIZONTAL_ALIGNMENT_CENTER, Color(0.54, 0.04, 0.24), 4)
 	mv_vb.add_child(_moves_lbl)
 
 	var mid_vb := VBoxContainer.new()
 	mid_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	mid_vb.add_theme_constant_override("separation", 6)
+	mid_vb.add_theme_constant_override("separation", 7)
 	hud_row.add_child(mid_vb)
 
 	var star_row := HBoxContainer.new()
@@ -137,25 +144,25 @@ func _build_ui() -> void:
 	mid_vb.add_child(star_row)
 
 	_bar_track = Panel.new()
-	_bar_track.custom_minimum_size = Vector2(180, 14)
+	_bar_track.custom_minimum_size = Vector2(180, 16)
 	_bar_track.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_bar_track.add_theme_stylebox_override("panel", EndModal.sweet_box(Color(0.88, 0.72, 0.82), Color(1.0, 1.0, 1.0, 0.9), 7, 2, 0.0, 0.0))
+	_bar_track.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.84, 0.90, 0.98), Color(0.54, 0.84, 1.0), 8, 2, 0.0, 0.0, 2))
 	star_row.add_child(_bar_track)
 
 	_bar_fill = ColorRect.new()
-	_bar_fill.color = Color(0.24, 0.78, 1.0)
+	_bar_fill.color = Color(0.14, 0.80, 1.0)
 	_bar_fill.position = Vector2(2, 2)
-	_bar_fill.size = Vector2(0, 10)
+	_bar_fill.size = Vector2(0, 12)
 	_bar_track.add_child(_bar_fill)
 
 	_star_lbls.clear()
 	for s in range(3):
-		var sl := EsportsTheme.make_label("★", 18, Color(0.80, 0.68, 0.74), HORIZONTAL_ALIGNMENT_CENTER)
+		var sl := BoardUi.make_label("★", 20, Color(0.76, 0.82, 0.90), HORIZONTAL_ALIGNMENT_CENTER, Color(0.32, 0.40, 0.56, 0.65), 2)
 		star_row.add_child(sl)
 		_star_lbls.append(sl)
 
 	var target_pill := PanelContainer.new()
-	target_pill.add_theme_stylebox_override("panel", EndModal.sweet_box(Color(0.95, 0.30, 0.62), Color(1.0, 0.82, 0.92), 18, 2, 12.0, 5.0))
+	target_pill.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.14, 0.44, 0.88, 0.96), Color(0.56, 0.92, 1.0), 18, 2, 12.0, 5.0, 3))
 	mid_vb.add_child(target_pill)
 
 	var t_row := HBoxContainer.new()
@@ -168,10 +175,10 @@ func _build_ui() -> void:
 	_obj_box.add_theme_constant_override("separation", 8)
 	t_row.add_child(_obj_box)
 
-	_score_lbl = EsportsTheme.make_label("0/7000", 14, Color(1.0, 0.96, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
+	_score_lbl = BoardUi.make_label("0/7000", 14, Color(1.0, 0.94, 0.48), HORIZONTAL_ALIGNMENT_RIGHT, Color(0.06, 0.16, 0.38), 2)
 	t_row.add_child(_score_lbl)
 
-	var retry_b := EndModal.sweet_btn("↻", Color(0.22, 0.72, 0.98), Color(0.82, 0.96, 1.0), 19, Vector2(50, 50))
+	var retry_b := BoardUi.esports_3d_btn("↻", Color(0.10, 0.68, 1.0), Color(0.76, 0.95, 1.0), 20, Vector2(52, 54), 24)
 	retry_b.pressed.connect(func():
 		Sfx.play("click")
 		replay_level.emit(int(_lv.get("id", 1)))
@@ -186,23 +193,27 @@ func _build_ui() -> void:
 	_board_canvas.connect("gui_input", Callable(self, "_on_board_input"))
 	root.add_child(_board_canvas)
 
-	# 3. Bottom Booster Bar
+	# 3. Bottom Modern Esports Booster Dock
+	var dock_card := PanelContainer.new()
+	dock_card.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.97, 0.99, 1.0, 0.94), Color(0.32, 0.82, 1.0), 28, 3, 12.0, 10.0, 6))
+	root.add_child(dock_card)
+
 	var b_row := HBoxContainer.new()
 	b_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	b_row.add_theme_constant_override("separation", 10)
-	root.add_child(b_row)
+	dock_card.add_child(b_row)
 
-	_hammer_btn = EndModal.sweet_btn("🔨 HAMMER (2)", Color(0.94, 0.26, 0.56), Color(1.0, 0.84, 0.92), 15, Vector2(150, 54))
+	_hammer_btn = BoardUi.esports_3d_btn("🔨 HAMMER (2)", Color(0.98, 0.20, 0.54), Color(1.0, 0.80, 0.90), 15, Vector2(140, 56), 20)
 	_hammer_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hammer_btn.pressed.connect(func(): _on_booster_hammer())
 	b_row.add_child(_hammer_btn)
 
-	_shuffle_btn = EndModal.sweet_btn("🔀 SHUFFLE (2)", Color(0.18, 0.68, 0.98), Color(0.82, 0.96, 1.0), 15, Vector2(150, 54))
+	_shuffle_btn = BoardUi.esports_3d_btn("🔀 SHUFFLE (2)", Color(0.08, 0.68, 1.0), Color(0.78, 0.96, 1.0), 15, Vector2(140, 56), 20)
 	_shuffle_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_shuffle_btn.pressed.connect(func(): _on_booster_shuffle())
 	b_row.add_child(_shuffle_btn)
 
-	_prism_btn = EndModal.sweet_btn("🌈 PRISM (1)", Color(1.0, 0.72, 0.14), Color(1.0, 0.95, 0.72), 15, Vector2(150, 54))
+	_prism_btn = BoardUi.esports_3d_btn("🌈 PRISM (1)", Color(1.0, 0.68, 0.08), Color(1.0, 0.95, 0.66), 15, Vector2(140, 56), 20)
 	_prism_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_prism_btn.pressed.connect(func(): _on_booster_prism())
 	b_row.add_child(_prism_btn)
@@ -212,7 +223,6 @@ func _build_ui() -> void:
 	_modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_modal_layer.z_index = 40
 	add_child(_modal_layer)
-
 func start_level(lv_def: Dictionary) -> void:
 	_lv = lv_def.duplicate(true)
 	_rows = clampi(int(_lv.get("rows", 7)), 6, 9)
@@ -908,43 +918,53 @@ func _draw_board() -> void:
 	var shake: Vector2 = _vfx.get_shake_offset()
 	var font: Font = ThemeDB.fallback_font
 
-	# 1. Outer bright glass frame
+	# 1. Outer rounded glossy esports glass frame
 	for r in range(_rows):
 		for c in range(_cols):
 			if not _is_active(r, c):
 				continue
-			var outer := Rect2(br.position.x + float(c) * cw - 5.0 + shake.x, br.position.y + float(r) * ch - 5.0 + shake.y, cw + 10.0, ch + 10.0)
-			_board_canvas.draw_rect(outer, Color(0.16, 0.34, 0.54, 0.86), true)
+			var outer := Rect2(br.position.x + float(c) * cw - 7.0 + shake.x, br.position.y + float(r) * ch - 7.0 + shake.y, cw + 14.0, ch + 14.0)
+			BoardUi.draw_rounded_box(_board_canvas, outer, Color(0.10, 0.28, 0.54, 0.92), Color(0.44, 0.90, 1.0, 0.82), 16, 2, Color(0.06, 0.14, 0.32, 0.34), 8)
 
-	# 2. Inner bright translucent glass tiles + Multiplier Spots + Ice
+	# 2. Inner rounded translucent sapphire glass tiles + vibrant multiplier chips + frost
 	for r in range(_rows):
 		for c in range(_cols):
 			if not _is_active(r, c):
 				continue
-			var cell_r := Rect2(br.position.x + float(c) * cw + 2.0 + shake.x, br.position.y + float(r) * ch + 2.0 + shake.y, cw - 4.0, ch - 4.0)
+			var cell_r := Rect2(br.position.x + float(c) * cw + 3.0 + shake.x, br.position.y + float(r) * ch + 3.0 + shake.y, cw - 6.0, ch - 6.0)
 			var hits: int = int(_spot_hits[r][c])
-			var tile_col: Color = Color(0.22, 0.44, 0.66, 0.76) if ((r + c) % 2 == 0) else Color(0.26, 0.50, 0.72, 0.76)
+			var tile_col: Color = Color(0.18, 0.42, 0.68, 0.82) if ((r + c) % 2 == 0) else Color(0.22, 0.48, 0.74, 0.82)
+			var rim_col: Color = Color(0.62, 0.92, 1.0, 0.28)
 			if hits == 1:
-				tile_col = Color(0.36, 0.62, 0.86, 0.88)
+				tile_col = Color(0.24, 0.58, 0.88, 0.90)
+				rim_col = Color(0.76, 0.96, 1.0, 0.55)
 			elif hits >= 2:
-				var m_cols: Array = [Color(0.26, 0.72, 0.96), Color(0.24, 0.80, 0.52), Color(0.98, 0.74, 0.18), Color(0.98, 0.48, 0.22), Color(0.96, 0.28, 0.62), Color(0.68, 0.38, 0.96), Color(1.0, 0.86, 0.24)]
-				tile_col = (m_cols[mini(hits - 2, m_cols.size() - 1)] as Color).darkened(0.22)
-			_board_canvas.draw_rect(cell_r, tile_col, true)
-			_board_canvas.draw_rect(cell_r, Color(0.85, 0.96, 1.0, 0.36), false, 1.5)
+				var m_cols: Array = [Color(0.14, 0.72, 1.0), Color(0.10, 0.82, 0.48), Color(1.0, 0.72, 0.08), Color(1.0, 0.42, 0.14), Color(0.98, 0.20, 0.58), Color(0.64, 0.26, 1.0), Color(1.0, 0.84, 0.14)]
+				var mc: Color = m_cols[mini(hits - 2, m_cols.size() - 1)] as Color
+				tile_col = mc.darkened(0.28)
+				tile_col.a = 0.92
+				rim_col = mc.lightened(0.45)
+
+			BoardUi.draw_rounded_box(_board_canvas, cell_r, tile_col, rim_col, 11, 2)
+			# Kilau kaca tipis di sisi atas tiap sel
+			_board_canvas.draw_line(cell_r.position + Vector2(8, 3), cell_r.position + Vector2(cell_r.size.x - 8, 3), Color(1.0, 1.0, 1.0, 0.22), 2.0, true)
 
 			if hits >= 2:
 				var mult_val: int = int(pow(2.0, float(mini(hits - 1, 7))))
-				_board_canvas.draw_string(font, cell_r.position + Vector2(4, 15), "x%d" % mult_val, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.96, 0.68))
+				var chip_txt: String = "x%d" % mult_val
+				var chip_w: float = 34.0 if mult_val < 10 else 40.0
+				var chip_r := Rect2(cell_r.position + Vector2(3, 3), Vector2(chip_w, 18.0))
+				BoardUi.draw_rounded_box(_board_canvas, chip_r, Color(0.08, 0.14, 0.30, 0.82), Color(1.0, 0.94, 0.56, 0.90), 8, 1)
+				_board_canvas.draw_string(font, chip_r.position + Vector2(0, 13.5), chip_txt, HORIZONTAL_ALIGNMENT_CENTER, chip_w, 12, Color(1.0, 0.96, 0.64))
 
 			if bool(_ice[r][c]):
-				_board_canvas.draw_rect(cell_r, Color(0.72, 0.96, 1.0, 0.38), true)
-				_board_canvas.draw_rect(cell_r, Color(0.92, 0.99, 1.0, 0.90), false, 2.5)
-				_board_canvas.draw_line(cell_r.position + Vector2(6, 6), cell_r.position + Vector2(cell_r.size.x * 0.45, 6), Color(1, 1, 1, 0.82), 2.5)
+				BoardUi.draw_rounded_box(_board_canvas, cell_r, Color(0.72, 0.96, 1.0, 0.42), Color(0.94, 1.0, 1.0, 0.95), 11, 3)
+				_board_canvas.draw_line(cell_r.position + Vector2(8, 7), cell_r.position + Vector2(cell_r.size.x * 0.48, 7), Color(1, 1, 1, 0.88), 3.0, true)
 
 	# 3. Starbursts di belakang kristal
 	_vfx.draw_bursts(_board_canvas, cw, shake, _t)
 
-	# 4. Glossy 3D Glass Gems + Licorice Blockers + Special Overlays
+	# 4. Ultra-Plump 3D Glossy Gems + Contact Shadows + Licorice Blockers + Special Overlays
 	for r in range(_rows):
 		for c in range(_cols):
 			if not _is_active(r, c) or int(_grid[r][c]) == -1:
@@ -952,6 +972,7 @@ func _draw_board() -> void:
 			var col_i: int = int(_grid[r][c])
 			if col_i == -2:
 				var bctr: Vector2 = _cell_center(r, c) + shake
+				BoardUi.draw_gem_contact_shadow(_board_canvas, bctr, cw * 0.88, ch * 0.88)
 				if _tex_blocker != null:
 					_board_canvas.draw_texture_rect(_tex_blocker, Rect2(bctr - Vector2(cw * 0.44, ch * 0.44), Vector2(cw * 0.88, ch * 0.88)), false, Color(1, 1, 1, 1))
 				continue
@@ -961,17 +982,21 @@ func _draw_board() -> void:
 			var is_sel: bool = (_selected == Vector2i(r, c))
 			var is_hint: bool = (_hint_pair.size() == 2 and (Vector2i(r, c) == _hint_pair[0] or Vector2i(r, c) == _hint_pair[1]))
 			if is_sel:
-				sc *= 1.14
-				_board_canvas.draw_circle(ctr, cw * 0.46, Color(1.0, 0.96, 0.55, 0.35))
+				sc *= 1.15
+				_board_canvas.draw_circle(ctr, cw * 0.48, Color(0.32, 0.92, 1.0, 0.34))
+				_board_canvas.draw_arc(ctr, cw * 0.46, 0.0, TAU, 32, Color(1.0, 0.96, 0.56, 0.95), 3.0, true)
 			elif is_hint:
 				sc *= (1.0 + sin(_t * 8.0) * 0.10)
 
-			var draw_w: float = cw * 0.90 * sc.x
-			var draw_h: float = ch * 0.90 * sc.y
+			var draw_w: float = cw * 0.92 * sc.x
+			var draw_h: float = ch * 0.92 * sc.y
 			var drect := Rect2(ctr - Vector2(draw_w * 0.5, draw_h * 0.5), Vector2(draw_w, draw_h))
 
+			# Bayangan kontak 3D di bawah setiap gem agar pop keluar dari papan
+			BoardUi.draw_gem_contact_shadow(_board_canvas, ctr, draw_w, draw_h)
+
 			if sp == MatchEngine.SP_PULSE:
-				_board_canvas.draw_arc(ctr, draw_w * (0.52 + 0.05 * sin(_t * 5.0)), 0.0, TAU, 36, Color(1.0, 1.0, 1.0, 0.88), 3.0, true)
+				_board_canvas.draw_arc(ctr, draw_w * (0.50 + 0.05 * sin(_t * 5.0)), 0.0, TAU, 36, Color(0.48, 0.96, 1.0, 0.92), 3.5, true)
 
 			var tex: Texture2D = null
 			if sp == MatchEngine.SP_PRISM and _tex_prism != null:
@@ -990,7 +1015,8 @@ func _draw_board() -> void:
 			if sp == MatchEngine.SP_NOVA:
 				for off in [-0.20, 0.0, 0.20]:
 					var yy: float = ctr.y + draw_h * off
-					_board_canvas.draw_line(Vector2(ctr.x - draw_w * 0.34, yy), Vector2(ctr.x + draw_w * 0.34, yy), Color(1.0, 1.0, 1.0, 0.92), 4.0)
+					_board_canvas.draw_line(Vector2(ctr.x - draw_w * 0.35, yy), Vector2(ctr.x + draw_w * 0.35, yy), Color(0.32, 0.94, 1.0, 0.55), 7.0, true)
+					_board_canvas.draw_line(Vector2(ctr.x - draw_w * 0.33, yy), Vector2(ctr.x + draw_w * 0.33, yy), Color(1.0, 1.0, 1.0, 0.96), 3.5, true)
 
 	# 5. Lasers, Flying Comets, Particles, Popups & Callouts
 	_vfx.draw_foreground(_board_canvas, br, _tex_comet, shake)
