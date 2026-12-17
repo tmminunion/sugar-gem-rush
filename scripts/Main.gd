@@ -18,10 +18,10 @@ func _ready() -> void:
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 
-	if ResourceLoader.exists("res://assets/bg_arena_916.jpg"):
+	if ResourceLoader.exists("res://assets/bg_sweet_916.jpg"):
 		var bg_tex := TextureRect.new()
 		bg_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		bg_tex.texture = load("res://assets/bg_arena_916.jpg") as Texture2D
+		bg_tex.texture = load("res://assets/bg_sweet_916.jpg") as Texture2D
 		bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		bg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		bg_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
