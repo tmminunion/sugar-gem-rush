@@ -61,17 +61,18 @@ jobs:
           mv /tmp/tpl_extract/templates/* ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/
           rm -rf /tmp/godot.zip /tmp/templates.tpz /tmp/tpl_extract
 
-      - name: Configure Debug Keystore & Godot Android Settings
+      - name: Configure Persistent Keystore & Godot Android Settings
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
         run: |
           SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           mkdir -p ~/.android ~/.config/godot build
-          if [ ! -f ~/.android/debug.keystore ]; then
-            keytool -genkeypair -v \
-              -keystore ~/.android/debug.keystore \
-              -storepass android -keypass android \
-              -alias androiddebugkey \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+            keytool -list -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey | head -n 5
+          else
+            echo "::error::ANDROID_DEBUG_KEYSTORE_B64 secret belum diatur! APK tidak boleh pakai keystore acak."
+            exit 1
           fi
           cat <<EOF > ~/.config/godot/editor_settings-4.5.tres
           [gd_resource type="EditorSettings" format=3]
@@ -84,14 +85,17 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
           cp ~/.config/godot/editor_settings-4.5.tres ~/.config/godot/editor_settings-4.tres
-          ls -la ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/ | head -n 20
 
-      - name: Import & Export Android APK
+      - name: Import & Export Android APK (Auto-Increment VersionCode)
         id: export
         run: |
           GODOT="/tmp/godot-bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64"
           VER_NAME=$(sed -n 's/^config\/version="\([0-9.]*\)"/\1/p' project.godot | head -1)
-          VER_NAME="${VER_NAME:-1.0.0}"
+          VER_NAME="${VER_NAME:-1.0.6}"
+          BUILD_CODE=$((100 + ${{ github.run_number }}))
+          sed -i "s/^version\/code=.*/version\/code=${BUILD_CODE}/" export_presets.cfg
+          sed -i "s/^version\/name=.*/version\/name=\"${VER_NAME}\"/" export_presets.cfg
+          grep -E "^version/" export_presets.cfg
           OUT_APK="build/SugarGemRush-v${VER_NAME}-debug.apk"
           "$GODOT" --headless --path . --import || true
           set -o pipefail
@@ -100,11 +104,12 @@ jobs:
           echo "apk_path=${OUT_APK}" >> "$GITHUB_OUTPUT"
           echo "apk_name=SugarGemRush-v${VER_NAME}-debug.apk" >> "$GITHUB_OUTPUT"
           echo "version_name=${VER_NAME}" >> "$GITHUB_OUTPUT"
+          echo "build_code=${BUILD_CODE}" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SugarGemRush-v${{ steps.export.outputs.version_name }}-apk
+          name: SugarGemRush-v${{ steps.export.outputs.version_name }}-b${{ steps.export.outputs.build_code }}-apk
           path: ${{ steps.export.outputs.apk_path }}
           retention-days: 14
 
@@ -112,12 +117,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.export.outputs.version_name }}
-          name: Sugar Gem Rush v${{ steps.export.outputs.version_name }}
+          name: Sugar Gem Rush v${{ steps.export.outputs.version_name }} (build ${{ steps.export.outputs.build_code }})
           body: |
             Build otomatis Android APK (9:16 Esports Portrait) untuk **Sugar Gem Rush**.
-            - 20 Stage Progresif + Multiplier Spots (`x2` → `x128`)
-            - Special Gems (Line Blast, Crystal Bomb, Rainbow Prism) & Boosters
-            - Audio synthesizer prosedural & VFX kristal 60 FPS
+            - Signed dengan persistent keystore (bisa langsung **Update/Timpa** tanpa uninstall)
+            - Build Code: `${{ steps.export.outputs.build_code }}`
           files: ${{ steps.export.outputs.apk_path }}
 
       - name: Send Build Notification & Link to Telegram
@@ -129,6 +133,7 @@ jobs:
           APK_PATH: "${{ steps.export.outputs.apk_path }}"
           APK_NAME: "${{ steps.export.outputs.apk_name }}"
           RELEASE_TAG: "v${{ steps.export.outputs.version_name }}"
+          BUILD_CODE: "${{ steps.export.outputs.build_code }}"
           RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
@@ -140,7 +145,7 @@ jobs:
           APK_URL="https://github.com/${{ github.repository }}/releases/download/${ENC_TAG}/${APK_NAME}"
           if [ "$JOB_STATUS" = "success" ] && [ -f "$APK_PATH" ]; then
             APK_MB=$(awk "BEGIN {printf \"%.2f\", $(wc -c < "$APK_PATH")/1048576}")
-            MSG=$(printf "💎 Sugar Gem Rush %s berhasil dibuild!\n📝 %s\n📱 APK: %s (%s MB)\n⬇️ Direct APK: %s\n📥 Release: %s" "$RELEASE_TAG" "$FIRST_LINE" "$APK_NAME" "$APK_MB" "$APK_URL" "$RELEASE_URL")
+            MSG=$(printf "💎 Sugar Gem Rush %s (b%s) berhasil dibuild!\n📝 %s\n📱 APK: %s (%s MB)\n⬇️ Direct APK: %s\n📥 Release: %s" "$RELEASE_TAG" "$BUILD_CODE" "$FIRST_LINE" "$APK_NAME" "$APK_MB" "$APK_URL" "$RELEASE_URL")
           else
             MSG=$(printf "❌ Build Sugar Gem Rush %s GAGAL (status: %s).\n📝 %s\n🔎 Log: %s" "$RELEASE_TAG" "$JOB_STATUS" "$FIRST_LINE" "$RUN_URL")
           fi
