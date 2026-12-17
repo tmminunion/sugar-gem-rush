@@ -1,23 +1,56 @@
-# PLAN — Sugar Gem Rush (Esports 9:16 Diamond Puzzle)
+# PLAN — Sugar Gem Rush (Bright Crystal Glass 9:16 Puzzle)
 
-Game puzzle berlian bergaya **Modern Esports Neon (9:16 Portrait)** di **Godot 4.5**, terinspirasi dari mekanik *Sugar Rush* (Tap Cluster + Cascade/Tumble + Multiplier Spots `x2 → x128` + Special Gems) dengan sistem 20 level progresif dan CI/CD GitHub Actions otomatis.
+Panduan arsitektur, arah visual, dan roadmap pengembangan **Sugar Gem Rush** (`id.nufat.sugargemrush`) di **Godot 4.5** (`720×1280` 9:16 Portrait) dengan identitas orisinal **Kristal Kaca Bening 3D** (*Nova Cross, Pulse Wave, Comet Strike, Prism Burst*) serta UI cerah, bersih, dan *juicy* 60 FPS di Android.
 
-## 1. Identitas Proyek
-- **Nama:** Sugar Gem Rush
-- **Package ID:** `id.nufat.sugargemrush`
-- **Engine:** Godot 4.5 (`GL Compatibility`, `720×1280` 9:16 Portrait, `canvas_items` + `expand`)
-- **Entry Point:** `scenes/Main.tscn` → `scripts/Main.gd`
-- **Autoloads:** `SaveData`, `Sfx` (`SfxManager.gd`), `LevelCatalog`
+---
+
+## 1. Identitas & Prinsip Desain Visual (100% Aset Orisinal)
+- **Konsep Visual:** *Bright Translucent Crystal Glass* — cerah, segar, jernih seperti kaca/kristal di atas latar pastel mint-aqua (`assets/bg_sweet_916.jpg`), dengan kontras baca tinggi dan bebas aset pihak ketiga.
+- **Palet UI Cerah & Bening:**
+  - **Latar Arena:** Gradien pastel mint-aqua lembut (`#9FE7DF` → `#6FD3DC`) dengan cahaya lembut dari atas.
+  - **Papan Kaca (*Glass Board*):** Ubin kaca biru-slate jernih transparan (`rgba(36, 78, 122, 0.72)` / `rgba(48, 96, 146, 0.72)`) dengan garis kisi putih tipis (`rgba(255,255,255,0.28)`), kilau tepi luar (*outer glass rim*), dan siluet papan berundak unik per level (`cross_step`, `octagon`, `diamond`, `plus`, `heart`, `rect`).
+  - **Top HUD Pill:** Panel kapsul kaca krem-pink cerah (`rgba(255, 244, 250, 0.94)`), border putih berkilau, angka **MOVES** tebal berry-red, bar progres 3 bintang emas meledak kilau saat tercapai, dan kapsul target putih/pink jernih dengan ikon kristal asli.
+  - **Bottom Booster Dock:** Bar kaca bening membulat di bawah dengan tombol bulat-pill glossy (Setting/Lobi, Hammer, Shuffle, Prism) + lencana jumlah melingkar cerah.
+- **Sprite Kristal Kaca 3D Orisinal (`assets/gems/*.png`):**
+  - `gem_0..5.png`: 6 bentuk kristal orisinal (Heart, Hexagon, Teardrop, Cushion, Star, Oval) dengan shader kaca 3D (*heightfield bevel*, *Fresnel bright rim*, *caustic refraction*, *crescent specular*).
+  - `sp_comet.png` (Comet Strike), `sp_prism.png` (Prism Burst), `blocker_licorice.png` (Blocker Spiral), + rencana `frost_layer_1.png` & `frost_layer_2.png` (Crystal Frost 2-lapis orisinal).
+
+---
 
 ## 2. Peta File Utama
-- `scripts/Main.gd`: Router layar (`StartupSplash` → `MainLobby` → `GameBoard`) dengan transisi loading bar mulus `0% → 100%`.
-- `scripts/StartupSplash.gd`: Splash screen esports berlian neon + progress bar `0% → 100%`.
-- `scripts/MainLobby.gd`: Lobi 9:16 dengan Header (Stars, Coins, Toggle SFX), Hero Active Stage Card, dan Grid 20 Stage (Locked / Active / 1–3 Bintang).
-- `scripts/GemMesh3D.gd`: Generator mesh 3D faceted diamond (6 potongan: Brilliant, Hex Bipyramid, Cushion Octagon, Emerald Cut, Star Gem, Solar Hex) dengan material PBR metallic/clearcoat/rim & blok es transparan 3D.
-- `assets/bg_sweet_916.jpg` & `assets/candies/*.png`: Latar pastel Candy Wonderland 9:16 HD + 8 sprite permen glossy 3D-rendered (`gem_0..5`, `sp_rainbow`, `sp_fish`).
-- `scripts/GameBoard.gd`: Engine Match-3 Sweet Glossy 9:16 dengan papan berbentuk unik per level (`cross_step`, `octagon`, `diamond`, `plus`, `heart`, `rect`), Top HUD Pill pink-cream, Striped/Wrapped/Color Bomb, 2×2 Flying Jelly Fish, Multiplier Spots (`x2..x128`), dan animasi *squash & stretch*.
-- `scripts/EsportsTheme.gd` & `scripts/EsportsHudKit.gd`: Palet warna neon, komponen UI chamfered glow (`ChamferPanel`, `HexIconButton`, `MovesHexBadge`, `BoosterChamferButton`), & latar arena 9:16 (`assets/bg_arena_916.jpg`).
-- `scripts/SfxManager.gd`: Synthesizer audio PCM prosedural (pop naik nada tiap combo, bomb, laser, rainbow, victory, lose).
-- `scripts/SaveData.gd`: Simpan progres level, bintang, best score, coins, dan setting SFX di `user://sugar_gem_save.cfg`.
-- `scripts/LevelCatalog.gd` & `data/levels.json`: 20 level progresif (`ROOKIE`, `PRO`, `ELITE`, `MASTER`, `LEGEND`).
-- `.github/workflows/build-apk.yml`: CI/CD otomatis cek sintaks GDScript, export APK Android, upload artifact, dan publish GitHub Release.
+- `scripts/Main.gd`: Router layar (`StartupSplash` → `MainLobby` → `GameBoard`) dengan transisi loading bar cerah mulus `0% → 100%`.
+- `scripts/StartupSplash.gd`: Splash screen pastel-cerah dengan logo kristal & loading bar `0% → 100%`.
+- `scripts/MainLobby.gd`: Lobi 9:16 (saat ini Hero Card + 20-Level Grid; direncanakan upgrade ke **Saga Path Map** berliku vertikal + popup kartu level).
+- `scripts/GameBoard.gd`: Engine Match-3 utama:
+  - Swipe 1 jari & Tap-to-Swap, bounce-back jika tidak cocok, auto-cascade berantai, auto-hint 4 detik, auto-shuffle.
+  - Special Gems orisinal: **Nova Cross** (Match-4), **Pulse Wave** (L/T), **Comet Strike** (2×2), **Prism Burst** (Match-5).
+  - **Multiplier Spots** (`x2 → x128`), **Ice Tiles**, **Licorice Blockers**, **Target Special (`⚡`)**, & **Skor 5× Lipat** (`7.000`–`130.000`).
+- `scripts/LevelCatalog.gd` & `data/levels.json`: 20 level progresif (`SWEET` → `DELUXE` → `ROYAL` → `MASTER` → `LEGEND`).
+- `scripts/SfxManager.gd`: Synthesizer audio PCM prosedural (combo chime naik nada, laser, bomb, rainbow, star, victory, lose).
+- `scripts/SaveData.gd`: Simpan progres level, bintang, best score, coins, & setting SFX (`user://sugar_gem_save.cfg`).
+- `.github/workflows/build-apk.yml`: CI/CD otomatis cek sintaks GDScript, export Android APK, publish GitHub Release, & kirim notifikasi + link Direct APK ke Telegram.
+
+---
+
+## 3. Arsitektur Upgrade UI Cerah & Juicy (`v1.0.6` – `v1.0.7`)
+
+### A. Bright Glass HUD & Board Polish (`v1.0.6`)
+1. **Glassmorphic Top HUD & Bottom Dock:**
+   - Panel atas & bawah memakai efek kaca bening (*frosted glass*) dengan *top specular gloss strip*, sudut membulat penuh, dan bayangan lembut berwarna biru-teal (bukan hitam pekat).
+   - **Star Milestone Burst:** Saat bar skor melewati ambang `1★`, `2★`, dan `3★`, bintang di top bar membesar (pop bounce) + memancarkan percikan bintang emas + bunyi `star`!
+2. **Full-Length Nova Laser Beams:**
+   - Saat **Nova Cross** aktif, render sinar laser berlapis (inti putih terang + halo warna kristal yang melebar lalu memudar dalam `0.28s`) menembus penuh dari ujung ke ujung papan secara horizontal & vertikal.
+3. **2-Layer Crystal Frost + Fly-to-Target Animation:**
+   - Tambahkan blok **Crystal Frost 2-Lapis** (`frost_hp: 2 → 1 → 0`, aset orisinal bunga/es kristal bening pink-putih) yang terkikis 1 lapis per match tetangga.
+   - Setiap kali kepingan target (Koleksi Warna, Frost, Es, atau Blocker) pecah, spawn **Flying Collectible Sprite** yang meluncur melengkung mulus dari sel papan ke kapsul target di Top HUD, memicu animasi *pulse* pada angka target!
+4. **Selebrasi Akhir *"Crystal Rush!"* (Bonus Sisa Moves Beruntun):**
+   - Begitu seluruh objektif terpenuhi:
+     1. Tampilkan banner perayaan **"MENAKJUBKAN! LEVEL SELESAI!"** + hujan confetti warna-warni (`1.0s`).
+     2. Masuk fase **"CRYSTAL RUSH!"**: setiap sisa moves diubah satu per satu menjadi **Nova Cross** di sel acak papan (dengan *skip* `"Ketuk untuk melewati"`), lalu semua meledak beruntun dengan laser warna-warni menambah bonus skor besar!
+     3. Setelah selesai, tampilkan **Victory Modal Cerah** dengan mahkota + animasi 1–3 bintang emas muncul berurutan (`★ → ★ → ★`) + hadiah koin.
+
+### B. Saga Path Level Map & Pre-Level Popup (`v1.0.7`)
+- Ubah `MainLobby.gd` dari grid statis menjadi **Peta Jalur Berliku Vertikal (*Saga Path Map*)** di atas ilustrasi pastel dunia kristal:
+  - Jalur titik-titik/garis melengkung menghubungkan node bulat bernomor `1 → 2 → ... → 20` (dengan indikator bintang di bawah tiap node & efek denyut pada level aktif).
+  - Ketuk node level membuka **Popup Kartu Level** cerah (tujuan/target level dengan ikon kristal, pilihan pre-level booster, & tombol besar glossy **`MAIN!`**).
+- Tambah **BGM Ceria Prosedural / Loop Ringan** + toggle terpisah `BGM` & `SFX` di modal Settings.
