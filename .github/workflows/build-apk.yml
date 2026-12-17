@@ -95,6 +95,7 @@ jobs:
           "$GODOT" --headless --path . --export-debug "Android Debug APK" "$OUT_APK"
           ls -lh "$OUT_APK"
           echo "apk_path=${OUT_APK}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=SugarGemRush-v${VER_NAME}-debug.apk" >> "$GITHUB_OUTPUT"
           echo "version_name=${VER_NAME}" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK Artifact
@@ -115,3 +116,32 @@ jobs:
             - Special Gems (Line Blast, Crystal Bomb, Rainbow Prism) & Boosters
             - Audio synthesizer prosedural & VFX kristal 60 FPS
           files: ${{ steps.export.outputs.apk_path }}
+
+      - name: Send Build Notification & Link to Telegram
+        if: always()
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          JOB_STATUS: ${{ job.status }}
+          APK_PATH: "${{ steps.export.outputs.apk_path }}"
+          APK_NAME: "${{ steps.export.outputs.apk_name }}"
+          RELEASE_TAG: "v${{ steps.export.outputs.version_name }}"
+          RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          if [ -z "$BOT_TOKEN" ] || [ -z "$CHAT_ID" ]; then exit 0; fi
+          if [ "$JOB_STATUS" = "cancelled" ]; then exit 0; fi
+          FIRST_LINE=$(printf '%s' "$COMMIT_MSG" | head -n 1 | cut -c1-120)
+          ENC_TAG=$(python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$RELEASE_TAG")
+          RELEASE_URL="https://github.com/${{ github.repository }}/releases/tag/${ENC_TAG}"
+          APK_URL="https://github.com/${{ github.repository }}/releases/download/${ENC_TAG}/${APK_NAME}"
+          if [ "$JOB_STATUS" = "success" ] && [ -f "$APK_PATH" ]; then
+            APK_MB=$(awk "BEGIN {printf \"%.2f\", $(wc -c < "$APK_PATH")/1048576}")
+            MSG=$(printf "💎 Sugar Gem Rush %s berhasil dibuild!\n📝 %s\n📱 APK: %s (%s MB)\n⬇️ Direct APK: %s\n📥 Release: %s" "$RELEASE_TAG" "$FIRST_LINE" "$APK_NAME" "$APK_MB" "$APK_URL" "$RELEASE_URL")
+          else
+            MSG=$(printf "❌ Build Sugar Gem Rush %s GAGAL (status: %s).\n📝 %s\n🔎 Log: %s" "$RELEASE_TAG" "$JOB_STATUS" "$FIRST_LINE" "$RUN_URL")
+          fi
+          curl -4 -sS --retry 3 --retry-delay 2 --max-time 20 -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CHAT_ID}" \
+            --data-urlencode "text=${MSG}" \
+            --data-urlencode "disable_web_page_preview=true" > /dev/null
