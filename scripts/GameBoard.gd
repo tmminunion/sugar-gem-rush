@@ -26,9 +26,13 @@ var _collect_targets: Dictionary = {}
 var _collect_done: Dictionary = {}
 var _ice_total: int = 0
 var _ice_left: int = 0
+var _blocker_total: int = 0
+var _blocker_left: int = 0
+var _special_target: int = 0
+var _special_done: int = 0
 
 var _mask: Array = []       # [r][c] = bool (shaped board)
-var _grid: Array = []       # [r][c] = int color (-1 empty)
+var _grid: Array = []       # [r][c] = int color (-1 empty, -2 licorice blocker)
 var _specials: Array = []   # [r][c] = SP_*
 var _spot_hits: Array = []  # [r][c] = 0..8
 var _ice: Array = []        # [r][c] = bool
@@ -38,6 +42,7 @@ var _vis_scale: Array = []  # [r][c] = Vector2 squash & stretch scale
 var _tex_gems: Array = []
 var _tex_rainbow: Texture2D = null
 var _tex_fish: Texture2D = null
+var _tex_blocker: Texture2D = null
 
 var _busy: bool = false
 var _game_ended: bool = false
@@ -93,6 +98,8 @@ func _load_textures() -> void:
 		_tex_rainbow = load("res://assets/gems/sp_prism.png") as Texture2D
 	if ResourceLoader.exists("res://assets/gems/sp_comet.png"):
 		_tex_fish = load("res://assets/gems/sp_comet.png") as Texture2D
+	if ResourceLoader.exists("res://assets/gems/blocker_licorice.png"):
+		_tex_blocker = load("res://assets/gems/blocker_licorice.png") as Texture2D
 
 func _sweet_box(bg: Color, border: Color, rad: int = 24, bw: int = 3, ph: float = 14.0, pv: float = 10.0) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
@@ -293,6 +300,10 @@ func start_level(lv_def: Dictionary) -> void:
 
 	_ice_total = maxi(0, int(_lv.get("ice_count", 0)))
 	_ice_left = 0
+	_blocker_total = maxi(0, int(_lv.get("blocker_count", 0)))
+	_blocker_left = 0
+	_special_target = maxi(0, int(_lv.get("special_target", 0)))
+	_special_done = 0
 	_build_shape_mask()
 	_init_board_data()
 	_update_hud()
@@ -392,6 +403,19 @@ func _init_board_data() -> void:
 			var p: Vector2i = active_coords[i] as Vector2i
 			_ice[p.x][p.y] = true
 		_ice_left = cnt
+
+	if _blocker_total > 0:
+		var b_cands: Array = []
+		for p_v in active_coords:
+			var p: Vector2i = p_v as Vector2i
+			if not bool(_ice[p.x][p.y]) and p.x >= 1 and p.x <= _rows - 2:
+				b_cands.append(p)
+		b_cands.shuffle()
+		var bcnt: int = mini(_blocker_total, b_cands.size())
+		for i in range(bcnt):
+			var bp: Vector2i = b_cands[i] as Vector2i
+			_grid[bp.x][bp.y] = -2
+		_blocker_left = bcnt
 
 	_ensure_valid_swap(false)
 
@@ -504,7 +528,9 @@ func _screen_to_cell(pos: Vector2) -> Vector2i:
 		return Vector2i(-1, -1)
 	var c: int = clampi(int((pos.x - br.position.x) / (br.size.x / float(_cols))), 0, _cols - 1)
 	var r: int = clampi(int((pos.y - br.position.y) / (br.size.y / float(_rows))), 0, _rows - 1)
-	if not _is_active(r, c) or int(_grid[r][c]) < 0:
+	if not _is_active(r, c) or int(_grid[r][c]) == -1:
+		return Vector2i(-1, -1)
+	if int(_grid[r][c]) == -2 and not _hammer_mode:
 		return Vector2i(-1, -1)
 	return Vector2i(r, c)
 
@@ -621,6 +647,7 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 					cells.append(Vector2i(r, c))
 		_specials[a.x][a.y] = SP_NONE
 		_specials[b.x][b.y] = SP_NONE
+		_special_done += 1
 		Sfx.play("rainbow")
 		_shake_amp = 9.0
 		_show_callout("PRISM BURST!", Color(1.0, 0.25, 0.58))
@@ -798,6 +825,7 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 		if sp == SP_NONE:
 			continue
 		triggered_sp = maxi(triggered_sp, sp)
+		_special_done += 1
 		_specials[cur.x][cur.y] = SP_NONE
 		if sp == SP_NOVA:
 			for cc in range(_cols):
@@ -850,7 +878,9 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 	for p_v in cleared_list:
 		var p: Vector2i = p_v as Vector2i
 		var col_i: int = int(_grid[p.x][p.y])
-		if col_i >= 0 and _collect_targets.has(col_i):
+		if col_i == -2:
+			_blocker_left = maxi(0, _blocker_left - 1)
+		elif col_i >= 0 and _collect_targets.has(col_i):
 			_collect_done[col_i] = int(_collect_done.get(col_i, 0)) + 1
 		var hits: int = int(_spot_hits[p.x][p.y])
 		if hits >= 2:
@@ -864,7 +894,7 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 		_grid[p.x][p.y] = -1
 		_specials[p.x][p.y] = SP_NONE
 
-	# Pecahkan Es di sel atau tetangga
+	# Pecahkan Es & Licorice Blocker di sel atau tetangga langsung
 	for p_v in cleared_list:
 		var p: Vector2i = p_v as Vector2i
 		for d_v in [Vector2i(0, 0), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
@@ -875,6 +905,11 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 				_ice[nr][nc] = false
 				_ice_left = maxi(0, _ice_left - 1)
 				_spawn_particles(_cell_center(nr, nc), Color(0.75, 0.96, 1.0), 8)
+			if _is_active(nr, nc) and int(_grid[nr][nc]) == -2:
+				_grid[nr][nc] = -1
+				_blocker_left = maxi(0, _blocker_left - 1)
+				_spawn_particles(_cell_center(nr, nc), Color(0.28, 0.32, 0.42), 9)
+				_bursts.append({"pos": _cell_center(nr, nc), "life": 0.30, "max_life": 0.30, "col": Color(0.85, 0.92, 1.0)})
 
 	# Spawn Special Gems
 	for sp_pos_v in spawns.keys():
@@ -948,7 +983,7 @@ func _apply_gravity_and_refill() -> void:
 	for c in range(_cols):
 		var active_rows: Array = []
 		for r in range(_rows - 1, -1, -1):
-			if _is_active(r, c):
+			if _is_active(r, c) and int(_grid[r][c]) != -2:
 				active_rows.append(r)
 		var existing: Array = []
 		for r in active_rows:
@@ -975,16 +1010,16 @@ func _apply_gravity_and_refill() -> void:
 func _find_any_valid_swap() -> Array:
 	for r in range(_rows):
 		for c in range(_cols):
-			if not _is_active(r, c):
+			if not _is_active(r, c) or int(_grid[r][c]) < 0:
 				continue
 			if int(_specials[r][c]) == SP_PRISM:
 				for d in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]:
-					if _is_active(r + d.x, c + d.y):
+					if _is_active(r + d.x, c + d.y) and int(_grid[r + d.x][c + d.y]) >= 0:
 						return [Vector2i(r, c), Vector2i(r + d.x, c + d.y)]
 			for d in [Vector2i(0, 1), Vector2i(1, 0)]:
 				var nr: int = r + d.x
 				var nc: int = c + d.y
-				if not _is_active(nr, nc) or int(_grid[r][c]) == int(_grid[nr][nc]):
+				if not _is_active(nr, nc) or int(_grid[nr][nc]) < 0 or int(_grid[r][c]) == int(_grid[nr][nc]):
 					continue
 				var t: int = int(_grid[r][c])
 				_grid[r][c] = _grid[nr][nc]
@@ -1002,7 +1037,7 @@ func _ensure_valid_swap(show_banner: bool) -> void:
 		tries += 1
 		for r in range(_rows):
 			for c in range(_cols):
-				if _is_active(r, c) and int(_specials[r][c]) == SP_NONE:
+				if _is_active(r, c) and int(_grid[r][c]) >= 0 and int(_specials[r][c]) == SP_NONE:
 					_grid[r][c] = randi() % _num_colors
 					_vis_scale[r][c] = Vector2(0.72, 0.72)
 	if tries > 0 and show_banner:
@@ -1026,7 +1061,9 @@ func _most_common_color() -> int:
 	return best_c
 
 func _objectives_met() -> bool:
-	if _score < _target_score or _ice_left > 0:
+	if _score < _target_score or _ice_left > 0 or _blocker_left > 0:
+		return false
+	if _special_target > 0 and _special_done < _special_target:
 		return false
 	for ci in _collect_targets.keys():
 		if int(_collect_done.get(ci, 0)) < int(_collect_targets[ci]):
@@ -1139,7 +1176,7 @@ func _on_booster_shuffle() -> void:
 	_shuffle_stock -= 1
 	for r in range(_rows):
 		for c in range(_cols):
-			if _is_active(r, c) and int(_specials[r][c]) == SP_NONE:
+			if _is_active(r, c) and int(_grid[r][c]) >= 0 and int(_specials[r][c]) == SP_NONE:
 				_grid[r][c] = randi() % _num_colors
 				_vis_scale[r][c] = Vector2(0.70, 0.70)
 	_ensure_valid_swap(false)
@@ -1222,6 +1259,11 @@ func _update_hud() -> void:
 			hb.add_child(EsportsTheme.make_label("✓" if rem == 0 else str(rem), 16, Color(0.75, 1.0, 0.78) if rem == 0 else Color(1, 1, 1)))
 		if _ice_total > 0:
 			_obj_box.add_child(EsportsTheme.make_label("❄ %d" % _ice_left if _ice_left > 0 else "❄ ✓", 15, Color(0.82, 0.98, 1.0)))
+		if _blocker_total > 0:
+			_obj_box.add_child(EsportsTheme.make_label("🌀 %d" % _blocker_left if _blocker_left > 0 else "🌀 ✓", 15, Color(0.95, 0.92, 1.0)))
+		if _special_target > 0:
+			var s_rem: int = maxi(0, _special_target - _special_done)
+			_obj_box.add_child(EsportsTheme.make_label("⚡ %d" % s_rem if s_rem > 0 else "⚡ ✓", 15, Color(1.0, 0.96, 0.62)))
 
 func _draw_board() -> void:
 	if _board_canvas == null or _grid.is_empty():
@@ -1275,12 +1317,18 @@ func _draw_board() -> void:
 			var ang: float = float(k) * TAU / 8.0 + _t * 2.0
 			_board_canvas.draw_line(bp, bp + Vector2(cos(ang), sin(ang)) * cw * 0.72 * a, Color(1.0, 1.0, 1.0, a * 0.75), 3.0 * a)
 
-	# 4. Glossy 3D-Rendered Gems + Special Overlays (Nova / Pulse / Comet / Prism)
+	# 4. Glossy 3D Glass Gems + Licorice Blockers + Special Overlays (Nova / Pulse / Comet / Prism)
 	for r in range(_rows):
 		for c in range(_cols):
-			if not _is_active(r, c) or int(_grid[r][c]) < 0:
+			if not _is_active(r, c) or int(_grid[r][c]) == -1:
 				continue
 			var col_i: int = int(_grid[r][c])
+			if col_i == -2:
+				var bctr: Vector2 = _cell_center(r, c) + shake
+				var brect := Rect2(bctr - Vector2(cw * 0.44, ch * 0.44), Vector2(cw * 0.88, ch * 0.88))
+				if _tex_blocker != null:
+					_board_canvas.draw_texture_rect(_tex_blocker, brect, false, Color(1, 1, 1, 1))
+				continue
 			var sp: int = int(_specials[r][c])
 			var ctr: Vector2 = (_vis_pos[r][c] as Vector2) + shake
 			var sc: Vector2 = _vis_scale[r][c] as Vector2

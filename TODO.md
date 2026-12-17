@@ -1,6 +1,6 @@
 # TODO — Sugar Gem Rush
 
-> **Status:** Versi **`1.0.3` (build 4)** — Sweet Glossy Candy Aesthetic (3D-rendered glossy PNG sprites, Shaped Boards berundak/berlian/hati, 2×2 Flying Jelly Fish, Striped & Wrapped Candy, Pastel Candy Wonderland 9:16).
+> **Status:** Versi **`1.0.5` (build 6)** — 3D Translucent Glass Crystal Sprites (`assets/gems/*.png`), Skor Target 5× Lipat (`7,000`–`130,000`), Licorice Spiral Blockers (`🌀`), & Target Special Candy (`⚡`).
 
 ## Phase 1: Fondasi, Engine Gameplay & CI/CD (Done)
 - [x] Setup proyek Godot 4.5 Portrait 9:16 (`project.godot`, `export_presets.cfg`, `scenes/Main.tscn`, `assets/icon_512.png`, `assets/bg_arena_916.jpg`)

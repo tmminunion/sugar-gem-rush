@@ -191,9 +191,13 @@ func _refresh_hero() -> void:
 	var lv: Dictionary = LevelCatalog.get_level(_selected_level)
 	var lid: int = int(lv.get("id", 1))
 	_hero_title.text = "LEVEL %02d  ·  %s" % [lid, String(lv.get("name", "SWEET"))]
-	var extras: Array = ["SKOR %d" % int(lv.get("target_score", 1000)), "%d MOVES" % int(lv.get("moves", 18))]
+	var extras: Array = ["SKOR %d" % int(lv.get("target_score", 7000)), "%d MOVES" % int(lv.get("moves", 22))]
 	if int(lv.get("ice_count", 0)) > 0:
-		extras.append("%d ES" % int(lv.get("ice_count", 0)))
+		extras.append("❄ %d ES" % int(lv.get("ice_count", 0)))
+	if int(lv.get("blocker_count", 0)) > 0:
+		extras.append("🌀 %d BLOK" % int(lv.get("blocker_count", 0)))
+	if int(lv.get("special_target", 0)) > 0:
+		extras.append("⚡ %d SPECIAL" % int(lv.get("special_target", 0)))
 	_hero_meta.text = "  ·  ".join(extras)
 	_hero_play_btn.text = "PLAY LEVEL %02d ▶" % lid
 
