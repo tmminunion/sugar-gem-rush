@@ -75,10 +75,10 @@ func _launch_level(level_id: int) -> void:
 		_is_transitioning = false
 		return
 
-	await _animate_loading(ov, 0.22, "Memuat konfigurasi arena...", 0.14)
+	await _animate_loading(ov, 0.22, "Memuat level...", 0.14)
 	_clear_screen()
 
-	await _animate_loading(ov, 0.56, "Membangun grid berlian & multiplier...", 0.16)
+	await _animate_loading(ov, 0.56, "Menata permen...", 0.16)
 	var board: Control = GameBoardScript.new()
 	_screen_host.add_child(board)
 	_active_screen = board
@@ -107,7 +107,7 @@ func _create_loading_overlay(lv_def: Dictionary) -> Control:
 
 	var bg := ColorRect.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.02, 0.035, 0.09, 0.96)
+	bg.color = Color(0.82, 0.93, 0.98, 0.97)
 	ov.add_child(bg)
 
 	var cc := CenterContainer.new()
@@ -116,7 +116,7 @@ func _create_loading_overlay(lv_def: Dictionary) -> Control:
 
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(540, 0)
-	card.add_theme_stylebox_override("panel", EsportsTheme.panel_box(EsportsTheme.PANEL_BG, EsportsTheme.CYAN, 22, 2, 28.0, 26.0))
+	card.add_theme_stylebox_override("panel", EsportsTheme.panel_box(Color(1.0, 0.98, 0.99), Color(0.95, 0.24, 0.55), 30, 2, 28.0, 26.0))
 	cc.add_child(card)
 
 	var vb := VBoxContainer.new()
@@ -125,17 +125,17 @@ func _create_loading_overlay(lv_def: Dictionary) -> Control:
 	card.add_child(vb)
 
 	var tier_s: String = String(lv_def.get("tier", "ROOKIE"))
-	vb.add_child(EsportsTheme.make_label("STAGE %02d  ·  %s ARENA" % [int(lv_def.get("id", 1)), tier_s], 15, EsportsTheme.CYAN, HORIZONTAL_ALIGNMENT_CENTER))
-	vb.add_child(EsportsTheme.make_label(String(lv_def.get("name", "NEON SPARK")), 30, EsportsTheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	vb.add_child(EsportsTheme.make_label("Level %d  ·  %s" % [int(lv_def.get("id", 1)), tier_s.capitalize()], 16, Color(0.36, 0.38, 0.58), HORIZONTAL_ALIGNMENT_CENTER))
+	vb.add_child(EsportsTheme.make_label(String(lv_def.get("name", "Sweet Start")), 32, Color(0.95, 0.24, 0.55), HORIZONTAL_ALIGNMENT_CENTER))
 
 	var track := Panel.new()
 	track.custom_minimum_size = Vector2(460, 14)
 	track.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	track.add_theme_stylebox_override("panel", EsportsTheme.panel_box(EsportsTheme.PANEL_DEEP, Color(0.14, 0.90, 1.0, 0.55), 7, 2, 0.0, 0.0))
+	track.add_theme_stylebox_override("panel", EsportsTheme.panel_box(Color(0.96, 0.92, 0.98), Color(0.95, 0.24, 0.55), 7, 2, 0.0, 0.0))
 	vb.add_child(track)
 
 	var fill := ColorRect.new()
-	fill.color = EsportsTheme.CYAN
+	fill.color = Color(0.95, 0.24, 0.55)
 	fill.position = Vector2(3, 3)
 	fill.size = Vector2(0, 8)
 	track.add_child(fill)
@@ -145,11 +145,11 @@ func _create_loading_overlay(lv_def: Dictionary) -> Control:
 	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	vb.add_child(row)
 
-	var sub_lbl := EsportsTheme.make_label("Menyiapkan arena...", 14, EsportsTheme.TEXT_SUB)
+	var sub_lbl := EsportsTheme.make_label("Menyiapkan papan...", 14, Color(0.30, 0.16, 0.42))
 	sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(sub_lbl)
 
-	var pct_lbl := EsportsTheme.make_label("0%", 14, EsportsTheme.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	var pct_lbl := EsportsTheme.make_label("0%", 14, Color(0.95, 0.24, 0.55), HORIZONTAL_ALIGNMENT_RIGHT)
 	row.add_child(pct_lbl)
 
 	ov.set_meta("track", track)
@@ -181,7 +181,7 @@ func _animate_loading(ov: Control, target: float, txt: String, dur: float) -> vo
 		if fl != null and tr != null:
 			var max_w: float = maxf(0.0, (tr.size.x if tr.size.x > 10.0 else 460.0) - 6.0)
 			fl.size.x = max_w * v
-			fl.color = EsportsTheme.CYAN.lerp(EsportsTheme.GOLD, v * 0.7)
+			fl.color = Color(0.95, 0.24, 0.55).lerp(Color(1.0, 0.66, 0.16), v * 0.7)
 		if pl != null:
 			pl.text = "%d%%" % clampi(int(round(v * 100.0)), 0, 100)
 	, from_r, to_r, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)

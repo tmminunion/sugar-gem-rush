@@ -1,5 +1,5 @@
 extends Control
-# StartupSplash.gd — Splash screen Esports 9:16 dengan logo berlian neon & loading bar 0%->100%.
+# StartupSplash.gd — Splash screen tema permen & loading bar 0%->100%.
 
 signal finished
 
@@ -31,18 +31,18 @@ func _build_ui() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	vb.add_child(spacer)
 
-	vb.add_child(EsportsTheme.make_label("ESPORTS PUZZLE EDITION", 15, EsportsTheme.CYAN, HORIZONTAL_ALIGNMENT_CENTER))
-	vb.add_child(EsportsTheme.make_label("SUGAR GEM RUSH", 44, EsportsTheme.GOLD, HORIZONTAL_ALIGNMENT_CENTER))
-	vb.add_child(EsportsTheme.make_label("DIAMOND CASCADE  ·  MULTIPLIER X128", 15, EsportsTheme.TEXT_SUB, HORIZONTAL_ALIGNMENT_CENTER))
+	vb.add_child(EsportsTheme.make_label("Teka-teki permen manis", 18, Color(0.36, 0.38, 0.58), HORIZONTAL_ALIGNMENT_CENTER))
+	vb.add_child(EsportsTheme.make_label("SUGAR GEM RUSH", 52, Color(0.95, 0.24, 0.55), HORIZONTAL_ALIGNMENT_CENTER))
+	vb.add_child(EsportsTheme.make_label("Cocokkan 3, ledakkan kombonya", 16, Color(0.30, 0.16, 0.42), HORIZONTAL_ALIGNMENT_CENTER))
 
 	_bar_track = Panel.new()
 	_bar_track.custom_minimum_size = Vector2(460, 14)
 	_bar_track.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_bar_track.add_theme_stylebox_override("panel", EsportsTheme.panel_box(EsportsTheme.PANEL_DEEP, Color(0.14, 0.90, 1.0, 0.6), 7, 2, 0.0, 0.0))
+	_bar_track.add_theme_stylebox_override("panel", EsportsTheme.panel_box(Color(1, 1, 1, 0.92), Color(0.95, 0.24, 0.55), 7, 2, 0.0, 0.0))
 	vb.add_child(_bar_track)
 
 	_bar_fill = ColorRect.new()
-	_bar_fill.color = EsportsTheme.CYAN
+	_bar_fill.color = Color(0.95, 0.24, 0.55)
 	_bar_fill.position = Vector2(3, 3)
 	_bar_fill.size = Vector2(0, 8)
 	_bar_track.add_child(_bar_fill)
@@ -52,14 +52,14 @@ func _build_ui() -> void:
 	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	vb.add_child(row)
 
-	_status_lbl = EsportsTheme.make_label("Memuat engine berlian...", 15, EsportsTheme.TEXT_SUB)
+	_status_lbl = EsportsTheme.make_label("Menyiapkan permen...", 15, Color(0.30, 0.16, 0.42))
 	_status_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(_status_lbl)
 
-	_pct_lbl = EsportsTheme.make_label("0%", 15, EsportsTheme.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	_pct_lbl = EsportsTheme.make_label("0%", 15, Color(0.95, 0.24, 0.55), HORIZONTAL_ALIGNMENT_RIGHT)
 	row.add_child(_pct_lbl)
 
-	var foot := EsportsTheme.make_label("v1.0.0  ·  9:16 PORTRAIT ESPORTS", 13, Color(0.48, 0.62, 0.82, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
+	var foot := EsportsTheme.make_label("v1.0.3", 13, Color(0.30, 0.16, 0.42), HORIZONTAL_ALIGNMENT_CENTER)
 	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	foot.offset_top = -44.0
 	foot.offset_bottom = -16.0
@@ -73,13 +73,13 @@ func _process(delta: float) -> void:
 	_progress = clampf(_progress + delta * 0.95, 0.0, 1.0)
 	var max_w: float = maxf(0.0, (_bar_track.size.x if _bar_track.size.x > 10.0 else 460.0) - 6.0)
 	_bar_fill.size.x = max_w * _progress
-	_bar_fill.color = EsportsTheme.CYAN.lerp(EsportsTheme.GOLD, _progress * 0.72)
+	_bar_fill.color = Color(0.95, 0.24, 0.55).lerp(Color(1.0, 0.66, 0.16), _progress * 0.72)
 	var pct: int = clampi(int(round(_progress * 100.0)), 0, 100)
 	_pct_lbl.text = "%d%%" % pct
 	if pct < 40:
-		_status_lbl.text = "Memuat 20 arena level..."
+		_status_lbl.text = "Memuat 20 level..."
 	elif pct < 85:
-		_status_lbl.text = "Menyiapkan efek kristal & audio..."
+		_status_lbl.text = "Menyiapkan efek manis & suara..."
 	else:
 		_status_lbl.text = "Siap bermain!"
 	if _progress >= 1.0:
@@ -87,32 +87,15 @@ func _process(delta: float) -> void:
 		finished.emit()
 
 func _draw() -> void:
-	var cx: float = size.x * 0.5
-	var cy: float = size.y * 0.34 + sin(_t * 2.6) * 8.0
-	var pulse: float = 1.0 + sin(_t * 2.2) * 0.045
-	draw_arc(Vector2(cx, cy), 124.0 * pulse, 0.0, TAU, 48, Color(0.14, 0.90, 1.0, 0.22), 2.5, true)
-	draw_arc(Vector2(cx, cy), 96.0 / pulse, 0.0, TAU, 40, Color(1.0, 0.23, 0.56, 0.22), 2.0, true)
-
-	# Berlian neon prosedural di tengah
-	var pts := PackedVector2Array([
-		Vector2(cx - 52, cy - 42),
-		Vector2(cx + 52, cy - 42),
-		Vector2(cx + 88, cy - 2),
-		Vector2(cx, cy + 88),
-		Vector2(cx - 88, cy - 2),
-	])
-	draw_colored_polygon(pts, Color(0.67, 0.26, 1.0, 0.95))
-	var top_pts := PackedVector2Array([
-		Vector2(cx - 52, cy - 42),
-		Vector2(cx + 52, cy - 42),
-		Vector2(cx + 88, cy - 2),
-		Vector2(cx - 88, cy - 2),
-	])
-	draw_colored_polygon(top_pts, Color(0.18, 0.88, 1.0, 0.85))
-	var shine := PackedVector2Array([
-		Vector2(cx - 52, cy - 42),
-		Vector2(cx, cy - 2),
-		Vector2(cx - 88, cy - 2),
-	])
-	draw_colored_polygon(shine, Color(1.0, 1.0, 1.0, 0.35))
-	draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[4], pts[0]]), Color(0.75, 0.98, 1.0, 0.9), 3.0, true)
+	var bg: Texture2D = load("res://assets/bg_sweet_916.jpg")
+	var k: float = maxf(size.x / bg.get_width(), size.y / bg.get_height())
+	var bs: Vector2 = bg.get_size() * k
+	draw_texture_rect(bg, Rect2((size - bs) * 0.5, bs), false)
+	var c := Vector2(size.x * 0.5, size.y * 0.30)
+	draw_circle(c, 128.0, Color(1, 1, 1, 0.45))
+	for i in 3:
+		var tex: Texture2D = load("res://assets/candies/gem_%d.png" % [0, 2, 1][i])
+		var bob: float = sin(_t * 2.4 + i * 1.4) * 9.0
+		var side: float = 150.0 if i == 1 else 112.0
+		var at := c + Vector2((i - 1) * 108.0, bob + (-18.0 if i == 1 else 20.0))
+		draw_texture_rect(tex, Rect2(at - Vector2(side, side) * 0.5, Vector2(side, side)), false)
