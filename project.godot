@@ -19,6 +19,7 @@ config/icon="res://assets/icon_512.png"
 
 SaveData="*res://scripts/SaveData.gd"
 Sfx="*res://scripts/SfxManager.gd"
+Bgm="*res://scripts/BgmManager.gd"
 LevelCatalog="*res://scripts/LevelCatalog.gd"
 
 [display]

@@ -34,6 +34,9 @@ var _bomb_total: int = 0
 var _bomb_timer_init: int = 10
 var _bomb_exploded: bool = false
 var _slime_cleared_this_turn: bool = false
+var _shimmer_cell: Vector2i = Vector2i(-1, -1)
+var _shimmer_t: float = 0.0
+var _shimmer_cd: float = 1.2
 
 var _mask: Array = []       # [r][c] = bool
 var _grid: Array = []       # [r][c] = int color (-1 empty, -2 licorice blocker)
@@ -102,8 +105,8 @@ func _load_textures() -> void:
 func _build_ui() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 14)
-	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_left", 4)
+	margin.add_theme_constant_override("margin_right", 4)
 	margin.add_theme_constant_override("margin_top", 18)
 	margin.add_theme_constant_override("margin_bottom", 18)
 	add_child(margin)
@@ -289,6 +292,9 @@ func start_level(lv_def: Dictionary) -> void:
 	_init_board_data()
 	_update_hud()
 	call_deferred("_snap_visual_positions_with_drop")
+	var bgm_n: Node = get_node_or_null("/root/Bgm")
+	if bgm_n != null and bgm_n.has_method("play_track"):
+		bgm_n.call("play_track", "game")
 
 func _is_active(r: int, c: int) -> bool:
 	return BoardShapes.is_active(_mask, r, c)
@@ -421,7 +427,7 @@ func _board_rect() -> Rect2:
 	if _board_canvas == null:
 		return Rect2(0, 0, 640, 640)
 	var sz: Vector2 = _board_canvas.size
-	var side: float = minf(sz.x - 12.0, sz.y - 12.0)
+	var side: float = minf(sz.x - 4.0, sz.y - 6.0)
 	var cell: float = floorf(side / float(maxi(_rows, _cols)))
 	var bw: float = cell * float(_cols)
 	var bh: float = cell * float(_rows)
@@ -454,11 +460,24 @@ func _process(delta: float) -> void:
 				_vis_pos[r][c] = target
 			else:
 				var prev_y: float = cur.y
-				cur = cur.lerp(target, minf(1.0, delta * 17.0))
+				cur = cur.lerp(target, minf(1.0, delta * 10.5))
 				if absf(target.y - prev_y) > 4.0 and absf(target.y - cur.y) <= 4.0:
 					_vis_scale[r][c] = Vector2(1.18, 0.84)
 				_vis_pos[r][c] = cur
-			_vis_scale[r][c] = (_vis_scale[r][c] as Vector2).lerp(Vector2.ONE, minf(1.0, delta * 13.0))
+			_vis_scale[r][c] = (_vis_scale[r][c] as Vector2).lerp(Vector2.ONE, minf(1.0, delta * 8.5))
+
+	_shimmer_cd -= delta
+	if _shimmer_t > 0.0:
+		_shimmer_t = maxf(0.0, _shimmer_t - delta * 1.45)
+	elif _shimmer_cd <= 0.0 and not _grid.is_empty():
+		_shimmer_cd = randf_range(1.1, 1.8)
+		for _try in range(10):
+			var rr: int = randi() % _rows
+			var cc: int = randi() % _cols
+			if _is_active(rr, cc) and int(_grid[rr][cc]) >= 0:
+				_shimmer_cell = Vector2i(rr, cc)
+				_shimmer_t = 1.0
+				break
 
 	if _board_canvas != null:
 		_board_canvas.queue_redraw()
@@ -582,9 +601,9 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 		return
 	_slime_cleared_this_turn = false
 	_busy = true
-	Sfx.play("click", -4.0)
+	Sfx.play("swap", -4.0)
 	_swap_cells_internal(a, b)
-	await get_tree().create_timer(0.15).timeout
+	await get_tree().create_timer(0.24).timeout
 	if not is_inside_tree():
 		return
 
@@ -772,7 +791,14 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 			_slime_left = maxi(0, _slime_left - 1)
 			_slime_cleared_this_turn = true
 		elif col_i >= 0 and _collect_targets.has(col_i):
-			_collect_done[col_i] = int(_collect_done.get(col_i, 0)) + 1
+			var prev_c: int = int(_collect_done.get(col_i, 0))
+			_collect_done[col_i] = prev_c + 1
+			if prev_c < int(_collect_targets[col_i]):
+				var hud_target := Vector2(br.position.x + br.size.x * 0.5, maxf(10.0, br.position.y - 54.0))
+				var gtex: Texture2D = (_tex_gems[col_i] as Texture2D) if col_i < _tex_gems.size() else null
+				var gcol_f: Color = EsportsTheme.GEM_COLORS[clampi(col_i, 0, EsportsTheme.GEM_COLORS.size() - 1)] as Color
+				_vfx.add_flying(cp, hud_target, gcol_f, gtex)
+				Sfx.play("chime", -8.0)
 		if int(_bombs[p.x][p.y]) > 0:
 			_bombs[p.x][p.y] = 0
 			_score += 800
@@ -855,12 +881,13 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 		_vfx.show_callout("RUSH +1 MOVE!", Color(0.18, 0.88, 0.48))
 
 	_update_hud()
-	await get_tree().create_timer(0.15).timeout
+	await get_tree().create_timer(0.26).timeout
 	if not is_inside_tree():
 		return
 
 	_apply_gravity_and_refill()
-	await get_tree().create_timer(0.24).timeout
+	Sfx.play("land", -9.0)
+	await get_tree().create_timer(0.36).timeout
 	if not is_inside_tree():
 		return
 
@@ -944,10 +971,12 @@ func _check_end_state() -> void:
 		var reward_coins: int = SaveData.record_level_clear(int(_lv.get("id", 1)), _score, stars, LevelCatalog.get_level_count())
 		Sfx.play("victory", -1.5)
 		var br: Rect2 = _board_rect()
-		for i in range(6):
-			var fp := Vector2(br.position.x + randf_range(0.15, 0.85) * br.size.x, br.position.y + randf_range(0.15, 0.8) * br.size.y)
+		_vfx.show_callout("SUGAR RUSH!", Color(1.0, 0.24, 0.58), 1.8)
+		_vfx.spawn_confetti(br, 56)
+		for i in range(8):
+			var fp := Vector2(br.position.x + randf_range(0.12, 0.88) * br.size.x, br.position.y + randf_range(0.12, 0.85) * br.size.y)
 			_vfx.spawn_particles(fp, EsportsTheme.GEM_COLORS[i % EsportsTheme.GEM_COLORS.size()] as Color, 16)
-			_vfx.add_burst(fp, Color(1.0, 0.92, 0.35), 0.6)
+			_vfx.add_burst(fp, Color(1.0, 0.92, 0.35), 0.7)
 		EndModal.show_modal(_modal_layer, _lv, true, _score, _target_score, stars, bonus, reward_coins, LevelCatalog.get_level_count(),
 			func(nid: int): next_level.emit(nid),
 			func(rid: int): replay_level.emit(rid),
@@ -1081,7 +1110,7 @@ func _draw_board() -> void:
 		for c in range(_cols):
 			if not _is_active(r, c):
 				continue
-			var cell_r := Rect2(br.position.x + float(c) * cw + 3.0 + shake.x, br.position.y + float(r) * ch + 3.0 + shake.y, cw - 6.0, ch - 6.0)
+			var cell_r := Rect2(br.position.x + float(c) * cw + 2.0 + shake.x, br.position.y + float(r) * ch + 2.0 + shake.y, cw - 4.0, ch - 4.0)
 			var hits: int = int(_spot_hits[r][c])
 			var tile_col: Color = Color(0.18, 0.42, 0.68, 0.82) if ((r + c) % 2 == 0) else Color(0.22, 0.48, 0.74, 0.82)
 			var rim_col: Color = Color(0.62, 0.92, 1.0, 0.28)
@@ -1089,23 +1118,14 @@ func _draw_board() -> void:
 				tile_col = Color(0.24, 0.58, 0.88, 0.90)
 				rim_col = Color(0.76, 0.96, 1.0, 0.55)
 			elif hits >= 2:
-				var m_cols: Array = [Color(0.14, 0.72, 1.0), Color(0.10, 0.82, 0.48), Color(1.0, 0.72, 0.08), Color(1.0, 0.42, 0.14), Color(0.98, 0.20, 0.58), Color(0.64, 0.26, 1.0), Color(1.0, 0.84, 0.14)]
-				var mc: Color = m_cols[mini(hits - 2, m_cols.size() - 1)] as Color
-				tile_col = mc.darkened(0.28)
-				tile_col.a = 0.92
-				rim_col = mc.lightened(0.45)
+				tile_col = Color(0.28, 0.62, 0.92, 0.88)
+				rim_col = Color(0.84, 0.98, 1.0, 0.62)
 
 			BoardUi.draw_rounded_box(_board_canvas, cell_r, tile_col, rim_col, 11, 2)
 			# Kilau kaca tipis di sisi atas tiap sel
 			_board_canvas.draw_line(cell_r.position + Vector2(8, 3), cell_r.position + Vector2(cell_r.size.x - 8, 3), Color(1.0, 1.0, 1.0, 0.22), 2.0, true)
 
-			if hits >= 2:
-				var mult_val: int = int(pow(2.0, float(mini(hits - 1, 7))))
-				var chip_txt: String = "x%d" % mult_val
-				var chip_w: float = 34.0 if mult_val < 10 else 40.0
-				var chip_r := Rect2(cell_r.position + Vector2(3, 3), Vector2(chip_w, 18.0))
-				BoardUi.draw_rounded_box(_board_canvas, chip_r, Color(0.08, 0.14, 0.30, 0.82), Color(1.0, 0.94, 0.56, 0.90), 8, 1)
-				_board_canvas.draw_string(font, chip_r.position + Vector2(0, 13.5), chip_txt, HORIZONTAL_ALIGNMENT_CENTER, chip_w, 12, Color(1.0, 0.96, 0.64))
+
 
 			if bool(_ice[r][c]):
 				BoardUi.draw_rounded_box(_board_canvas, cell_r, Color(0.72, 0.96, 1.0, 0.42), Color(0.94, 1.0, 1.0, 0.95), 11, 3)
@@ -1142,8 +1162,8 @@ func _draw_board() -> void:
 			elif is_hint:
 				sc *= (1.0 + sin(_t * 8.0) * 0.10)
 
-			var draw_w: float = cw * 0.92 * sc.x
-			var draw_h: float = ch * 0.92 * sc.y
+			var draw_w: float = cw * 0.96 * sc.x
+			var draw_h: float = ch * 0.96 * sc.y
 			var drect := Rect2(ctr - Vector2(draw_w * 0.5, draw_h * 0.5), Vector2(draw_w, draw_h))
 
 			# Bayangan kontak 3D di bawah setiap gem agar pop keluar dari papan
@@ -1165,6 +1185,10 @@ func _draw_board() -> void:
 				if sp == MatchEngine.SP_COMET:
 					tint = (EsportsTheme.GEM_COLORS[clampi(col_i, 0, EsportsTheme.GEM_COLORS.size() - 1)] as Color).lightened(0.28)
 				_board_canvas.draw_texture_rect(tex, drect, false, tint)
+				if _shimmer_t > 0.0 and _shimmer_cell == Vector2i(r, c):
+					var sh_a: float = sin(_shimmer_t * PI) * 0.72
+					var sh_off: float = (0.5 - _shimmer_t) * draw_w * 0.65
+					_board_canvas.draw_line(ctr + Vector2(sh_off - 10.0, -draw_h * 0.26), ctr + Vector2(sh_off + 10.0, draw_h * 0.26), Color(1.0, 1.0, 1.0, sh_a), 5.0, true)
 
 			if sp == MatchEngine.SP_NOVA:
 				for off in [-0.20, 0.0, 0.20]:

@@ -1,5 +1,5 @@
 extends Node
-# SaveData.gd — Penyimpanan progres level, bintang, skor tertinggi, & booster pemain.
+# SaveData.gd — Penyimpanan progres level, bintang, skor tertinggi, booster, & preferensi audio (SFX/BGM).
 
 const SAVE_PATH: String = "user://sugar_gem_save.cfg"
 
@@ -8,6 +8,7 @@ var level_stars: Dictionary = {}   # int(level_id) -> int(0..3)
 var level_scores: Dictionary = {}  # int(level_id) -> int
 var coins: int = 500
 var sfx_enabled: bool = true
+var bgm_enabled: bool = true
 
 func _ready() -> void:
 	load_data()
@@ -19,6 +20,7 @@ func load_data() -> void:
 	unlocked_level = maxi(1, int(cfg.get_value("progress", "unlocked_level", 1)))
 	coins = maxi(0, int(cfg.get_value("progress", "coins", 500)))
 	sfx_enabled = bool(cfg.get_value("audio", "sfx_enabled", true))
+	bgm_enabled = bool(cfg.get_value("audio", "bgm_enabled", true))
 	var stars_raw: Variant = cfg.get_value("progress", "level_stars", {})
 	if stars_raw is Dictionary:
 		level_stars = {}
@@ -37,6 +39,7 @@ func save_data() -> void:
 	cfg.set_value("progress", "level_stars", level_stars)
 	cfg.set_value("progress", "level_scores", level_scores)
 	cfg.set_value("audio", "sfx_enabled", sfx_enabled)
+	cfg.set_value("audio", "bgm_enabled", bgm_enabled)
 	cfg.save(SAVE_PATH)
 
 func get_stars(level_id: int) -> int:
@@ -67,3 +70,11 @@ func toggle_sfx() -> bool:
 	sfx_enabled = not sfx_enabled
 	save_data()
 	return sfx_enabled
+
+func toggle_bgm() -> bool:
+	bgm_enabled = not bgm_enabled
+	save_data()
+	var bgm_node: Node = get_node_or_null("/root/Bgm")
+	if bgm_node != null and bgm_node.has_method("apply_enabled"):
+		bgm_node.call("apply_enabled", bgm_enabled)
+	return bgm_enabled

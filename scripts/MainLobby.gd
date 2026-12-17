@@ -8,6 +8,7 @@ const SagaMapCanvasScript = preload("res://scripts/SagaMapCanvas.gd")
 var _selected_level: int = 1
 var _map: Control = null
 var _sfx_btn: Button = null
+var _bgm_btn: Button = null
 var _stars_lbl: Label = null
 var _coins_lbl: Label = null
 var _chapter_lbl: Label = null
@@ -27,6 +28,9 @@ func _ready() -> void:
 	_selected_level = maxi(1, SaveData.unlocked_level)
 	_build_ui()
 	_refresh_hud()
+	var bgm_n: Node = get_node_or_null("/root/Bgm")
+	if bgm_n != null and bgm_n.has_method("play_track"):
+		bgm_n.call("play_track", "lobby")
 
 func _make_label(txt: String, fsz: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var lb := Label.new()
@@ -122,6 +126,14 @@ func _build_ui() -> void:
 			Sfx.play("click")
 	)
 	hdr.add_child(_sfx_btn)
+
+	_bgm_btn = _sweet_btn("🎵" if SaveData.bgm_enabled else "🚫", Color(0.56, 0.30, 0.90), Color(0.90, 0.82, 1.0), 16, Vector2(46, 42))
+	_bgm_btn.pressed.connect(func():
+		var on: bool = SaveData.toggle_bgm()
+		_bgm_btn.text = "🎵" if on else "🚫"
+		Sfx.play("click")
+	)
+	hdr.add_child(_bgm_btn)
 
 	# Toast info singkat (untuk level terkunci)
 	_toast_lbl = _make_label("", 14, Color(1.0, 1.0, 1.0), HORIZONTAL_ALIGNMENT_CENTER)

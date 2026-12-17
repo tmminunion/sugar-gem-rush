@@ -22,24 +22,24 @@
 
 ---
 
-## Phase 3: Living Board, Grid Besar Bersih, Animasi Slow & Audio Estetik (NEXT TARGET)
+## Phase 3: Living Board, Grid Besar Bersih, Animasi Slow & Audio Estetik (Done)
 > Referensi feel & ritme: *cozy, bersih, responsif, animasi empuk tidak terburu-buru, dan audio kristal-marimba hangat.*
 
 ### 3.1 Grid Kotak Lebih Besar & Bersih Tanpa Tulisan `x2 / x4 / x8` (`scripts/GameBoard.gd`)
-- [ ] **Perbesar Ukuran Papan & Petak:** Perkecil margin kiri-kanan (`14px → 4–6px`) dan padding papan (`_board_rect()`) agar grid terasa besar, lega, dan nyaman disentuh di layar HP 9:16 (seperti referensi).
-- [ ] **Hapus Tulisan `x2 / x4 / x16 / x64` di Dalam Kotak:** Hilangkan seluruh teks/chip angka multiplier dari atas sel papan agar papan 100% bersih dan fokus ke gem 3D. (Efek bonus beruntun tetap bisa berjalan diam-diam lewat kilau warna halus atau combo chain tanpa tulisan di petak.)
-- [ ] **Rasio Gem Lebih Chunky:** Naikkan skala gambar gem di dalam sel (`0.92 → 0.96`) dengan padding sel minimal agar kristal terasa penuh dan empuk.
+- [x] **Perbesar Ukuran Papan & Petak:** Perkecil margin kiri-kanan (`14px → 4–6px`) dan padding papan (`_board_rect()`) agar grid terasa besar, lega, dan nyaman disentuh di layar HP 9:16 (seperti referensi).
+- [x] **Hapus Tulisan `x2 / x4 / x16 / x64` di Dalam Kotak:** Hilangkan seluruh teks/chip angka multiplier dari atas sel papan agar papan 100% bersih dan fokus ke gem 3D. (Efek bonus beruntun tetap bisa berjalan diam-diam lewat kilau warna halus atau combo chain tanpa tulisan di petak.)
+- [x] **Rasio Gem Lebih Chunky:** Naikkan skala gambar gem di dalam sel (`0.92 → 0.96`) dengan padding sel minimal agar kristal terasa penuh dan empuk.
 
 ### 3.2 Pindahkan Semua Tulisan Popup / Callout ke Atas (`scripts/board/BoardVfx.gd`, `scripts/GameBoard.gd`)
-- [ ] **Zona Callout di Atas Papan (Bukan Tengah):** Pindahkan posisi callout (`SPARKLE!`, `DAZZLING!`, `BRILLIANT!`, `NOVA CROSS!`, `SLIME SPREAD!`, `UNLOCKED!`, `DEFUSED!`) ke area aman di **atas papan** (antara Top HUD dan tepi atas board) supaya tidak pernah menutupi gem yang sedang dimainkan.
-- [ ] **Floating Score Ringkas & Tidak Mengganggu:** Buat angka skor `+xxx` tampil kecil-elegan, cepat naik ke atas, dan transparan lembut tanpa menumpuk di tengah grid.
+- [x] **Zona Callout di Atas Papan (Bukan Tengah):** Pindahkan posisi callout (`SPARKLE!`, `DAZZLING!`, `BRILLIANT!`, `NOVA CROSS!`, `SLIME SPREAD!`, `UNLOCKED!`, `DEFUSED!`) ke area aman di **atas papan** (antara Top HUD dan tepi atas board) supaya tidak pernah menutupi gem yang sedang dimainkan.
+- [x] **Floating Score Ringkas & Tidak Mengganggu:** Buat angka skor `+xxx` tampil kecil-elegan, cepat naik ke atas, dan transparan lembut tanpa menumpuk di tengah grid.
 
 ### 3.3 Animasi Lebih Slow, Empuk & Terasa Hidup (`scripts/GameBoard.gd`, `scripts/board/BoardVfx.gd`)
-- [ ] **Perlambat Tempo Animasi (Smooth & Readable):**
+- [x] **Perlambat Tempo Animasi (Smooth & Readable):**
   - Swap gem: `0.15s → 0.24s` (dengan kurva *ease-out back* halus).
   - Jeda pecah/clear sebelum gravitasi: `0.15s → 0.26s` agar mata sempat menikmati efek pecah & laser.
   - Gravitasi jatuh & refill: `0.24s → 0.38s` dengan interpolasi lebih lembut + efek **squash-and-stretch bounce** saat gem mendarat di sel.
-- [ ] **Efek Hidup di Papan:**
+- [x] **Efek Hidup di Papan:**
   - **Idle Shimmer:** Kilauan cahaya diagonal lembut melintas acak pada 1–2 gem setiap ~1.5 detik sehingga papan terasa berkilau hidup saat diam.
   - **Flying Target Arc:** Saat gem/es/lock/slime target hancur, kepingan mini **terbang melengkung** ke ikon objektif di Top HUD disertai efek *pulse* pada angka target.
   - **Star Milestone Burst:** Saat progress bar skor melewati `1★`, `2★`, `3★`, bintang di Top HUD membesar (*pop bounce*) + percikan emas.
@@ -50,7 +50,7 @@
   - Buat loop musik latar hangat bergaya *cozy marimba + celesta/music-box + soft bass waltz* (melodi ceria yang menenangkan, tidak berisik/8-bit kasar).
   - Sediakan 2 mood otomatis: **Lobby Waltz** (santai & hangat di Saga Map) dan **Gameplay Groove** (ringan & ceria di papan).
   - Tambah pengaturan `bgm_enabled` di `SaveData.gd` + tombol toggle BGM & SFX terpisah di HUD/Lobi.
-- [ ] **Upgrade SFX Organik & Kristal (`scripts/SfxManager.gd`):**
+- [x] **Upgrade SFX Organik & Kristal (`scripts/SfxManager.gd`):**
   - **Combo Pop Pentatonis:** Nada marimba/kaca lembut naik tangga nada pentatonis (`C5 → D5 → E5 → G5 → A5 → C6 → D6 → E6`) agar tiap cascade terdengar merdu dan memuaskan.
   - **Swap Whoosh & Soft Landing Thud:** Bunyi geser udara halus & bunyi mendarat empuk (*soft wooden/jelly tap*).
   - **Target Collect Chime & Warm Victory Fanfare:** Arpeggio harpa lembut saat target masuk HUD + chord kemenangan hangat.
