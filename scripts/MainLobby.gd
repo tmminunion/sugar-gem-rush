@@ -100,7 +100,7 @@ func _build_ui() -> void:
 	_hero_meta = EsportsTheme.make_label("TARGET: 1,400 PTS  ·  18 MOVES", 15, EsportsTheme.TEXT_SUB, HORIZONTAL_ALIGNMENT_CENTER)
 	hvb.add_child(_hero_meta)
 
-	var tip := EsportsTheme.make_label("Tap >=3 berlian sewarna · Meledak beruntun di petak sama = Multiplier x2 → x128!", 13, Color(0.55, 0.92, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	var tip := EsportsTheme.make_label("Geser 2 berlian 3D agar sejajar 3+ · Ledakan beruntun di petak sama = Multiplier x2 → x128!", 13, Color(0.55, 0.92, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hvb.add_child(tip)
 
