@@ -1,7 +1,39 @@
 extends Node
-# LevelCatalog.gd — Memuat definisi 20 level dari data/levels.json.
+# LevelCatalog.gd — Memuat 20 level handcrafted dari data/levels.json + generator deterministik tak terbatas (Infinity Loop).
 
 const LEVELS_PATH: String = "res://data/levels.json"
+const CHAPTER_SIZE: int = 10
+const MAX_INFINITE_LEVELS: int = 999999
+
+const BIOME_NAMES: Array[String] = [
+	"BERRY MEADOW",
+	"CANDY FACTORY",
+	"MINT GLACIER",
+	"CITRUS VALLEY",
+]
+
+const ENDLESS_TIERS: Array[String] = [
+	"SWEET",
+	"DELUXE",
+	"ROYAL",
+	"MASTER",
+	"LEGEND",
+	"MYTHIC",
+	"COSMIC",
+]
+
+const ENDLESS_SUBTITLES: Array[String] = [
+	"GARDEN",
+	"SPLASH",
+	"CASCADE",
+	"FROST",
+	"CARNIVAL",
+	"TOWER",
+	"GLACIER",
+	"ORCHARD",
+	"CROWN",
+	"SUMMIT",
+]
 
 var _levels: Array = []
 
@@ -24,25 +56,115 @@ func get_all_levels() -> Array:
 		_load_levels()
 	return _levels
 
-func get_level_count() -> int:
+func get_base_level_count() -> int:
 	return get_all_levels().size()
 
-func get_level(level_id: int) -> Dictionary:
-	for lv in get_all_levels():
-		if lv is Dictionary and int((lv as Dictionary).get("id", 0)) == level_id:
-			return (lv as Dictionary).duplicate(true)
-	if not _levels.is_empty():
-		return (_levels[0] as Dictionary).duplicate(true)
+func get_level_count() -> int:
+	# Infinity loop: mendukung progres level tanpa batas di GameBoard & SaveData.
+	return MAX_INFINITE_LEVELS
+
+func get_chapter_info(level_id: int) -> Dictionary:
+	var lv: int = maxi(1, level_id)
+	var chapter_idx: int = int((lv - 1) / CHAPTER_SIZE)
+	var biome_idx: int = chapter_idx % BIOME_NAMES.size()
+	var loop_num: int = int(chapter_idx / BIOME_NAMES.size()) + 1
+	var biome_name: String = BIOME_NAMES[biome_idx]
+	var title: String = biome_name if loop_num <= 1 else ("%s %s" % [biome_name, _to_roman(loop_num)])
 	return {
-		"id": 1,
-		"name": "NEON SPARK",
-		"tier": "ROOKIE",
-		"rows": 7,
-		"cols": 7,
-		"colors": 4,
-		"moves": 18,
-		"target_score": 1400,
-		"stars": [1400, 2400, 3800],
-		"collect": {"0": 15},
-		"ice_count": 0,
+		"chapter": chapter_idx + 1,
+		"chapter_idx": chapter_idx,
+		"biome_idx": biome_idx,
+		"loop": loop_num,
+		"biome_name": biome_name,
+		"title": title,
 	}
+
+func _to_roman(num: int) -> String:
+	if num <= 1:
+		return ""
+	var vals: Array[int] = [100, 90, 50, 40, 10, 9, 5, 4, 1]
+	var syms: Array[String] = ["C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"]
+	var n: int = clampi(num, 1, 399)
+	var out: String = ""
+	for i in range(vals.size()):
+		while n >= vals[i]:
+			out += syms[i]
+			n -= vals[i]
+	return out
+
+func get_level(level_id: int) -> Dictionary:
+	var lv_num: int = maxi(1, level_id)
+	var all_lv: Array = get_all_levels()
+	for lv in all_lv:
+		if lv is Dictionary and int((lv as Dictionary).get("id", 0)) == lv_num:
+			return (lv as Dictionary).duplicate(true)
+
+	if all_lv.is_empty():
+		return {
+			"id": lv_num,
+			"name": "SUGAR SPARK",
+			"tier": "SWEET",
+			"shape": "rect",
+			"rows": 7,
+			"cols": 7,
+			"colors": 4,
+			"moves": 22,
+			"target_score": 7000 + (lv_num - 1) * 2500,
+			"stars": [7000, 12000, 19000],
+			"collect": {"0": 18},
+			"ice_count": 0,
+			"blocker_count": 0,
+			"special_target": 1,
+		}
+
+	# Generator deterministik untuk level 21..∞ (infinity loop)
+	var base_count: int = all_lv.size()
+	var base_idx: int = (lv_num - 1) % base_count
+	var loop_tier: int = int((lv_num - 1) / base_count)
+	var tpl: Dictionary = (all_lv[base_idx] as Dictionary).duplicate(true)
+
+	var ch: Dictionary = get_chapter_info(lv_num)
+	var biome_idx: int = int(ch.get("biome_idx", 0))
+	var sub_idx: int = (lv_num - 1) % ENDLESS_SUBTITLES.size()
+	var tier_idx: int = mini(ENDLESS_TIERS.size() - 1, 2 + loop_tier + int(biome_idx / 2))
+
+	# Skala skor lembut (bertumbuh bertahap agar tetap seru & bisa dimenangkan di loop tinggi)
+	var scale: float = 1.0 + float(loop_tier) * 0.24 + float(lv_num - base_count) * 0.012
+	scale = minf(scale, 6.5)
+
+	var base_target: int = int(tpl.get("target_score", 20000))
+	var target_score: int = int(round((float(base_target) * scale) / 500.0)) * 500
+	var star2: int = int(round((float(target_score) * 1.55) / 500.0)) * 500
+	var star3: int = int(round((float(target_score) * 2.35) / 500.0)) * 500
+
+	var colors: int = clampi(int(tpl.get("colors", 5)) + (1 if loop_tier >= 2 else 0), 4, 6)
+	var moves: int = clampi(int(tpl.get("moves", 28)) + mini(6, loop_tier * 2), 20, 42)
+	var ice_count: int = clampi(int(tpl.get("ice_count", 4)) + mini(10, loop_tier * 2), 0, 22)
+	var blocker_count: int = clampi(int(tpl.get("blocker_count", 4)) + mini(8, loop_tier * 2), 0, 16)
+	var special_target: int = clampi(int(tpl.get("special_target", 2)) + mini(4, loop_tier), 1, 8)
+
+	# Rotasi warna target koleksi secara deterministik berdasarkan level_id
+	var raw_collect: Variant = tpl.get("collect", {})
+	var new_collect: Dictionary = {}
+	if raw_collect is Dictionary and not (raw_collect as Dictionary).is_empty():
+		var shift: int = (lv_num * 3 + loop_tier) % colors
+		for k in (raw_collect as Dictionary).keys():
+			var c_id: int = (int(k) + shift) % colors
+			var amt: int = clampi(int((raw_collect as Dictionary)[k]) + mini(14, loop_tier * 3), 12, 46)
+			new_collect[str(c_id)] = amt
+	else:
+		var c0: int = lv_num % colors
+		new_collect[str(c0)] = clampi(20 + loop_tier * 4, 18, 40)
+
+	tpl["id"] = lv_num
+	tpl["name"] = "%s %s" % [String(ch.get("biome_name", "SUGAR")).split(" ")[0], ENDLESS_SUBTITLES[sub_idx]]
+	tpl["tier"] = ENDLESS_TIERS[tier_idx]
+	tpl["colors"] = colors
+	tpl["moves"] = moves
+	tpl["target_score"] = target_score
+	tpl["stars"] = [target_score, star2, star3]
+	tpl["collect"] = new_collect
+	tpl["ice_count"] = ice_count
+	tpl["blocker_count"] = blocker_count
+	tpl["special_target"] = special_target
+	return tpl
