@@ -2,6 +2,7 @@ extends Node
 # LevelCatalog.gd — Memuat 20 level handcrafted dari data/levels.json + generator deterministik tak terbatas (Infinity Loop).
 
 const SagaBiomes = preload("res://scripts/saga/SagaBiomes.gd")
+const BoardShapesRef = preload("res://scripts/board/BoardShapes.gd")
 
 const LEVELS_PATH: String = "res://data/levels.json"
 const CHAPTER_SIZE: int = 10
@@ -157,7 +158,16 @@ func get_level(level_id: int) -> Dictionary:
 	tpl["target_score"] = target_score
 	tpl["stars"] = [target_score, star2, star3]
 	tpl["collect"] = new_collect
+	var all_shapes: Array[String] = BoardShapesRef.get_all_shapes()
+	var shape_idx: int = (lv_num * 5 + loop_tier * 3) % all_shapes.size()
+	tpl["shape"] = all_shapes[shape_idx]
+	tpl["rows"] = 8
+	tpl["cols"] = 8
 	tpl["ice_count"] = ice_count
 	tpl["blocker_count"] = blocker_count
 	tpl["special_target"] = special_target
+	tpl["lock_count"] = clampi(int(tpl.get("lock_count", 4)) + mini(6, loop_tier), 2, 12)
+	tpl["slime_count"] = clampi(int(tpl.get("slime_count", 3)) + mini(5, loop_tier), 0, 10) if (lv_num % 2 == 0 or lv_num % 5 == 0) else 0
+	tpl["bomb_count"] = clampi(1 + int((lv_num % 3) == 0) + mini(2, loop_tier), 1, 4) if (lv_num % 3 == 0 or lv_num % 5 == 0) else 0
+	tpl["bomb_timer"] = clampi(10 - mini(3, loop_tier), 7, 10)
 	return tpl

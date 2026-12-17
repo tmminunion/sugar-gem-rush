@@ -7,6 +7,7 @@ signal replay_level(level_id: int)
 signal next_level(level_id: int)
 
 const BoardUi = preload("res://scripts/board/BoardUiTheme.gd")
+const ChallengeArt = preload("res://scripts/board/ChallengeRenderer.gd")
 
 var _lv: Dictionary = {}
 var _rows: int = 7
@@ -25,12 +26,22 @@ var _blocker_total: int = 0
 var _blocker_left: int = 0
 var _special_target: int = 0
 var _special_done: int = 0
+var _lock_total: int = 0
+var _lock_left: int = 0
+var _slime_total: int = 0
+var _slime_left: int = 0
+var _bomb_total: int = 0
+var _bomb_timer_init: int = 10
+var _bomb_exploded: bool = false
+var _slime_cleared_this_turn: bool = false
 
 var _mask: Array = []       # [r][c] = bool
 var _grid: Array = []       # [r][c] = int color (-1 empty, -2 licorice blocker)
 var _specials: Array = []   # [r][c] = MatchEngine.SP_*
 var _spot_hits: Array = []  # [r][c] = 0..8
 var _ice: Array = []        # [r][c] = bool
+var _locked: Array = []     # [r][c] = bool (Crystal Lock / Cage)
+var _bombs: Array = []      # [r][c] = int countdown (0 = none)
 var _vis_pos: Array = []    # [r][c] = Vector2
 var _vis_scale: Array = []  # [r][c] = Vector2
 
@@ -265,6 +276,14 @@ func start_level(lv_def: Dictionary) -> void:
 	_blocker_left = 0
 	_special_target = maxi(0, int(_lv.get("special_target", 0)))
 	_special_done = 0
+	_lock_total = maxi(0, int(_lv.get("lock_count", 0)))
+	_lock_left = 0
+	_slime_total = maxi(0, int(_lv.get("slime_count", 0)))
+	_slime_left = 0
+	_bomb_total = maxi(0, int(_lv.get("bomb_count", 0)))
+	_bomb_timer_init = clampi(int(_lv.get("bomb_timer", 10)), 6, 15)
+	_bomb_exploded = false
+	_slime_cleared_this_turn = false
 
 	_mask = BoardShapes.build_mask(_shape, _rows, _cols)
 	_init_board_data()
@@ -279,6 +298,8 @@ func _init_board_data() -> void:
 	_specials.clear()
 	_spot_hits.clear()
 	_ice.clear()
+	_locked.clear()
+	_bombs.clear()
 	_vis_pos.clear()
 	_vis_scale.clear()
 	var active_coords: Array = []
@@ -287,6 +308,8 @@ func _init_board_data() -> void:
 		var sr: Array = []
 		var hr: Array = []
 		var ir: Array = []
+		var lr: Array = []
+		var br_arr: Array = []
 		var vp: Array = []
 		var vs: Array = []
 		for c in range(_cols):
@@ -308,12 +331,16 @@ func _init_board_data() -> void:
 			sr.append(MatchEngine.SP_NONE)
 			hr.append(0)
 			ir.append(false)
+			lr.append(false)
+			br_arr.append(0)
 			vp.append(Vector2.ZERO)
 			vs.append(Vector2.ONE)
 		_grid.append(gr)
 		_specials.append(sr)
 		_spot_hits.append(hr)
 		_ice.append(ir)
+		_locked.append(lr)
+		_bombs.append(br_arr)
 		_vis_pos.append(vp)
 		_vis_scale.append(vs)
 
@@ -337,6 +364,49 @@ func _init_board_data() -> void:
 			var bp: Vector2i = b_cands[i] as Vector2i
 			_grid[bp.x][bp.y] = -2
 		_blocker_left = bcnt
+
+	if _slime_total > 0:
+		var s_cands: Array = []
+		for p_v in active_coords:
+			var p: Vector2i = p_v as Vector2i
+			if int(_grid[p.x][p.y]) >= 0 and not bool(_ice[p.x][p.y]) and p.x >= _rows - 3:
+				s_cands.append(p)
+		if s_cands.size() < _slime_total:
+			for p_v in active_coords:
+				var p2: Vector2i = p_v as Vector2i
+				if int(_grid[p2.x][p2.y]) >= 0 and not s_cands.has(p2):
+					s_cands.append(p2)
+		s_cands.shuffle()
+		var scnt: int = mini(_slime_total, s_cands.size())
+		for i in range(scnt):
+			var sp_c: Vector2i = s_cands[i] as Vector2i
+			_grid[sp_c.x][sp_c.y] = -3
+		_slime_left = scnt
+
+	if _lock_total > 0:
+		var l_cands: Array = []
+		for p_v in active_coords:
+			var p: Vector2i = p_v as Vector2i
+			if int(_grid[p.x][p.y]) >= 0:
+				l_cands.append(p)
+		l_cands.shuffle()
+		var lcnt: int = mini(_lock_total, l_cands.size())
+		for i in range(lcnt):
+			var lp: Vector2i = l_cands[i] as Vector2i
+			_locked[lp.x][lp.y] = true
+		_lock_left = lcnt
+
+	if _bomb_total > 0:
+		var bm_cands: Array = []
+		for p_v in active_coords:
+			var p: Vector2i = p_v as Vector2i
+			if int(_grid[p.x][p.y]) >= 0 and not bool(_locked[p.x][p.y]):
+				bm_cands.append(p)
+		bm_cands.shuffle()
+		var bmcnt: int = mini(_bomb_total, bm_cands.size())
+		for i in range(bmcnt):
+			var bmp: Vector2i = bm_cands[i] as Vector2i
+			_bombs[bmp.x][bmp.y] = _bomb_timer_init + (i % 2)
 
 	_ensure_valid_swap(false)
 
@@ -445,6 +515,11 @@ func _handle_press(pos: Vector2) -> void:
 		_execute_clear_cells([cell], 0, {})
 		return
 
+	if int(_grid[cell.x][cell.y]) < 0 or bool(_locked[cell.x][cell.y]):
+		Sfx.play("error", -5.0)
+		_vfx.add_shake(2.5)
+		_selected = Vector2i(-1, -1)
+		return
 	_drag_cell = cell
 	_drag_start_pos = pos
 	_drag_swapped = false
@@ -480,7 +555,7 @@ func _handle_drag(pos: Vector2) -> void:
 	var target: Vector2i = _drag_cell + dir
 	_drag_swapped = true
 	_selected = Vector2i(-1, -1)
-	if _is_active(target.x, target.y) and int(_grid[target.x][target.y]) >= 0:
+	if _is_active(target.x, target.y) and int(_grid[target.x][target.y]) >= 0 and not bool(_locked[target.x][target.y]) and not bool(_locked[_drag_cell.x][_drag_cell.y]):
 		_try_swap(_drag_cell, target)
 
 func _swap_cells_internal(a: Vector2i, b: Vector2i) -> void:
@@ -490,6 +565,9 @@ func _swap_cells_internal(a: Vector2i, b: Vector2i) -> void:
 	var ts: int = int(_specials[a.x][a.y])
 	_specials[a.x][a.y] = _specials[b.x][b.y]
 	_specials[b.x][b.y] = ts
+	var tb: int = int(_bombs[a.x][a.y])
+	_bombs[a.x][a.y] = _bombs[b.x][b.y]
+	_bombs[b.x][b.y] = tb
 	var tp: Vector2 = _vis_pos[a.x][a.y] as Vector2
 	_vis_pos[a.x][a.y] = _vis_pos[b.x][b.y]
 	_vis_pos[b.x][b.y] = tp
@@ -499,6 +577,10 @@ func _swap_cells_internal(a: Vector2i, b: Vector2i) -> void:
 func _try_swap(a: Vector2i, b: Vector2i) -> void:
 	if _busy or _game_ended:
 		return
+	if int(_grid[a.x][a.y]) < 0 or int(_grid[b.x][b.y]) < 0 or bool(_locked[a.x][a.y]) or bool(_locked[b.x][b.y]):
+		Sfx.play("error", -5.0)
+		return
+	_slime_cleared_this_turn = false
 	_busy = true
 	Sfx.play("click", -4.0)
 	_swap_cells_internal(a, b)
@@ -565,6 +647,40 @@ func _frost_tick() -> void:
 	_frost_added += 1
 	_vfx.spawn_particles(_cell_center(p.x, p.y), Color(0.65, 0.94, 1.0), 8)
 	_vfx.show_callout("FROST SPREAD!", Color(0.35, 0.85, 1.0))
+
+func _challenge_turn_tick() -> void:
+	# 1. Countdown Bombs
+	for r in range(_rows):
+		for c in range(_cols):
+			if _is_active(r, c) and int(_bombs[r][c]) > 0:
+				_bombs[r][c] = int(_bombs[r][c]) - 1
+				if int(_bombs[r][c]) <= 0:
+					_bomb_exploded = true
+					_vfx.add_shake(14.0)
+					_vfx.spawn_particles(_cell_center(r, c), Color(1.0, 0.20, 0.14), 22)
+					_vfx.show_callout("💣 BOMB EXPLODED!", Color(1.0, 0.14, 0.20))
+
+	# 2. Spreading Sugar Slime (menyebar 1 petak jika turn ini tidak menghancurkan slime)
+	if not _bomb_exploded and _slime_left > 0 and not _slime_cleared_this_turn:
+		var spread_cands: Array = []
+		for r in range(_rows):
+			for c in range(_cols):
+				if _is_active(r, c) and int(_grid[r][c]) == -3:
+					for d_v in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
+						var d: Vector2i = d_v as Vector2i
+						var nr: int = r + d.x
+						var nc: int = c + d.y
+						if _is_active(nr, nc) and int(_grid[nr][nc]) >= 0 and not bool(_locked[nr][nc]) and int(_bombs[nr][nc]) == 0 and int(_specials[nr][nc]) == MatchEngine.SP_NONE:
+							var cand := Vector2i(nr, nc)
+							if not spread_cands.has(cand):
+								spread_cands.append(cand)
+		if not spread_cands.is_empty():
+			var pick: Vector2i = spread_cands[randi() % spread_cands.size()] as Vector2i
+			_grid[pick.x][pick.y] = -3
+			_slime_left += 1
+			_vfx.spawn_particles(_cell_center(pick.x, pick.y), Color(0.84, 0.20, 0.66), 10)
+			_vfx.show_callout("🍯 SLIME SPREAD!", Color(0.92, 0.24, 0.68))
+	_slime_cleared_this_turn = false
 
 func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictionary) -> void:
 	_busy = true
@@ -642,16 +758,29 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 	for p_v in cleared_list:
 		var p: Vector2i = p_v as Vector2i
 		var col_i: int = int(_grid[p.x][p.y])
+		var cp: Vector2 = _cell_center(p.x, p.y)
+		pos_sum += cp
+		if bool(_locked[p.x][p.y]):
+			_locked[p.x][p.y] = false
+			_lock_left = maxi(0, _lock_left - 1)
+			_vfx.spawn_particles(cp, Color(0.68, 0.94, 1.0), 10)
+			_vfx.add_popup(cp, "UNLOCKED!", Color(0.45, 0.96, 1.0))
+			continue
 		if col_i == -2:
 			_blocker_left = maxi(0, _blocker_left - 1)
+		elif col_i == -3:
+			_slime_left = maxi(0, _slime_left - 1)
+			_slime_cleared_this_turn = true
 		elif col_i >= 0 and _collect_targets.has(col_i):
 			_collect_done[col_i] = int(_collect_done.get(col_i, 0)) + 1
+		if int(_bombs[p.x][p.y]) > 0:
+			_bombs[p.x][p.y] = 0
+			_score += 800
+			_vfx.add_popup(cp, "DEFUSED +800!", Color(0.28, 1.0, 0.56))
 		var hits: int = int(_spot_hits[p.x][p.y])
 		if hits >= 2:
 			total_mult += int(pow(2.0, float(mini(hits - 1, 7))))
 		_spot_hits[p.x][p.y] = mini(hits + 1, 8)
-		var cp: Vector2 = _cell_center(p.x, p.y)
-		pos_sum += cp
 		var gcol: Color = (EsportsTheme.GEM_COLORS[clampi(col_i, 0, EsportsTheme.GEM_COLORS.size() - 1)] as Color) if col_i >= 0 else EsportsTheme.GOLD
 		_vfx.spawn_particles(cp, gcol, 6 if cleared_list.size() < 8 else 4)
 		_vfx.add_burst(cp, gcol)
@@ -673,6 +802,12 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 				_blocker_left = maxi(0, _blocker_left - 1)
 				_vfx.spawn_particles(_cell_center(nr, nc), Color(0.28, 0.32, 0.42), 9)
 				_vfx.add_burst(_cell_center(nr, nc), Color(0.85, 0.92, 1.0), 0.30)
+			if _is_active(nr, nc) and int(_grid[nr][nc]) == -3:
+				_grid[nr][nc] = -1
+				_slime_left = maxi(0, _slime_left - 1)
+				_slime_cleared_this_turn = true
+				_vfx.spawn_particles(_cell_center(nr, nc), Color(0.86, 0.24, 0.68), 10)
+				_vfx.add_burst(_cell_center(nr, nc), Color(1.0, 0.54, 0.88), 0.32)
 
 	for sp_pos_v in spawns.keys():
 		var sp_pos: Vector2i = sp_pos_v as Vector2i
@@ -736,6 +871,7 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 		return
 
 	_frost_tick()
+	_challenge_turn_tick()
 	_ensure_valid_swap(true)
 	_busy = false
 	_check_end_state()
@@ -746,24 +882,27 @@ func _apply_gravity_and_refill() -> void:
 	for c in range(_cols):
 		var active_rows: Array = []
 		for r in range(_rows - 1, -1, -1):
-			if _is_active(r, c) and int(_grid[r][c]) != -2:
+			if _is_active(r, c) and int(_grid[r][c]) != -2 and int(_grid[r][c]) != -3 and not bool(_locked[r][c]):
 				active_rows.append(r)
 		var existing: Array = []
 		for r in active_rows:
 			if int(_grid[r][c]) >= 0:
-				existing.append({"col": int(_grid[r][c]), "sp": int(_specials[r][c]), "pos": _vis_pos[r][c]})
+				existing.append({"col": int(_grid[r][c]), "sp": int(_specials[r][c]), "bomb": int(_bombs[r][c]), "pos": _vis_pos[r][c]})
 				_grid[r][c] = -1
 				_specials[r][c] = MatchEngine.SP_NONE
+				_bombs[r][c] = 0
 		var idx: int = 0
 		for r in active_rows:
 			if idx < existing.size():
 				var it: Dictionary = existing[idx] as Dictionary
 				_grid[r][c] = int(it["col"])
 				_specials[r][c] = int(it["sp"])
+				_bombs[r][c] = int(it["bomb"])
 				_vis_pos[r][c] = it["pos"]
 			else:
 				_grid[r][c] = randi() % _num_colors
 				_specials[r][c] = MatchEngine.SP_NONE
+				_bombs[r][c] = 0
 				var drop_n: int = idx - existing.size() + 1
 				var cc: Vector2 = _cell_center(r, c)
 				_vis_pos[r][c] = Vector2(cc.x, br.position.y - float(drop_n) * ch)
@@ -776,14 +915,14 @@ func _ensure_valid_swap(show_banner: bool) -> void:
 		tries += 1
 		for r in range(_rows):
 			for c in range(_cols):
-				if _is_active(r, c) and int(_grid[r][c]) >= 0 and int(_specials[r][c]) == MatchEngine.SP_NONE:
+				if _is_active(r, c) and int(_grid[r][c]) >= 0 and int(_specials[r][c]) == MatchEngine.SP_NONE and not bool(_locked[r][c]) and int(_bombs[r][c]) == 0:
 					_grid[r][c] = randi() % _num_colors
 					_vis_scale[r][c] = Vector2(0.72, 0.72)
 	if tries > 0 and show_banner:
 		_vfx.show_callout("AUTO SHUFFLE!", Color(0.18, 0.78, 1.0))
 
 func _objectives_met() -> bool:
-	if _score < _target_score or _ice_left > 0 or _blocker_left > 0:
+	if _score < _target_score or _ice_left > 0 or _blocker_left > 0 or _lock_left > 0 or _slime_left > 0:
 		return false
 	if _special_target > 0 and _special_done < _special_target:
 		return false
@@ -813,7 +952,7 @@ func _check_end_state() -> void:
 			func(nid: int): next_level.emit(nid),
 			func(rid: int): replay_level.emit(rid),
 			func(): back_to_lobby.emit())
-	elif _moves_left <= 0:
+	elif _bomb_exploded or _moves_left <= 0:
 		_game_ended = true
 		Sfx.play("lose", -2.0)
 		EndModal.show_modal(_modal_layer, _lv, false, _score, _target_score, 0, 0, 0, LevelCatalog.get_level_count(),
@@ -908,6 +1047,17 @@ func _update_hud() -> void:
 		if _special_target > 0:
 			var s_rem: int = maxi(0, _special_target - _special_done)
 			_obj_box.add_child(EsportsTheme.make_label("⚡ %d" % s_rem if s_rem > 0 else "⚡ ✓", 15, Color(1.0, 0.96, 0.62)))
+		if _lock_total > 0:
+			_obj_box.add_child(BoardUi.make_label("⛓ %d" % _lock_left if _lock_left > 0 else "⛓ ✓", 14, Color(0.76, 0.96, 1.0)))
+		if _slime_total > 0:
+			_obj_box.add_child(BoardUi.make_label("🍯 %d" % _slime_left if _slime_left > 0 else "🍯 ✓", 14, Color(1.0, 0.72, 0.92)))
+		var min_bomb: int = 999
+		for rr in range(_rows):
+			for cc in range(_cols):
+				if _is_active(rr, cc) and int(_bombs[rr][cc]) > 0:
+					min_bomb = mini(min_bomb, int(_bombs[rr][cc]))
+		if min_bomb < 999:
+			_obj_box.add_child(BoardUi.make_label("💣 %d" % min_bomb, 14, Color(1.0, 0.36, 0.36) if min_bomb <= 3 else Color(1.0, 0.90, 0.42)))
 
 func _draw_board() -> void:
 	if _board_canvas == null or _grid.is_empty():
@@ -976,6 +1126,10 @@ func _draw_board() -> void:
 				if _tex_blocker != null:
 					_board_canvas.draw_texture_rect(_tex_blocker, Rect2(bctr - Vector2(cw * 0.44, ch * 0.44), Vector2(cw * 0.88, ch * 0.88)), false, Color(1, 1, 1, 1))
 				continue
+			if col_i == -3:
+				var srect := Rect2(br.position.x + float(c) * cw + 3.0 + shake.x, br.position.y + float(r) * ch + 3.0 + shake.y, cw - 6.0, ch - 6.0)
+				ChallengeArt.draw_slime_tile(_board_canvas, srect, _t, r * 11 + c)
+				continue
 			var sp: int = int(_specials[r][c])
 			var ctr: Vector2 = (_vis_pos[r][c] as Vector2) + shake
 			var sc: Vector2 = _vis_scale[r][c] as Vector2
@@ -1017,6 +1171,13 @@ func _draw_board() -> void:
 					var yy: float = ctr.y + draw_h * off
 					_board_canvas.draw_line(Vector2(ctr.x - draw_w * 0.35, yy), Vector2(ctr.x + draw_w * 0.35, yy), Color(0.32, 0.94, 1.0, 0.55), 7.0, true)
 					_board_canvas.draw_line(Vector2(ctr.x - draw_w * 0.33, yy), Vector2(ctr.x + draw_w * 0.33, yy), Color(1.0, 1.0, 1.0, 0.96), 3.5, true)
+
+			if bool(_locked[r][c]):
+				var lrect := Rect2(br.position.x + float(c) * cw + 3.0 + shake.x, br.position.y + float(r) * ch + 3.0 + shake.y, cw - 6.0, ch - 6.0)
+				ChallengeArt.draw_crystal_lock(_board_canvas, lrect, _t)
+
+			if int(_bombs[r][c]) > 0:
+				ChallengeArt.draw_bomb_badge(_board_canvas, ctr, cw, int(_bombs[r][c]), _t)
 
 	# 5. Lasers, Flying Comets, Particles, Popups & Callouts
 	_vfx.draw_foreground(_board_canvas, br, _tex_comet, shake)

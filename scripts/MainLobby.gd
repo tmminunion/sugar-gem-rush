@@ -294,6 +294,15 @@ func _open_level_popup(level_id: int) -> void:
 		extras.append("❄ %d ES" % ice_c)
 	if blk_c > 0:
 		extras.append("■ %d BLOK" % blk_c)
+	var lock_c: int = int(lv.get("lock_count", 0))
+	var slime_c: int = int(lv.get("slime_count", 0))
+	var bomb_c: int = int(lv.get("bomb_count", 0))
+	if lock_c > 0:
+		extras.append("⛓ %d LOCK" % lock_c)
+	if slime_c > 0:
+		extras.append("🍯 %d SLIME" % slime_c)
+	if bomb_c > 0:
+		extras.append("💣 %d BOM" % bomb_c)
 	if best > 0:
 		extras.append("BEST %d" % best)
 	_pop_meta.text = "  ·  ".join(extras)
