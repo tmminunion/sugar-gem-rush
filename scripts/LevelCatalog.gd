@@ -1,16 +1,11 @@
 extends Node
 # LevelCatalog.gd — Memuat 20 level handcrafted dari data/levels.json + generator deterministik tak terbatas (Infinity Loop).
 
+const SagaBiomes = preload("res://scripts/saga/SagaBiomes.gd")
+
 const LEVELS_PATH: String = "res://data/levels.json"
 const CHAPTER_SIZE: int = 10
 const MAX_INFINITE_LEVELS: int = 999999
-
-const BIOME_NAMES: Array[String] = [
-	"BERRY MEADOW",
-	"CANDY FACTORY",
-	"MINT GLACIER",
-	"CITRUS VALLEY",
-]
 
 const ENDLESS_TIERS: Array[String] = [
 	"SWEET",
@@ -60,15 +55,16 @@ func get_base_level_count() -> int:
 	return get_all_levels().size()
 
 func get_level_count() -> int:
-	# Infinity loop: mendukung progres level tanpa batas di GameBoard & SaveData.
 	return MAX_INFINITE_LEVELS
 
 func get_chapter_info(level_id: int) -> Dictionary:
 	var lv: int = maxi(1, level_id)
 	var chapter_idx: int = int((lv - 1) / CHAPTER_SIZE)
-	var biome_idx: int = chapter_idx % BIOME_NAMES.size()
-	var loop_num: int = int(chapter_idx / BIOME_NAMES.size()) + 1
-	var biome_name: String = BIOME_NAMES[biome_idx]
+	var biome_names: Array[String] = SagaBiomes.get_biome_names()
+	var biome_count: int = maxi(1, biome_names.size())
+	var biome_idx: int = chapter_idx % biome_count
+	var loop_num: int = int(chapter_idx / biome_count) + 1
+	var biome_name: String = biome_names[biome_idx]
 	var title: String = biome_name if loop_num <= 1 else ("%s %s" % [biome_name, _to_roman(loop_num)])
 	return {
 		"chapter": chapter_idx + 1,
@@ -117,7 +113,6 @@ func get_level(level_id: int) -> Dictionary:
 			"special_target": 1,
 		}
 
-	# Generator deterministik untuk level 21..∞ (infinity loop)
 	var base_count: int = all_lv.size()
 	var base_idx: int = (lv_num - 1) % base_count
 	var loop_tier: int = int((lv_num - 1) / base_count)
@@ -128,7 +123,6 @@ func get_level(level_id: int) -> Dictionary:
 	var sub_idx: int = (lv_num - 1) % ENDLESS_SUBTITLES.size()
 	var tier_idx: int = mini(ENDLESS_TIERS.size() - 1, 2 + loop_tier + int(biome_idx / 2))
 
-	# Skala skor lembut (bertumbuh bertahap agar tetap seru & bisa dimenangkan di loop tinggi)
 	var scale: float = 1.0 + float(loop_tier) * 0.24 + float(lv_num - base_count) * 0.012
 	scale = minf(scale, 6.5)
 
@@ -143,7 +137,6 @@ func get_level(level_id: int) -> Dictionary:
 	var blocker_count: int = clampi(int(tpl.get("blocker_count", 4)) + mini(8, loop_tier * 2), 0, 16)
 	var special_target: int = clampi(int(tpl.get("special_target", 2)) + mini(4, loop_tier), 1, 8)
 
-	# Rotasi warna target koleksi secara deterministik berdasarkan level_id
 	var raw_collect: Variant = tpl.get("collect", {})
 	var new_collect: Dictionary = {}
 	if raw_collect is Dictionary and not (raw_collect as Dictionary).is_empty():
