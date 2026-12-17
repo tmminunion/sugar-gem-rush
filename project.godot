@@ -11,9 +11,9 @@ config/description="Esports-style 9:16 Sugar Rush Diamond Puzzle game with multi
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 boot_splash/bg_color=Color(0.027451, 0.0431373, 0.1019608, 1)
-boot_splash/image="res://assets/icon.svg"
+boot_splash/image="res://assets/icon_512.png"
 boot_splash/fullsize=false
-config/icon="res://assets/icon.svg"
+config/icon="res://assets/icon_512.png"
 
 [autoload]
 
