@@ -31,7 +31,7 @@ func _build_ui() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	vb.add_child(spacer)
 
-	vb.add_child(EsportsTheme.make_label("Teka-teki permen manis", 18, Color(0.36, 0.38, 0.58), HORIZONTAL_ALIGNMENT_CENTER))
+	vb.add_child(EsportsTheme.make_label("Teka-teki kristal gula", 18, Color(0.36, 0.38, 0.58), HORIZONTAL_ALIGNMENT_CENTER))
 	vb.add_child(EsportsTheme.make_label("SUGAR GEM RUSH", 52, Color(0.95, 0.24, 0.55), HORIZONTAL_ALIGNMENT_CENTER))
 	vb.add_child(EsportsTheme.make_label("Cocokkan 3, ledakkan kombonya", 16, Color(0.30, 0.16, 0.42), HORIZONTAL_ALIGNMENT_CENTER))
 
@@ -52,7 +52,7 @@ func _build_ui() -> void:
 	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	vb.add_child(row)
 
-	_status_lbl = EsportsTheme.make_label("Menyiapkan permen...", 15, Color(0.30, 0.16, 0.42))
+	_status_lbl = EsportsTheme.make_label("Menyiapkan kristal...", 15, Color(0.30, 0.16, 0.42))
 	_status_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(_status_lbl)
 
@@ -94,7 +94,7 @@ func _draw() -> void:
 	var c := Vector2(size.x * 0.5, size.y * 0.30)
 	draw_circle(c, 128.0, Color(1, 1, 1, 0.45))
 	for i in 3:
-		var tex: Texture2D = load("res://assets/candies/gem_%d.png" % [0, 2, 1][i])
+		var tex: Texture2D = load("res://assets/gems/gem_%d.png" % [0, 2, 1][i])
 		var bob: float = sin(_t * 2.4 + i * 1.4) * 9.0
 		var side: float = 150.0 if i == 1 else 112.0
 		var at := c + Vector2((i - 1) * 108.0, bob + (-18.0 if i == 1 else 20.0))

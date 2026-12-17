@@ -1,17 +1,17 @@
 extends Control
-# GameBoard.gd — Sugar Gem Rush (Sweet Glossy Candy Edition 9:16)
+# GameBoard.gd — Sugar Gem Rush (Crystal Sugar Edition 9:16)
 # Sprite 3D-rendered glossy HD, Shaped Boards (berundak/berlian/hati/oktagon), Swipe/Tap Swap Match-3,
-# Striped Candy, Wrapped Candy, 2x2 Flying Jelly Fish, Color Bomb, Multiplier Spots (x2..x128), & Squash-Stretch.
+# Nova Cross, Pulse Wave, Comet (kotak 2x2), Prism Burst, Multiplier Spots (x2..x128), & Squash-Stretch.
 
 signal back_to_lobby
 signal replay_level(level_id: int)
 signal next_level(level_id: int)
 
 const SP_NONE: int = 0
-const SP_STRIPED: int = 1
-const SP_WRAPPED: int = 2
-const SP_RAINBOW: int = 3
-const SP_FISH: int = 4
+const SP_NOVA: int = 1
+const SP_PULSE: int = 2
+const SP_PRISM: int = 3
+const SP_COMET: int = 4
 
 var _lv: Dictionary = {}
 var _rows: int = 7
@@ -58,6 +58,10 @@ var _shake_amp: float = 0.0
 var _particles: Array = []
 var _bursts: Array = []   # starburst radial glow
 var _popups: Array = []
+var _moves_made: int = 0
+var _rush_given: int = 0
+var _frost_every: int = 0
+var _frost_added: int = 0
 var _flying_fish: Array = [] # [{pos: Vector2, start: Vector2, target: Vector2, t: float, col: Color}]
 var _callout_text: String = ""
 var _callout_col: Color = Color(1.0, 0.28, 0.56)
@@ -83,12 +87,12 @@ func _ready() -> void:
 func _load_textures() -> void:
 	_tex_gems.clear()
 	for i in range(6):
-		var p: String = "res://assets/candies/gem_%d.png" % i
+		var p: String = "res://assets/gems/gem_%d.png" % i
 		_tex_gems.append(load(p) as Texture2D if ResourceLoader.exists(p) else null)
-	if ResourceLoader.exists("res://assets/candies/sp_rainbow.png"):
-		_tex_rainbow = load("res://assets/candies/sp_rainbow.png") as Texture2D
-	if ResourceLoader.exists("res://assets/candies/sp_fish.png"):
-		_tex_fish = load("res://assets/candies/sp_fish.png") as Texture2D
+	if ResourceLoader.exists("res://assets/gems/sp_prism.png"):
+		_tex_rainbow = load("res://assets/gems/sp_prism.png") as Texture2D
+	if ResourceLoader.exists("res://assets/gems/sp_comet.png"):
+		_tex_fish = load("res://assets/gems/sp_comet.png") as Texture2D
 
 func _sweet_box(bg: Color, border: Color, rad: int = 24, bw: int = 3, ph: float = 14.0, pv: float = 10.0) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
@@ -132,7 +136,7 @@ func _build_ui() -> void:
 	root.add_theme_constant_override("separation", 12)
 	margin.add_child(root)
 
-	# 1. Top Glossy Pink-Cream HUD Pill (persis gaya Candy Crush Soda!)
+	# 1. Top Glossy Pink-Cream HUD Pill
 	var hud_card := PanelContainer.new()
 	hud_card.add_theme_stylebox_override("panel", _sweet_box(Color(1.0, 0.90, 0.95, 0.96), Color(1.0, 0.62, 0.82), 30, 3, 14.0, 10.0))
 	root.add_child(hud_card)
@@ -273,6 +277,10 @@ func start_level(lv_def: Dictionary) -> void:
 	_bursts.clear()
 	_popups.clear()
 	_flying_fish.clear()
+	_moves_made = 0
+	_rush_given = 0
+	_frost_added = 0
+	_frost_every = maxi(0, int(_lv.get("frost_every", 0)))
 
 	_collect_targets.clear()
 	_collect_done.clear()
@@ -297,7 +305,7 @@ func _build_shape_mask() -> void:
 		for c in range(_cols):
 			var on: bool = true
 			if _shape == "cross_step":
-				# Bentuk berundak cantik persis gambar referensi!
+				# Bentuk berundak cantik
 				var dr: int = mini(r, _rows - 1 - r)
 				var dc: int = mini(c, _cols - 1 - c)
 				if dr + dc <= 1:
@@ -602,10 +610,10 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 
 	var sp_a: int = int(_specials[a.x][a.y])
 	var sp_b: int = int(_specials[b.x][b.y])
-	if sp_a == SP_RAINBOW or sp_b == SP_RAINBOW:
+	if sp_a == SP_PRISM or sp_b == SP_PRISM:
 		_moves_left = maxi(0, _moves_left - 1)
 		_update_hud()
-		var tcol: int = int(_grid[b.x][b.y]) if sp_a == SP_RAINBOW else int(_grid[a.x][a.y])
+		var tcol: int = int(_grid[b.x][b.y]) if sp_a == SP_PRISM else int(_grid[a.x][a.y])
 		var cells: Array = [a, b]
 		for r in range(_rows):
 			for c in range(_cols):
@@ -615,7 +623,7 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 		_specials[b.x][b.y] = SP_NONE
 		Sfx.play("rainbow")
 		_shake_amp = 9.0
-		_show_callout("COLOR BOMB!", Color(1.0, 0.25, 0.58))
+		_show_callout("PRISM BURST!", Color(1.0, 0.25, 0.58))
 		await _execute_clear_cells(cells, 0, {})
 		return
 
@@ -686,7 +694,7 @@ func _find_all_matches(pivot_a: Vector2i = Vector2i(-1, -1), pivot_b: Vector2i =
 					cell_to_v[p] = idx
 			r = nr
 
-	# 2x2 Square Match -> Flying Jelly Fish! (persis Candy Crush Soda!)
+	# 2x2 Square Match -> Comet (menembak dua diagonal)
 	for r in range(_rows - 1):
 		for c in range(_cols - 1):
 			if not (_is_active(r, c) and _is_active(r, c + 1) and _is_active(r + 1, c) and _is_active(r + 1, c + 1)):
@@ -702,13 +710,13 @@ func _find_all_matches(pivot_a: Vector2i = Vector2i(-1, -1), pivot_b: Vector2i =
 				elif sq.has(pivot_b):
 					fpos = pivot_b
 				if not spawns.has(fpos):
-					spawns[fpos] = {"sp": SP_FISH, "color": col}
+					spawns[fpos] = {"sp": SP_COMET, "color": col}
 
-	# L/T intersection -> Wrapped Candy
+	# L/T intersection -> Pulse (ledakan berbentuk wajik)
 	for p_v in cell_to_h.keys():
 		var p: Vector2i = p_v as Vector2i
 		if cell_to_v.has(p):
-			spawns[p] = {"sp": SP_WRAPPED, "color": int(_grid[p.x][p.y])}
+			spawns[p] = {"sp": SP_PULSE, "color": int(_grid[p.x][p.y])}
 
 	for run_d_v in h_runs + v_runs:
 		var run_d: Dictionary = run_d_v as Dictionary
@@ -723,9 +731,31 @@ func _find_all_matches(pivot_a: Vector2i = Vector2i(-1, -1), pivot_b: Vector2i =
 			elif rcells.has(pivot_b):
 				sp_pos = pivot_b
 			if not spawns.has(sp_pos):
-				spawns[sp_pos] = {"sp": SP_RAINBOW if rcells.size() >= 5 else SP_STRIPED, "color": col}
+				spawns[sp_pos] = {"sp": SP_PRISM if rcells.size() >= 5 else SP_NOVA, "color": col}
 
 	return {"cells": all_cells.keys(), "spawns": spawns}
+
+func _frost_tick() -> void:
+	if _frost_every <= 0 or _frost_added >= 6 or _game_ended or _objectives_met():
+		return
+	_moves_made += 1
+	if _moves_made % _frost_every != 0:
+		return
+	var cands: Array = []
+	for r in range(_rows):
+		for c in range(_cols):
+			if _is_active(r, c) and int(_grid[r][c]) >= 0 and not bool(_ice[r][c]):
+				cands.append(Vector2i(r, c))
+	if cands.is_empty():
+		return
+	var pick: Vector2i = cands[randi() % cands.size()] as Vector2i
+	_ice[pick.x][pick.y] = true
+	_ice_total += 1
+	_ice_left += 1
+	_frost_added += 1
+	_spawn_particles(_cell_center(pick.x, pick.y), Color(0.7, 0.95, 1.0), 12)
+	_show_callout("FROST! ❄", Color(0.35, 0.78, 1.0))
+	_update_hud()
 
 func _pick_fish_target(exclude: Dictionary) -> Vector2i:
 	# Prioritaskan sel Es atau warna koleksi target!
@@ -769,7 +799,7 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 			continue
 		triggered_sp = maxi(triggered_sp, sp)
 		_specials[cur.x][cur.y] = SP_NONE
-		if sp == SP_STRIPED:
+		if sp == SP_NOVA:
 			for cc in range(_cols):
 				var np := Vector2i(cur.x, cc)
 				if _is_active(np.x, np.y) and not to_clear.has(np):
@@ -780,22 +810,31 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 				if _is_active(np2.x, np2.y) and not to_clear.has(np2):
 					to_clear[np2] = true
 					queue.append(np2)
-		elif sp == SP_WRAPPED:
-			for dr in range(-1, 2):
-				for dc in range(-1, 2):
+		elif sp == SP_PULSE:
+			for dr in range(-2, 3):
+				for dc in range(-2, 3):
+					if absi(dr) + absi(dc) > 2:
+						continue
 					var np3 := Vector2i(cur.x + dr, cur.y + dc)
 					if _is_active(np3.x, np3.y) and not to_clear.has(np3):
 						to_clear[np3] = true
 						queue.append(np3)
-		elif sp == SP_FISH:
-			var ft: Vector2i = _pick_fish_target(to_clear)
-			if ft.x >= 0:
-				var st_p: Vector2 = _cell_center(cur.x, cur.y)
-				var tg_p: Vector2 = _cell_center(ft.x, ft.y)
-				_flying_fish.append({"pos": st_p, "start": st_p, "target": tg_p, "t": 0.0, "col": Color(0.24, 0.78, 1.0)})
-				to_clear[ft] = true
-				queue.append(ft)
-		elif sp == SP_RAINBOW:
+		elif sp == SP_COMET:
+			var st_p: Vector2 = _cell_center(cur.x, cur.y)
+			for dir_v in [Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
+				var dirv: Vector2i = dir_v as Vector2i
+				var last: Vector2i = cur
+				var np5: Vector2i = cur + dirv
+				while np5.x >= 0 and np5.x < _rows and np5.y >= 0 and np5.y < _cols:
+					if _is_active(np5.x, np5.y):
+						last = np5
+						if not to_clear.has(np5):
+							to_clear[np5] = true
+							queue.append(np5)
+					np5 += dirv
+				if last != cur:
+					_flying_fish.append({"pos": st_p, "start": st_p, "target": _cell_center(last.x, last.y), "t": 0.0, "col": Color(1.0, 0.85, 0.3)})
+		elif sp == SP_PRISM:
 			var best_col: int = _most_common_color()
 			for rr in range(_rows):
 				for cc in range(_cols):
@@ -837,7 +876,7 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 				_ice_left = maxi(0, _ice_left - 1)
 				_spawn_particles(_cell_center(nr, nc), Color(0.75, 0.96, 1.0), 8)
 
-	# Spawn Special Candies
+	# Spawn Special Gems
 	for sp_pos_v in spawns.keys():
 		var sp_pos: Vector2i = sp_pos_v as Vector2i
 		var sd: Dictionary = spawns[sp_pos_v] as Dictionary
@@ -854,30 +893,34 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 	var pop_txt: String = "+%d" % gained if eff_mult <= 1 else "+%d  x%d!" % [gained, eff_mult]
 	_popups.append({"pos": avg_p, "text": pop_txt, "col": Color(1.0, 0.92, 0.25) if eff_mult >= 2 else Color(1, 1, 1), "life": 0.88, "max_life": 0.88})
 
-	if triggered_sp == SP_RAINBOW:
+	if triggered_sp == SP_PRISM:
 		Sfx.play("rainbow")
 		_shake_amp = 9.0
 		_show_callout("COLOR BOMB!", Color(1.0, 0.22, 0.56))
-	elif triggered_sp == SP_FISH:
+	elif triggered_sp == SP_COMET:
 		Sfx.play("star")
-		_show_callout("JELLY FISH!", Color(0.18, 0.76, 1.0))
-	elif triggered_sp == SP_WRAPPED:
+		_show_callout("COMET STRIKE!", Color(0.18, 0.76, 1.0))
+	elif triggered_sp == SP_PULSE:
 		Sfx.play("bomb")
 		_shake_amp = 8.0
-		_show_callout("WRAPPED BLAST!", Color(1.0, 0.58, 0.14))
-	elif triggered_sp == SP_STRIPED:
+		_show_callout("PULSE WAVE!", Color(1.0, 0.58, 0.14))
+	elif triggered_sp == SP_NOVA:
 		Sfx.play("laser")
 		_shake_amp = 5.0
-		_show_callout("STRIPED RUSH!", Color(0.16, 0.82, 1.0))
+		_show_callout("NOVA CROSS!", Color(0.16, 0.82, 1.0))
 	else:
 		Sfx.play_combo_pop(combo_idx)
 		if combo_idx >= 3 or eff_mult >= 8:
-			_show_callout("DIVINE!", Color(1.0, 0.24, 0.58))
+			_show_callout("BRILLIANT!", Color(1.0, 0.24, 0.58))
 		elif combo_idx >= 2 or eff_mult >= 4:
-			_show_callout("TASTY!", Color(1.0, 0.72, 0.12))
+			_show_callout("DAZZLING!", Color(1.0, 0.72, 0.12))
 		elif combo_idx >= 1 or eff_mult >= 2:
-			_show_callout("SWEET!", Color(0.18, 0.78, 0.98))
+			_show_callout("SPARKLE!", Color(0.18, 0.78, 0.98))
 
+	if combo_idx == 2 and _rush_given < 3 and not _game_ended:
+		_rush_given += 1
+		_moves_left += 1
+		_show_callout("RUSH! +1 LANGKAH", Color(1.0, 0.62, 0.12))
 	_update_hud()
 	await get_tree().create_timer(0.15).timeout
 	if not is_inside_tree():
@@ -894,6 +937,7 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 		await _execute_clear_cells(next_cells, combo_idx + 1, next_m["spawns"] as Dictionary)
 		return
 
+	_frost_tick()
 	_ensure_valid_swap(true)
 	_busy = false
 	_check_end_state()
@@ -933,7 +977,7 @@ func _find_any_valid_swap() -> Array:
 		for c in range(_cols):
 			if not _is_active(r, c):
 				continue
-			if int(_specials[r][c]) == SP_RAINBOW:
+			if int(_specials[r][c]) == SP_PRISM:
 				for d in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]:
 					if _is_active(r + d.x, c + d.y):
 						return [Vector2i(r, c), Vector2i(r + d.x, c + d.y)]
@@ -1038,7 +1082,7 @@ func _show_end_modal(won: bool, stars: int, move_bonus: int, reward_coins: int) 
 	card.add_child(vb)
 
 	vb.add_child(EsportsTheme.make_label("LEVEL %02d  ·  %s" % [int(_lv.get("id", 1)), String(_lv.get("name", ""))], 15, Color(0.24, 0.52, 0.78), HORIZONTAL_ALIGNMENT_CENTER))
-	vb.add_child(EsportsTheme.make_label("SWEET VICTORY! 🎉" if won else "OUT OF MOVES!", 34, Color(0.88, 0.14, 0.44) if won else Color(0.32, 0.38, 0.56), HORIZONTAL_ALIGNMENT_CENTER))
+	vb.add_child(EsportsTheme.make_label("CRYSTAL VICTORY! 🎉" if won else "OUT OF MOVES!", 34, Color(0.88, 0.14, 0.44) if won else Color(0.32, 0.38, 0.56), HORIZONTAL_ALIGNMENT_CENTER))
 
 	if won:
 		var st_s: String = ""
@@ -1188,7 +1232,7 @@ func _draw_board() -> void:
 	var shake := Vector2(randf_range(-_shake_amp, _shake_amp), randf_range(-_shake_amp, _shake_amp)) if _shake_amp > 0.1 else Vector2.ZERO
 	var font: Font = ThemeDB.fallback_font
 
-	# 1. Outer slate-blue frame backing untuk sel aktif (membentuk siluet papan berundak rapi persis referensi!)
+	# 1. Outer slate-blue frame backing untuk sel aktif (membentuk siluet papan berundak rapi
 	for r in range(_rows):
 		for c in range(_cols):
 			if not _is_active(r, c):
@@ -1221,7 +1265,7 @@ func _draw_board() -> void:
 				_board_canvas.draw_rect(cell_r, Color(0.88, 0.99, 1.0, 0.90), false, 2.5)
 				_board_canvas.draw_line(cell_r.position + Vector2(6, 6), cell_r.position + Vector2(cell_r.size.x * 0.45, 6), Color(1, 1, 1, 0.8), 2.5)
 
-	# 3. Starburst radial light glows di belakang/tengah ledakan (persis tengah gambar referensi!)
+	# 3. Starburst radial light glows di belakang/tengah ledakan
 	for b_v in _bursts:
 		var b: Dictionary = b_v as Dictionary
 		var a: float = clampf(float(b["life"]) / float(b["max_life"]), 0.0, 1.0)
@@ -1231,7 +1275,7 @@ func _draw_board() -> void:
 			var ang: float = float(k) * TAU / 8.0 + _t * 2.0
 			_board_canvas.draw_line(bp, bp + Vector2(cos(ang), sin(ang)) * cw * 0.72 * a, Color(1.0, 1.0, 1.0, a * 0.75), 3.0 * a)
 
-	# 4. Glossy 3D-Rendered Candies + Special Overlays (Striped / Wrapped / Fish / Rainbow)
+	# 4. Glossy 3D-Rendered Gems + Special Overlays (Nova / Pulse / Comet / Prism)
 	for r in range(_rows):
 		for c in range(_cols):
 			if not _is_active(r, c) or int(_grid[r][c]) < 0:
@@ -1253,34 +1297,31 @@ func _draw_board() -> void:
 			var draw_h: float = ch * 0.90 * sc.y
 			var drect := Rect2(ctr - Vector2(draw_w * 0.5, draw_h * 0.5), Vector2(draw_w, draw_h))
 
-			if sp == SP_WRAPPED:
-				# Bungkus plastik transparan berkilau bergerigi kiri-kanan (persis gambar referensi!)
-				var wr := Rect2(ctr - Vector2(draw_w * 0.52, draw_h * 0.46), Vector2(draw_w * 1.04, draw_h * 0.92))
-				_board_canvas.draw_rect(wr, Color(0.86, 0.96, 1.0, 0.38), true)
-				_board_canvas.draw_rect(wr, Color(1.0, 1.0, 1.0, 0.85), false, 2.0)
+			if sp == SP_PULSE:
+				var ring: float = draw_w * (0.56 + 0.05 * sin(_t * 5.0))
+				_board_canvas.draw_arc(ctr, ring, 0.0, TAU, 36, Color(1.0, 1.0, 1.0, 0.85), 3.0, true)
 
 			var tex: Texture2D = null
-			if sp == SP_RAINBOW and _tex_rainbow != null:
+			if sp == SP_PRISM and _tex_rainbow != null:
 				tex = _tex_rainbow
-			elif sp == SP_FISH and _tex_fish != null:
+			elif sp == SP_COMET and _tex_fish != null:
 				tex = _tex_fish
 			elif col_i < _tex_gems.size():
 				tex = _tex_gems[col_i] as Texture2D
 
 			if tex != null:
 				var tint := Color(1, 1, 1, 1)
-				if sp == SP_FISH:
+				if sp == SP_COMET:
 					var gc: Color = EsportsTheme.GEM_COLORS[clampi(col_i, 0, EsportsTheme.GEM_COLORS.size() - 1)] as Color
 					tint = gc.lightened(0.28)
 				_board_canvas.draw_texture_rect(tex, drect, false, tint)
 
-			if sp == SP_STRIPED:
-				# 3 garis putih mengkilap khas Striped Candy!
-				for off in [-0.20, 0.0, 0.20]:
-					var yy: float = ctr.y + draw_h * off
-					_board_canvas.draw_line(Vector2(ctr.x - draw_w * 0.34, yy), Vector2(ctr.x + draw_w * 0.34, yy), Color(1.0, 1.0, 1.0, 0.92), 4.0)
+			if sp == SP_NOVA:
+				var arm: float = draw_w * 0.40
+				_board_canvas.draw_line(ctr + Vector2(-arm, 0), ctr + Vector2(arm, 0), Color(1.0, 1.0, 1.0, 0.92), 4.0)
+				_board_canvas.draw_line(ctr + Vector2(0, -arm), ctr + Vector2(0, arm), Color(1.0, 1.0, 1.0, 0.92), 4.0)
 
-	# 5. Flying Jelly Fish + Particles + Floating Popups + Callout
+	# 5. Flying Comets + Particles + Floating Popups + Callout
 	for f_v in _flying_fish:
 		var f: Dictionary = f_v as Dictionary
 		var fp: Vector2 = f["pos"] as Vector2

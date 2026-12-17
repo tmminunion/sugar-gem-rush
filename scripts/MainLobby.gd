@@ -74,7 +74,7 @@ func _build_ui() -> void:
 	brand_vb.add_theme_constant_override("separation", 0)
 	hdr.add_child(brand_vb)
 	brand_vb.add_child(EsportsTheme.make_label("SUGAR GEM RUSH", 24, Color(0.86, 0.14, 0.44)))
-	brand_vb.add_child(EsportsTheme.make_label("SWEET CANDY EDITION", 12, Color(0.20, 0.52, 0.78)))
+	brand_vb.add_child(EsportsTheme.make_label("CRYSTAL SUGAR EDITION", 12, Color(0.20, 0.52, 0.78)))
 
 	var star_pill := PanelContainer.new()
 	star_pill.add_theme_stylebox_override("panel", _sweet_box(Color(1.0, 0.84, 0.24), Color(1.0, 0.96, 0.75), 18, 2, 10.0, 5.0))
@@ -112,7 +112,7 @@ func _build_ui() -> void:
 	cand_row.add_theme_constant_override("separation", 10)
 	hvb.add_child(cand_row)
 	for ci in range(5):
-		var p: String = "res://assets/candies/gem_%d.png" % ci
+		var p: String = "res://assets/gems/gem_%d.png" % ci
 		if ResourceLoader.exists(p):
 			var tr := TextureRect.new()
 			tr.texture = load(p) as Texture2D
@@ -127,7 +127,7 @@ func _build_ui() -> void:
 	_hero_meta = EsportsTheme.make_label("SKOR 1400 · 18 MOVES", 15, Color(0.24, 0.36, 0.56), HORIZONTAL_ALIGNMENT_CENTER)
 	hvb.add_child(_hero_meta)
 
-	var tip := EsportsTheme.make_label("Geser 2 permen agar sejajar 3+ · Kotak 2×2 jadi Ikan Jelly Terbang! 🐟", 13, Color(0.16, 0.48, 0.72), HORIZONTAL_ALIGNMENT_CENTER)
+	var tip := EsportsTheme.make_label("Geser 2 kristal agar sejajar 3+ · Kotak 2×2 jadi Komet penembak diagonal! ☄", 13, Color(0.16, 0.48, 0.72), HORIZONTAL_ALIGNMENT_CENTER)
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hvb.add_child(tip)
 

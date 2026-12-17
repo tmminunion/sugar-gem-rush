@@ -78,7 +78,7 @@ func _launch_level(level_id: int) -> void:
 	await _animate_loading(ov, 0.22, "Memuat level...", 0.14)
 	_clear_screen()
 
-	await _animate_loading(ov, 0.56, "Menata permen...", 0.16)
+	await _animate_loading(ov, 0.56, "Menata kristal...", 0.16)
 	var board: Control = GameBoardScript.new()
 	_screen_host.add_child(board)
 	_active_screen = board
