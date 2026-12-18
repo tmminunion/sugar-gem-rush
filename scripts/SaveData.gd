@@ -212,14 +212,15 @@ func get_total_stars() -> int:
 		total += int(v)
 	return total
 
-func record_level_clear(level_id: int, score: int, stars: int, max_levels: int) -> int:
+func record_level_clear(level_id: int, score: int, stars: int, max_levels: int, coin_mult: float = 1.0) -> int:
 	var prev_stars: int = get_stars(level_id)
 	var best_stars: int = maxi(prev_stars, clampi(stars, 1, 3))
 	level_stars[level_id] = best_stars
 	level_scores[level_id] = maxi(get_best_score(level_id), score)
 	if level_id >= unlocked_level and level_id < max_levels:
 		unlocked_level = level_id + 1
-	var reward_coins: int = 50 + stars * 35 + (40 if prev_stars == 0 else 0)
+	var base_coins: int = 50 + stars * 35 + (40 if prev_stars == 0 else 0)
+	var reward_coins: int = int(round(float(base_coins) * maxf(1.0, coin_mult)))
 	coins += reward_coins
 	save_data()
 	return reward_coins

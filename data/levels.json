@@ -8,15 +8,15 @@
       "rows": 7,
       "cols": 7,
       "colors": 4,
-      "moves": 24,
-      "target_score": 6000,
+      "moves": 22,
+      "target_score": 8000,
       "stars": [
-        6000,
-        11000,
-        18000
+        8000,
+        11500,
+        17000
       ],
       "collect": {
-        "0": 15
+        "0": 18
       },
       "ice_count": 0,
       "blocker_count": 0,
@@ -34,15 +34,15 @@
       "rows": 7,
       "cols": 7,
       "colors": 4,
-      "moves": 25,
-      "target_score": 8000,
+      "moves": 23,
+      "target_score": 10000,
       "stars": [
-        8000,
+        10000,
         14500,
-        22500
+        21000
       ],
       "collect": {
-        "1": 18
+        "1": 22
       },
       "ice_count": 0,
       "blocker_count": 3,
@@ -60,20 +60,20 @@
       "rows": 7,
       "cols": 7,
       "colors": 4,
-      "moves": 26,
-      "target_score": 10000,
+      "moves": 24,
+      "target_score": 12000,
       "stars": [
-        10000,
+        12000,
         17500,
-        27000
+        25000
       ],
       "collect": {
-        "0": 15,
-        "2": 15
+        "0": 18,
+        "2": 18
       },
       "ice_count": 0,
-      "blocker_count": 2,
-      "special_target": 1,
+      "blocker_count": 3,
+      "special_target": 2,
       "lock_count": 0,
       "slime_count": 0,
       "bomb_count": 0,
@@ -87,16 +87,18 @@
       "rows": 7,
       "cols": 7,
       "colors": 4,
-      "moves": 26,
-      "target_score": 11500,
+      "moves": 24,
+      "target_score": 14000,
       "stars": [
-        11500,
-        20000,
-        31000
+        14000,
+        20500,
+        29500
       ],
-      "collect": {},
-      "ice_count": 6,
-      "blocker_count": 2,
+      "collect": {
+        "1": 20
+      },
+      "ice_count": 7,
+      "blocker_count": 3,
       "special_target": 2,
       "lock_count": 0,
       "slime_count": 0,
@@ -111,20 +113,20 @@
       "rows": 7,
       "cols": 7,
       "colors": 4,
-      "moves": 26,
-      "target_score": 13500,
+      "moves": 24,
+      "target_score": 16000,
       "stars": [
-        13500,
+        16000,
         23000,
-        35500
+        33500
       ],
       "collect": {
-        "3": 18
+        "3": 22
       },
-      "ice_count": 0,
+      "ice_count": 6,
       "blocker_count": 0,
       "special_target": 2,
-      "lock_count": 3,
+      "lock_count": 4,
       "slime_count": 0,
       "bomb_count": 0,
       "bomb_timer": 15
@@ -136,25 +138,25 @@
       "shape": "heart",
       "rows": 7,
       "cols": 7,
-      "colors": 4,
-      "moves": 27,
-      "target_score": 15500,
+      "colors": 5,
+      "moves": 25,
+      "target_score": 24000,
       "stars": [
-        15500,
-        26000,
-        40000
+        24000,
+        35000,
+        50500
       ],
       "collect": {
-        "0": 18,
-        "3": 16
+        "0": 26,
+        "3": 24
       },
-      "ice_count": 5,
-      "blocker_count": 0,
-      "special_target": 0,
+      "ice_count": 10,
+      "blocker_count": 5,
+      "special_target": 2,
       "lock_count": 0,
       "slime_count": 0,
       "bomb_count": 0,
-      "bomb_timer": 15
+      "bomb_timer": 13
     },
     {
       "id": 7,
@@ -163,24 +165,24 @@
       "shape": "butterfly",
       "rows": 7,
       "cols": 7,
-      "colors": 4,
-      "moves": 27,
-      "target_score": 17000,
+      "colors": 5,
+      "moves": 25,
+      "target_score": 26000,
       "stars": [
-        17000,
-        28500,
-        44000
+        26000,
+        37500,
+        54500
       ],
       "collect": {
-        "2": 18
+        "2": 26
       },
       "ice_count": 0,
       "blocker_count": 0,
       "special_target": 2,
-      "lock_count": 0,
-      "slime_count": 3,
-      "bomb_count": 0,
-      "bomb_timer": 15
+      "lock_count": 5,
+      "slime_count": 4,
+      "bomb_count": 1,
+      "bomb_timer": 13
     },
     {
       "id": 8,
@@ -190,23 +192,23 @@
       "rows": 8,
       "cols": 8,
       "colors": 5,
-      "moves": 28,
-      "target_score": 19500,
+      "moves": 26,
+      "target_score": 21000,
       "stars": [
-        19500,
-        32500,
-        50000
+        21000,
+        30500,
+        44000
       ],
       "collect": {
-        "1": 20
+        "1": 24
       },
-      "ice_count": 6,
-      "blocker_count": 3,
-      "special_target": 0,
+      "ice_count": 9,
+      "blocker_count": 4,
+      "special_target": 2,
       "lock_count": 0,
       "slime_count": 0,
       "bomb_count": 0,
-      "bomb_timer": 15
+      "bomb_timer": 14
     },
     {
       "id": 9,
@@ -216,23 +218,23 @@
       "rows": 8,
       "cols": 8,
       "colors": 5,
-      "moves": 28,
-      "target_score": 21500,
+      "moves": 26,
+      "target_score": 22500,
       "stars": [
-        21500,
-        36000,
-        55000
+        22500,
+        32500,
+        47000
       ],
       "collect": {
-        "0": 18
+        "0": 24
       },
       "ice_count": 0,
-      "blocker_count": 3,
-      "special_target": 0,
+      "blocker_count": 4,
+      "special_target": 3,
       "lock_count": 0,
       "slime_count": 0,
       "bomb_count": 1,
-      "bomb_timer": 15
+      "bomb_timer": 14
     },
     {
       "id": 10,
@@ -241,25 +243,25 @@
       "shape": "crown",
       "rows": 8,
       "cols": 8,
-      "colors": 5,
-      "moves": 30,
-      "target_score": 24000,
+      "colors": 4,
+      "moves": 26,
+      "target_score": 20000,
       "stars": [
-        24000,
-        40000,
-        62000
+        20000,
+        29000,
+        42000
       ],
       "collect": {
-        "0": 18,
-        "4": 18
+        "0": 26,
+        "2": 24
       },
-      "ice_count": 6,
+      "ice_count": 0,
       "blocker_count": 0,
-      "special_target": 2,
+      "special_target": 3,
       "lock_count": 0,
       "slime_count": 0,
       "bomb_count": 0,
-      "bomb_timer": 15
+      "bomb_timer": 16
     },
     {
       "id": 11,
@@ -268,21 +270,21 @@
       "shape": "staircase",
       "rows": 8,
       "cols": 8,
-      "colors": 5,
-      "moves": 29,
-      "target_score": 25000,
+      "colors": 4,
+      "moves": 24,
+      "target_score": 18000,
       "stars": [
-        25000,
-        41500,
-        64000
+        18000,
+        26000,
+        38000
       ],
       "collect": {
-        "2": 20
+        "2": 24
       },
-      "ice_count": 0,
+      "ice_count": 6,
       "blocker_count": 3,
       "special_target": 0,
-      "lock_count": 4,
+      "lock_count": 0,
       "slime_count": 0,
       "bomb_count": 0,
       "bomb_timer": 15
@@ -295,21 +297,21 @@
       "rows": 8,
       "cols": 8,
       "colors": 4,
-      "moves": 29,
-      "target_score": 26500,
+      "moves": 24,
+      "target_score": 19500,
       "stars": [
-        26500,
-        44000,
-        68000
+        19500,
+        28500,
+        41000
       ],
       "collect": {
-        "1": 20
+        "1": 24
       },
       "ice_count": 0,
       "blocker_count": 0,
       "special_target": 2,
-      "lock_count": 0,
-      "slime_count": 4,
+      "lock_count": 4,
+      "slime_count": 0,
       "bomb_count": 0,
       "bomb_timer": 15
     },
@@ -321,17 +323,17 @@
       "rows": 8,
       "cols": 8,
       "colors": 5,
-      "moves": 30,
-      "target_score": 28000,
+      "moves": 25,
+      "target_score": 21000,
       "stars": [
-        28000,
-        46500,
-        72000
+        21000,
+        30500,
+        44000
       ],
       "collect": {
-        "4": 20
+        "4": 24
       },
-      "ice_count": 7,
+      "ice_count": 8,
       "blocker_count": 0,
       "special_target": 2,
       "lock_count": 0,
@@ -346,23 +348,24 @@
       "shape": "maze_cross",
       "rows": 8,
       "cols": 8,
-      "colors": 5,
-      "moves": 30,
-      "target_score": 29500,
+      "colors": 4,
+      "moves": 25,
+      "target_score": 22000,
       "stars": [
-        29500,
-        49000,
-        76000
+        22000,
+        32000,
+        46000
       ],
       "collect": {
-        "2": 18
+        "2": 22,
+        "0": 20
       },
       "ice_count": 0,
-      "blocker_count": 3,
-      "special_target": 0,
+      "blocker_count": 4,
+      "special_target": 2,
       "lock_count": 0,
       "slime_count": 0,
-      "bomb_count": 1,
+      "bomb_count": 0,
       "bomb_timer": 15
     },
     {
@@ -373,21 +376,21 @@
       "rows": 8,
       "cols": 8,
       "colors": 4,
-      "moves": 30,
-      "target_score": 31000,
+      "moves": 25,
+      "target_score": 23000,
       "stars": [
-        31000,
-        51500,
-        80000
+        23000,
+        33500,
+        48500
       ],
       "collect": {
-        "1": 18,
-        "3": 18
+        "1": 22,
+        "3": 22
       },
-      "ice_count": 0,
+      "ice_count": 6,
       "blocker_count": 0,
       "special_target": 3,
-      "lock_count": 3,
+      "lock_count": 0,
       "slime_count": 0,
       "bomb_count": 0,
       "bomb_timer": 15
@@ -399,24 +402,25 @@
       "shape": "hourglass",
       "rows": 8,
       "cols": 8,
-      "colors": 4,
-      "moves": 31,
-      "target_score": 32500,
+      "colors": 5,
+      "moves": 26,
+      "target_score": 32000,
       "stars": [
-        32500,
-        54000,
-        84000
+        32000,
+        46500,
+        67000
       ],
       "collect": {
-        "3": 20
+        "3": 28,
+        "0": 26
       },
-      "ice_count": 8,
-      "blocker_count": 2,
-      "special_target": 0,
+      "ice_count": 12,
+      "blocker_count": 6,
+      "special_target": 3,
       "lock_count": 0,
       "slime_count": 0,
       "bomb_count": 0,
-      "bomb_timer": 15
+      "bomb_timer": 13
     },
     {
       "id": 17,
@@ -426,24 +430,23 @@
       "rows": 8,
       "cols": 8,
       "colors": 5,
-      "moves": 32,
+      "moves": 26,
       "target_score": 34000,
       "stars": [
         34000,
-        56500,
-        88000
+        49500,
+        71500
       ],
       "collect": {
-        "0": 20,
-        "2": 20
+        "0": 28
       },
       "ice_count": 0,
       "blocker_count": 0,
-      "special_target": 0,
-      "lock_count": 4,
-      "slime_count": 3,
-      "bomb_count": 0,
-      "bomb_timer": 15
+      "special_target": 2,
+      "lock_count": 6,
+      "slime_count": 5,
+      "bomb_count": 2,
+      "bomb_timer": 13
     },
     {
       "id": 18,
@@ -453,23 +456,23 @@
       "rows": 8,
       "cols": 8,
       "colors": 5,
-      "moves": 32,
-      "target_score": 36000,
+      "moves": 27,
+      "target_score": 27500,
       "stars": [
-        36000,
-        60000,
-        92000
+        27500,
+        40000,
+        58000
       ],
       "collect": {
-        "1": 22
+        "1": 26
       },
-      "ice_count": 8,
-      "blocker_count": 0,
+      "ice_count": 10,
+      "blocker_count": 4,
       "special_target": 3,
       "lock_count": 0,
       "slime_count": 0,
       "bomb_count": 0,
-      "bomb_timer": 15
+      "bomb_timer": 14
     },
     {
       "id": 19,
@@ -479,23 +482,23 @@
       "rows": 8,
       "cols": 8,
       "colors": 5,
-      "moves": 33,
-      "target_score": 38000,
+      "moves": 27,
+      "target_score": 29000,
       "stars": [
-        38000,
-        63000,
-        98000
+        29000,
+        42000,
+        61000
       ],
       "collect": {
-        "0": 20
+        "0": 26
       },
       "ice_count": 0,
       "blocker_count": 4,
-      "special_target": 0,
+      "special_target": 3,
       "lock_count": 0,
-      "slime_count": 0,
-      "bomb_count": 2,
-      "bomb_timer": 16
+      "slime_count": 3,
+      "bomb_count": 1,
+      "bomb_timer": 13
     },
     {
       "id": 20,
@@ -504,21 +507,21 @@
       "shape": "crown",
       "rows": 8,
       "cols": 8,
-      "colors": 5,
-      "moves": 34,
-      "target_score": 40000,
+      "colors": 4,
+      "moves": 28,
+      "target_score": 26000,
       "stars": [
-        40000,
-        66000,
-        102000
+        26000,
+        37500,
+        54500
       ],
       "collect": {
-        "0": 20,
-        "1": 20
+        "0": 28,
+        "1": 28
       },
-      "ice_count": 8,
+      "ice_count": 0,
       "blocker_count": 0,
-      "special_target": 3,
+      "special_target": 4,
       "lock_count": 0,
       "slime_count": 0,
       "bomb_count": 0,

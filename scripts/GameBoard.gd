@@ -381,9 +381,11 @@ func _init_board_data() -> void:
 		_vis_pos.append(vp)
 		_vis_scale.append(vs)
 
-	# Batas kepadatan rintangan logis agar minimal 78% papan selalu terbuka & enak dimainkan
+	# Batas kepadatan rintangan sesuai siklus kesulitan (Easy 18%, Medium 23%, Hard 28%, Bonus 10%)
 	var n_active: int = maxi(1, active_coords.size())
-	var hard_budget: int = maxi(3, int(floor(float(n_active) * 0.22)))
+	var diff_k: String = String(_lv.get("difficulty", "easy"))
+	var budget_ratio: float = 0.28 if diff_k == "hard" else (0.23 if diff_k == "medium" else (0.10 if diff_k == "bonus" else 0.18))
+	var hard_budget: int = maxi(3, int(floor(float(n_active) * budget_ratio)))
 
 	if _ice_total > 0:
 		active_coords.shuffle()
@@ -1246,7 +1248,9 @@ func _apply_gravity_and_refill() -> void:
 			idx += 1
 
 func _pick_refill_color() -> int:
-	if not _collect_targets.is_empty() and randf() < 0.22:
+	var diff_k: String = String(_lv.get("difficulty", "easy"))
+	var bias: float = 0.08 if diff_k == "hard" else (0.12 if diff_k == "medium" else (0.24 if diff_k == "bonus" else 0.16))
+	if not _collect_targets.is_empty() and randf() < bias:
 		var need: Array[int] = []
 		for k in _collect_targets.keys():
 			var ci: int = int(k)
@@ -1393,7 +1397,8 @@ func _play_victory_bonus_finale() -> void:
 	var max_lv: int = LevelCatalog.get_level_count()
 	var next_id: int = mini(cur_id + 1, max_lv)
 	var stars: int = 3 if _score >= int(_star_thresholds[2]) else (2 if _score >= int(_star_thresholds[1]) else 1)
-	var reward_coins: int = SaveData.record_level_clear(cur_id, _score, stars, max_lv)
+	var c_mult: float = float(_lv.get("coin_mult", 1.0))
+	var reward_coins: int = SaveData.record_level_clear(cur_id, _score, stars, max_lv, c_mult)
 	Sfx.play("victory", -1.0)
 	_vfx.spawn_confetti(br, 52)
 	EndModal.show_modal(_modal_layer, _lv, true, _score, _target_score, stars, bonus_total, reward_coins, max_lv,
@@ -1579,7 +1584,11 @@ func _on_booster_moves() -> void:
 
 func _update_hud() -> void:
 	if _level_lbl != null:
-		_level_lbl.text = "LV %02d" % int(_lv.get("id", 1))
+		var d_short: String = String(_lv.get("diff_short", ""))
+		var d_key: String = String(_lv.get("difficulty", "easy"))
+		_level_lbl.text = ("LV %02d · %s" % [int(_lv.get("id", 1)), d_short]) if d_key != "easy" and d_short != "" else ("LV %02d" % int(_lv.get("id", 1)))
+		var lv_col: Color = Color(0.84, 0.12, 0.34) if d_key == "hard" else (Color(0.84, 0.42, 0.06) if d_key == "medium" else (Color(0.76, 0.48, 0.02) if d_key == "bonus" else Color(0.76, 0.14, 0.48)))
+		_level_lbl.add_theme_color_override("font_color", lv_col)
 	if _moves_lbl != null:
 		_moves_lbl.text = str(_moves_left)
 	if _score_lbl != null:

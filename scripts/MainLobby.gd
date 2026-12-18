@@ -435,7 +435,9 @@ func _open_level_popup(level_id: int) -> void:
 			tile.setup(String(it["kind"]), int(it["count"]), false, it["tex"] as Texture2D, is_cmp, false)
 			_pop_missions_box.add_child(tile)
 
+	var d_lbl: String = String(lv.get("diff_label", "SANTAI"))
 	var extras: Array[String] = [
+		d_lbl,
 		"%d LANGKAH" % int(lv.get("moves", 22)),
 		"SKOR %d" % int(lv.get("target_score", 7000)),
 	]
