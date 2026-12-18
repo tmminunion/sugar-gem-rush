@@ -13,6 +13,8 @@ var _map: Control = null
 var _sfx_btn: Button = null
 var _bgm_btn: Button = null
 var _stars_lbl: Label = null
+var _logo_rect: TextureRect = null
+var _logo_t: float = 0.0
 var _coins_lbl: Label = null
 var _chapter_lbl: Label = null
 var _play_btn: Button = null
@@ -33,6 +35,13 @@ func _ready() -> void:
 	_selected_level = maxi(1, SaveData.unlocked_level)
 	_build_ui()
 	_refresh_hud()
+
+func _process(delta: float) -> void:
+	_logo_t += delta
+	if _logo_rect != null and is_instance_valid(_logo_rect):
+		var s: float = 1.0 + sin(_logo_t * 2.4) * 0.025
+		_logo_rect.pivot_offset = _logo_rect.size * 0.5
+		_logo_rect.scale = Vector2(s, s)
 	var bgm_n: Node = get_node_or_null("/root/Bgm")
 	if bgm_n != null and bgm_n.has_method("play_track"):
 		bgm_n.call("play_track", "lobby")
@@ -81,65 +90,98 @@ func _build_ui() -> void:
 	_map.connect("chapter_changed", Callable(self, "_on_map_chapter_changed"))
 	_map.connect("advance_animation_finished", Callable(self, "_on_advance_animation_finished"))
 
-	# 2. Top Floating HUD Bar (Stars, Chapter/Biome, Coins, SFX)
+	# 2. Top Iconic Crystal Lobby Header (Logo KILARA 3D + Stars + Coins + Chapter + SFX/BGM)
 	var top_margin := MarginContainer.new()
 	top_margin.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_margin.add_theme_constant_override("margin_left", 16)
-	top_margin.add_theme_constant_override("margin_right", 16)
-	top_margin.add_theme_constant_override("margin_top", 22)
+	top_margin.add_theme_constant_override("margin_left", 14)
+	top_margin.add_theme_constant_override("margin_right", 14)
+	top_margin.add_theme_constant_override("margin_top", 18)
 	add_child(top_margin)
 
 	var top_vb := VBoxContainer.new()
 	top_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_vb.add_theme_constant_override("separation", 8)
+	top_vb.add_theme_constant_override("separation", 6)
 	top_margin.add_child(top_vb)
 
+	# Baris 1: Kartu Kristal Frosted Pearl-Amethyst dengan Logo Ikonik KILARA di tengah
 	var hdr_card := PanelContainer.new()
-	hdr_card.add_theme_stylebox_override("panel", _sweet_box(Color(1.0, 0.92, 0.96, 0.94), Color(1.0, 0.56, 0.80), 28, 3, 14.0, 8.0))
+	hdr_card.add_theme_stylebox_override("panel", _sweet_box(Color(0.97, 0.93, 1.0, 0.94), Color(0.68, 0.42, 0.94), 30, 3, 14.0, 8.0))
 	top_vb.add_child(hdr_card)
 
-	var hdr := HBoxContainer.new()
-	hdr.add_theme_constant_override("separation", 8)
-	hdr_card.add_child(hdr)
+	var hdr_vb := VBoxContainer.new()
+	hdr_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hdr_vb.add_theme_constant_override("separation", 6)
+	hdr_card.add_child(hdr_vb)
+
+	var hero_bar := HBoxContainer.new()
+	hero_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	hero_bar.add_theme_constant_override("separation", 10)
+	hdr_vb.add_child(hero_bar)
 
 	var star_pill := PanelContainer.new()
-	star_pill.add_theme_stylebox_override("panel", _sweet_box(Color(1.0, 0.82, 0.20), Color(1.0, 0.96, 0.74), 18, 2, 12.0, 5.0))
-	hdr.add_child(star_pill)
-	_stars_lbl = _make_label("★ 0", 16, Color(0.42, 0.20, 0.02), HORIZONTAL_ALIGNMENT_CENTER)
+	star_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	star_pill.custom_minimum_size = Vector2(96, 44)
+	star_pill.add_theme_stylebox_override("panel", _sweet_box(Color(1.0, 0.80, 0.16), Color(1.0, 0.96, 0.72), 20, 3, 12.0, 6.0))
+	hero_bar.add_child(star_pill)
+	_stars_lbl = BoardUi.make_label("★ 0", 17, Color(0.42, 0.18, 0.02), HORIZONTAL_ALIGNMENT_CENTER, Color(1.0, 0.96, 0.78), 2)
 	star_pill.add_child(_stars_lbl)
 
-	var title_vb := VBoxContainer.new()
-	title_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	title_vb.add_theme_constant_override("separation", 0)
-	hdr.add_child(title_vb)
-	title_vb.add_child(_make_label("KILARA", 21, Color(0.86, 0.14, 0.44), HORIZONTAL_ALIGNMENT_CENTER))
-	_chapter_lbl = _make_label("CH 1 · TAMAN KUARSA", 12, Color(0.20, 0.46, 0.72), HORIZONTAL_ALIGNMENT_CENTER)
-	title_vb.add_child(_chapter_lbl)
+	# Logo Ikonik Modern KILARA (PNG transparan 3D kristal)
+	var logo_wrap := CenterContainer.new()
+	logo_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hero_bar.add_child(logo_wrap)
+
+	if ResourceLoader.exists("res://assets/logo_kilara.png"):
+		_logo_rect = TextureRect.new()
+		_logo_rect.texture = load("res://assets/logo_kilara.png") as Texture2D
+		_logo_rect.custom_minimum_size = Vector2(216, 102)
+		_logo_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_logo_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_logo_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		logo_wrap.add_child(_logo_rect)
+	else:
+		var fallback_title := CandyModal.AnimeTitle.new()
+		fallback_title.setup("KILARA", 38, Color(0.98, 0.28, 0.62), Color(0.32, 0.06, 0.26), Color(0.74, 0.14, 0.44), 5.0, 6)
+		logo_wrap.add_child(fallback_title)
 
 	var coin_pill := PanelContainer.new()
-	coin_pill.add_theme_stylebox_override("panel", _sweet_box(Color(0.22, 0.70, 0.98), Color(0.84, 0.96, 1.0), 18, 2, 12.0, 5.0))
-	hdr.add_child(coin_pill)
-	_coins_lbl = _make_label("◈ 500", 16, Color(1.0, 1.0, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	coin_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	coin_pill.custom_minimum_size = Vector2(106, 44)
+	coin_pill.add_theme_stylebox_override("panel", _sweet_box(Color(0.18, 0.68, 0.98), Color(0.82, 0.96, 1.0), 20, 3, 12.0, 6.0))
+	hero_bar.add_child(coin_pill)
+	_coins_lbl = BoardUi.make_label("◈ 500", 17, Color(1.0, 1.0, 1.0), HORIZONTAL_ALIGNMENT_CENTER, Color(0.08, 0.30, 0.56), 3)
 	coin_pill.add_child(_coins_lbl)
 
-	_sfx_btn = _sweet_btn("SFX" if SaveData.sfx_enabled else "MUTE", Color(0.95, 0.28, 0.56) if SaveData.sfx_enabled else Color(0.58, 0.60, 0.70), Color(1.0, 0.84, 0.92), 12, Vector2(56, 40))
+	# Baris 2: Pill Chapter Elegan + Tombol SFX & BGM Kristal
+	var sub_bar := HBoxContainer.new()
+	sub_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	sub_bar.add_theme_constant_override("separation", 8)
+	hdr_vb.add_child(sub_bar)
+
+	var ch_pill := PanelContainer.new()
+	ch_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ch_pill.add_theme_stylebox_override("panel", _sweet_box(Color(1.0, 1.0, 1.0, 0.92), Color(0.82, 0.66, 0.96), 16, 2, 12.0, 4.0))
+	sub_bar.add_child(ch_pill)
+	_chapter_lbl = BoardUi.make_label("CH 1 · TAMAN KUARSA", 14, Color(0.34, 0.18, 0.58), HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 2)
+	ch_pill.add_child(_chapter_lbl)
+
+	_sfx_btn = _sweet_btn("SFX" if SaveData.sfx_enabled else "MUTE", Color(0.94, 0.24, 0.56) if SaveData.sfx_enabled else Color(0.58, 0.60, 0.70), Color(1.0, 0.84, 0.92), 13, Vector2(62, 34))
 	_sfx_btn.pressed.connect(func():
 		var on: bool = SaveData.toggle_sfx()
 		_sfx_btn.text = "SFX" if on else "MUTE"
 		if on:
 			Sfx.play("click")
 	)
-	hdr.add_child(_sfx_btn)
+	sub_bar.add_child(_sfx_btn)
 
-	_bgm_btn = _sweet_btn("BGM" if SaveData.bgm_enabled else "OFF", Color(0.56, 0.30, 0.90) if SaveData.bgm_enabled else Color(0.58, 0.60, 0.70), Color(0.90, 0.82, 1.0), 12, Vector2(56, 40))
+	_bgm_btn = _sweet_btn("BGM" if SaveData.bgm_enabled else "OFF", Color(0.54, 0.28, 0.92) if SaveData.bgm_enabled else Color(0.58, 0.60, 0.70), Color(0.90, 0.82, 1.0), 13, Vector2(62, 34))
 	_bgm_btn.pressed.connect(func():
 		var on: bool = SaveData.toggle_bgm()
 		_bgm_btn.text = "BGM" if on else "OFF"
 		Sfx.play("click")
 	)
-	hdr.add_child(_bgm_btn)
+	sub_bar.add_child(_bgm_btn)
 
 	# Toast info singkat (untuk level terkunci)
 	_toast_lbl = _make_label("", 14, Color(1.0, 1.0, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
@@ -171,7 +213,7 @@ func _build_ui() -> void:
 	dock_row.add_theme_constant_override("separation", 10)
 	dock.add_child(dock_row)
 
-	var focus_btn := _sweet_btn("📍 Peta", Color(0.24, 0.64, 0.96), Color(0.84, 0.95, 1.0), 16, Vector2(106, 56))
+	var focus_btn := _sweet_btn("PETA", Color(0.24, 0.64, 0.96), Color(0.84, 0.95, 1.0), 16, Vector2(106, 56))
 	focus_btn.pressed.connect(func():
 		Sfx.play("click")
 		_selected_level = maxi(1, SaveData.unlocked_level)
