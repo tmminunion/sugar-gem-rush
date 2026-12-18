@@ -10,6 +10,7 @@ signal next_level(level_id: int)
 const BoardUi = preload("res://scripts/board/BoardUiTheme.gd")
 const ChallengeArt = preload("res://scripts/board/ChallengeRenderer.gd")
 const HudMission = preload("res://scripts/board/HudMissionWidget.gd")
+const SkillDock = preload("res://scripts/board/SkillFooterDock.gd")
 
 var _lv: Dictionary = {}
 var _rows: int = 7
@@ -61,10 +62,9 @@ var _game_ended: bool = false
 var _bonus_active: bool = false
 var _skip_bonus: bool = false
 var _skip_lbl: Label = null
-var _hammer_mode: bool = false
-var _hammer_stock: int = 2
-var _shuffle_stock: int = 2
-var _prism_stock: int = 1
+var _active_skill: String = ""
+var _skill_stocks: Dictionary = {"hammer": 2, "nova": 1, "bomb": 1, "shuffle": 2, "prism": 1, "moves": 1}
+var _skill_btns: Dictionary = {}
 
 var _selected: Vector2i = Vector2i(-1, -1)
 var _drag_cell: Vector2i = Vector2i(-1, -1)
@@ -89,9 +89,7 @@ var _bar_track: Panel = null
 var _bar_fill: ColorRect = null
 var _star_lbls: Array = []
 var _obj_box: HBoxContainer = null
-var _hammer_btn: Button = null
-var _shuffle_btn: Button = null
-var _prism_btn: Button = null
+# Skill dock buttons managed in _skill_btns
 var _modal_layer: Control = null
 
 func _ready() -> void:
@@ -234,36 +232,9 @@ func _build_ui() -> void:
 	_board_canvas.connect("gui_input", Callable(self, "_on_board_input"))
 	root.add_child(_board_canvas)
 
-	# 3. Bottom Modern Esports Booster Dock
-	var dock_pad := MarginContainer.new()
-	dock_pad.add_theme_constant_override("margin_left", 8)
-	dock_pad.add_theme_constant_override("margin_right", 8)
-	dock_pad.add_theme_constant_override("margin_bottom", 14)
-	root.add_child(dock_pad)
-
-	var dock_card := PanelContainer.new()
-	dock_card.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(1.0, 0.95, 0.98, 0.96), Color(1.0, 0.56, 0.78), 28, 3, 12.0, 10.0, 6))
-	dock_pad.add_child(dock_card)
-
-	var b_row := HBoxContainer.new()
-	b_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	b_row.add_theme_constant_override("separation", 10)
-	dock_card.add_child(b_row)
-
-	_hammer_btn = BoardUi.esports_3d_btn("HAMMER (2)", Color(0.98, 0.20, 0.54), Color(1.0, 0.80, 0.90), 15, Vector2(72, 54), 20)
-	_hammer_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_hammer_btn.pressed.connect(func(): _on_booster_hammer())
-	b_row.add_child(_hammer_btn)
-
-	_shuffle_btn = BoardUi.esports_3d_btn("SHUFFLE (2)", Color(0.08, 0.68, 1.0), Color(0.78, 0.96, 1.0), 15, Vector2(72, 54), 20)
-	_shuffle_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_shuffle_btn.pressed.connect(func(): _on_booster_shuffle())
-	b_row.add_child(_shuffle_btn)
-
-	_prism_btn = BoardUi.esports_3d_btn("PRISM (1)", Color(1.0, 0.68, 0.08), Color(1.0, 0.95, 0.66), 15, Vector2(72, 54), 20)
-	_prism_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_prism_btn.pressed.connect(func(): _on_booster_prism())
-	b_row.add_child(_prism_btn)
+	# 3. Bottom Crystal Skill Footer Dock (6 Skill Berikon Vektor + Limit Stok)
+	var dock_res: Dictionary = SkillDock.build_dock(root, Callable(self, "_on_skill_pressed"))
+	_skill_btns = dock_res["buttons"] as Dictionary
 
 	_modal_layer = Control.new()
 	_modal_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -288,10 +259,8 @@ func start_level(lv_def: Dictionary) -> void:
 	if _skip_lbl != null and is_instance_valid(_skip_lbl):
 		_skip_lbl.queue_free()
 		_skip_lbl = null
-	_hammer_mode = false
-	_hammer_stock = 2
-	_shuffle_stock = 2
-	_prism_stock = 1
+	_active_skill = ""
+	_skill_stocks = {"hammer": 2, "nova": 1, "bomb": 1, "shuffle": 2, "prism": 1, "moves": 1}
 	_selected = Vector2i(-1, -1)
 	_drag_cell = Vector2i(-1, -1)
 	_idle_time = 0.0
@@ -586,12 +555,51 @@ func _handle_press(pos: Vector2) -> void:
 	if cell.x < 0:
 		_selected = Vector2i(-1, -1)
 		return
-	if _hammer_mode:
-		_hammer_mode = false
-		_hammer_stock = maxi(0, _hammer_stock - 1)
+	if _active_skill != "":
+		var sk: String = _active_skill
+		_active_skill = ""
+		_skill_stocks[sk] = maxi(0, int(_skill_stocks.get(sk, 0)) - 1)
 		_selected = Vector2i(-1, -1)
 		_update_hud()
-		_execute_clear_cells([cell], 0, {})
+		var br_s: Rect2 = _board_rect()
+		var cp_s: Vector2 = _cell_center(cell.x, cell.y)
+		if sk == "hammer":
+			Sfx.play("bomb", -3.0)
+			_vfx.add_ring(cp_s, Color(0.98, 0.24, 0.56), 120.0, 0.42)
+			_vfx.spawn_confetti_burst(cp_s, 16)
+			_vfx.add_shake(4.5)
+			_execute_clear_cells([cell], 0, {})
+		elif sk == "nova":
+			Sfx.play("laser")
+			_vfx.add_laser(Vector2(br_s.position.x, cp_s.y), Vector2(br_s.end.x, cp_s.y), Color(0.14, 0.84, 1.0))
+			_vfx.add_laser(Vector2(cp_s.x, br_s.position.y), Vector2(cp_s.x, br_s.end.y), Color(0.14, 0.84, 1.0))
+			_vfx.add_ring(cp_s, Color(0.14, 0.84, 1.0), 155.0, 0.48)
+			_vfx.spawn_confetti_burst(cp_s, 22)
+			_vfx.add_shake(6.0)
+			_vfx.show_callout("LASER SILANG!", Color(0.14, 0.78, 1.0))
+			var cross_cells: Array = []
+			for cc in range(_cols):
+				if _is_active(cell.x, cc):
+					cross_cells.append(Vector2i(cell.x, cc))
+			for rr in range(_rows):
+				if rr != cell.x and _is_active(rr, cell.y):
+					cross_cells.append(Vector2i(rr, cell.y))
+			_execute_clear_cells(cross_cells, 0, {})
+		elif sk == "bomb":
+			Sfx.play("bomb")
+			_vfx.add_ring(cp_s, Color(1.0, 0.48, 0.14), 165.0, 0.52)
+			_vfx.add_ring(cp_s, Color(1.0, 0.90, 0.34), 110.0, 0.38)
+			_vfx.spawn_confetti_burst(cp_s, 26)
+			_vfx.add_shake(7.5)
+			_vfx.show_callout("BOM 3x3!", Color(1.0, 0.46, 0.14))
+			var area_cells: Array = []
+			for dr in range(-1, 2):
+				for dc in range(-1, 2):
+					var nr: int = cell.x + dr
+					var nc: int = cell.y + dc
+					if _is_active(nr, nc):
+						area_cells.append(Vector2i(nr, nc))
+			_execute_clear_cells(area_cells, 0, {})
 		return
 
 	if int(_grid[cell.x][cell.y]) < 0 or bool(_locked[cell.x][cell.y]):
@@ -1266,35 +1274,71 @@ func _bonus_detonate_wave(batch: Array) -> int:
 	await get_tree().create_timer(0.24).timeout
 	return gained
 
-func _on_booster_hammer() -> void:
-	if _busy or _game_ended or _hammer_stock <= 0:
-		Sfx.play("error", -5.0)
+func _on_skill_pressed(skill_id: String) -> void:
+	if _busy or _game_ended:
 		return
-	Sfx.play("click")
-	_hammer_mode = not _hammer_mode
-	_vfx.show_callout("TAP 1 KRISTAL!" if _hammer_mode else "HAMMER BATAL", Color(0.94, 0.24, 0.56))
-	_update_hud()
+	var st: int = int(_skill_stocks.get(skill_id, 0))
+	if st <= 0:
+		Sfx.play("error", -5.0)
+		_vfx.show_callout("STOK HABIS!", Color(0.62, 0.54, 0.72))
+		return
+	if skill_id == "hammer" or skill_id == "nova" or skill_id == "bomb":
+		Sfx.play("click")
+		_active_skill = "" if _active_skill == skill_id else skill_id
+		if _active_skill == "hammer":
+			_vfx.show_callout("TAP 1 SEL: PALU!", Color(0.96, 0.22, 0.54))
+		elif _active_skill == "nova":
+			_vfx.show_callout("TAP 1 SEL: LASER!", Color(0.10, 0.72, 0.98))
+		elif _active_skill == "bomb":
+			_vfx.show_callout("TAP 1 SEL: BOM 3x3!", Color(1.0, 0.44, 0.14))
+		else:
+			_vfx.show_callout("SKILL BATAL", Color(0.56, 0.50, 0.68))
+		_update_hud()
+	elif skill_id == "shuffle":
+		_active_skill = ""
+		_on_booster_shuffle()
+	elif skill_id == "prism":
+		_active_skill = ""
+		_on_booster_prism()
+	elif skill_id == "moves":
+		_active_skill = ""
+		_on_booster_moves()
 
 func _on_booster_shuffle() -> void:
-	if _busy or _game_ended or _shuffle_stock <= 0:
+	if _busy or _game_ended or int(_skill_stocks.get("shuffle", 0)) <= 0:
 		Sfx.play("error", -5.0)
 		return
-	Sfx.play("click")
-	_shuffle_stock -= 1
+	_busy = true
+	Sfx.play("chime")
+	_skill_stocks["shuffle"] = maxi(0, int(_skill_stocks["shuffle"]) - 1)
 	for r in range(_rows):
 		for c in range(_cols):
-			if _is_active(r, c) and int(_grid[r][c]) >= 0 and int(_specials[r][c]) == MatchEngine.SP_NONE:
+			if _is_active(r, c) and int(_grid[r][c]) >= 0 and int(_specials[r][c]) == MatchEngine.SP_NONE and not bool(_locked[r][c]):
 				_grid[r][c] = randi() % _num_colors
-				_vis_scale[r][c] = Vector2(0.70, 0.70)
-	_ensure_valid_swap(false)
-	_vfx.show_callout("SHUFFLED!", Color(0.18, 0.72, 0.98))
+				_vis_scale[r][c] = Vector2(0.62, 1.30)
+	var br: Rect2 = _board_rect()
+	var mid: Vector2 = br.position + br.size * 0.5
+	_vfx.add_ring(mid, Color(0.46, 0.34, 0.96), 190.0, 0.52)
+	_vfx.spawn_confetti_burst(mid, 20)
+	_vfx.show_callout("ACAK PAPAN!", Color(0.42, 0.36, 0.98))
 	_update_hud()
+	# Tunggu 0.24 detik lalu otomatis pecahkan semua match-3 yang terbentuk dari hasil acak!
+	await get_tree().create_timer(0.24).timeout
+	if not is_inside_tree():
+		return
+	var m: Dictionary = MatchEngine.find_all_matches(_grid, _mask, _rows, _cols)
+	var m_cells: Array = m["cells"] as Array
+	if not m_cells.is_empty():
+		await _execute_clear_cells(m_cells, 0, m["spawns"] as Dictionary)
+		return
+	_ensure_valid_swap(false)
+	_busy = false
 
 func _on_booster_prism() -> void:
-	if _busy or _game_ended or _prism_stock <= 0:
+	if _busy or _game_ended or int(_skill_stocks.get("prism", 0)) <= 0:
 		Sfx.play("error", -5.0)
 		return
-	_prism_stock -= 1
+	_skill_stocks["prism"] = maxi(0, int(_skill_stocks["prism"]) - 1)
 	_update_hud()
 	var best_col: int = MatchEngine.most_common_color(_grid, _mask, _rows, _cols)
 	var targets: Array = []
@@ -1303,8 +1347,27 @@ func _on_booster_prism() -> void:
 			if _is_active(r, c) and int(_grid[r][c]) == best_col:
 				targets.append(Vector2i(r, c))
 	if not targets.is_empty():
+		var br: Rect2 = _board_rect()
+		var mid: Vector2 = br.position + br.size * 0.5
 		Sfx.play("rainbow")
+		_vfx.add_ring(mid, Color(1.0, 0.72, 0.14), 210.0, 0.58)
+		_vfx.spawn_confetti(br, 36)
+		_vfx.show_callout("PRISM BLAST!", Color(1.0, 0.58, 0.12))
 		_execute_clear_cells(targets, 0, {})
+
+func _on_booster_moves() -> void:
+	if _busy or _game_ended or int(_skill_stocks.get("moves", 0)) <= 0:
+		Sfx.play("error", -5.0)
+		return
+	_skill_stocks["moves"] = maxi(0, int(_skill_stocks["moves"]) - 1)
+	_moves_left += 3
+	Sfx.play("chime")
+	var br: Rect2 = _board_rect()
+	var mid: Vector2 = br.position + br.size * 0.5
+	_vfx.add_ring(mid, Color(0.16, 0.84, 0.48), 170.0, 0.50)
+	_vfx.spawn_confetti(br, 30)
+	_vfx.show_callout("+3 LANGKAH!", Color(0.12, 0.80, 0.44))
+	_update_hud()
 
 func _update_hud() -> void:
 	if _level_lbl != null:
@@ -1321,15 +1384,10 @@ func _update_hud() -> void:
 	for i in range(mini(3, _star_lbls.size())):
 		var lit: bool = _score >= int(_star_thresholds[i])
 		(_star_lbls[i] as Label).add_theme_color_override("font_color", Color(1.0, 0.78, 0.08) if lit else Color(0.80, 0.68, 0.74))
-	if _hammer_btn != null:
-		_hammer_btn.text = "PILIH GEM!" if _hammer_mode else "HAMMER (%d)" % _hammer_stock
-		_hammer_btn.disabled = _hammer_stock <= 0
-	if _shuffle_btn != null:
-		_shuffle_btn.text = "SHUFFLE (%d)" % _shuffle_stock
-		_shuffle_btn.disabled = _shuffle_stock <= 0
-	if _prism_btn != null:
-		_prism_btn.text = "PRISM (%d)" % _prism_stock
-		_prism_btn.disabled = _prism_stock <= 0
+	for sk_id in _skill_btns.keys():
+		var sb_n: Control = _skill_btns[sk_id] as Control
+		if sb_n != null and sb_n.has_method("set_state"):
+			sb_n.call("set_state", int(_skill_stocks.get(sk_id, 0)), _active_skill == String(sk_id))
 
 	if _obj_box != null:
 		for ch in _obj_box.get_children():
