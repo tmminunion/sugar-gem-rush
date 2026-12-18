@@ -121,7 +121,7 @@ func _build_ui() -> void:
 
 	# 1. Top Hero Candy-Esports Mission Banner (2 Baris: Bar Progres + Tray Misi Besar + Maskot Kila)
 	var banner_host := Control.new()
-	banner_host.custom_minimum_size = Vector2(0, 168)
+	banner_host.custom_minimum_size = Vector2(0, 188)
 	banner_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root.add_child(banner_host)
 
@@ -200,7 +200,7 @@ func _build_ui() -> void:
 
 	var mv_card := PanelContainer.new()
 	mv_card.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.96, 0.18, 0.50), Color(1.0, 0.92, 0.96), 24, 3, 10.0, 4.0, 6))
-	mv_card.custom_minimum_size = Vector2(92, 78)
+	mv_card.custom_minimum_size = Vector2(92, 94)
 	hero_row.add_child(mv_card)
 
 	var mv_vb := VBoxContainer.new()
@@ -214,13 +214,13 @@ func _build_ui() -> void:
 	var mission_tray := PanelContainer.new()
 	mission_tray.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mission_tray.clip_contents = true
-	mission_tray.custom_minimum_size = Vector2(0, 78)
-	mission_tray.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(1.0, 0.97, 0.94, 0.99), Color(0.96, 0.58, 0.78), 24, 3, 10.0, 6.0, 6))
+	mission_tray.custom_minimum_size = Vector2(0, 94)
+	mission_tray.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.99, 0.98, 1.0, 0.99), Color(0.68, 0.44, 0.94), 24, 3, 8.0, 4.0, 6))
 	hero_row.add_child(mission_tray)
 
 	_obj_box = HBoxContainer.new()
 	_obj_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_obj_box.add_theme_constant_override("separation", 8)
+	_obj_box.add_theme_constant_override("separation", 6)
 	mission_tray.add_child(_obj_box)
 
 	var kila_portrait := HudMission.KilaPortrait.new()

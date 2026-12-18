@@ -13,31 +13,27 @@ class BannerBackdrop extends Control:
 		var h: float = size.y
 		if w <= 2.0 or h <= 2.0:
 			return
-		# Latar pink pastel lembut + garis diagonal candy
+		# Latar Kaca Kristal Lavender-Pearl Original Kilara (bukan belang permen)
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(1.0, 0.86, 0.93, 0.98)
+		sb.bg_color = Color(0.95, 0.90, 0.99, 0.97)
 		sb.corner_radius_bottom_left = 30
 		sb.corner_radius_bottom_right = 30
 		sb.border_width_bottom = 5
-		sb.border_color = Color(0.95, 0.42, 0.68, 0.96)
-		sb.shadow_color = Color(0.24, 0.10, 0.28, 0.24)
+		sb.border_color = Color(0.64, 0.34, 0.92, 0.95)
+		sb.shadow_color = Color(0.16, 0.08, 0.32, 0.26)
 		sb.shadow_size = 10
 		sb.shadow_offset = Vector2(0, 4)
 		draw_style_box(sb, Rect2(Vector2.ZERO, Vector2(w, h - 4.0)))
 
-		# Garis diagonal lembut gaya permen
-		var stripe_col := Color(1.0, 0.93, 0.97, 0.55)
-		var step: float = 52.0
-		var x: float = -h
-		while x < w + h:
-			var poly := PackedVector2Array([
-				Vector2(x, 0.0),
-				Vector2(x + 22.0, 0.0),
-				Vector2(x + 22.0 + h * 0.55, h - 8.0),
-				Vector2(x + h * 0.55, h - 8.0),
-			])
-			draw_colored_polygon(poly, stripe_col)
-			x += step
+		# Facet cahaya kristal diagonal halus di kiri & kanan banner
+		var facet_l := PackedVector2Array([
+			Vector2(0.0, 0.0), Vector2(w * 0.28, 0.0), Vector2(w * 0.14, h - 8.0), Vector2(0.0, h - 8.0)
+		])
+		draw_colored_polygon(facet_l, Color(1.0, 1.0, 1.0, 0.30))
+		var facet_r := PackedVector2Array([
+			Vector2(w * 0.78, 0.0), Vector2(w, 0.0), Vector2(w, h - 8.0), Vector2(w * 0.66, h - 8.0)
+		])
+		draw_colored_polygon(facet_r, Color(0.84, 0.72, 1.0, 0.24))
 
 		# Kilau lembut di tepi atas & bawah
 		draw_rect(Rect2(0, 0, w, 14.0), Color(1.0, 1.0, 1.0, 0.32), true)
@@ -59,7 +55,7 @@ class MissionTile extends Control:
 		tex = p_tex
 		compact = p_compact
 		urgent = p_urgent
-		var dim: float = 46.0 if compact else 56.0
+		var dim: float = 64.0 if compact else 78.0
 		custom_minimum_size = Vector2(dim, dim)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		queue_redraw()
@@ -79,7 +75,7 @@ class MissionTile extends Control:
 		draw_circle(ctr, r + 3.0, bg_tint)
 
 		if (kind == "gem" or kind == "blocker") and tex != null:
-			var isz: float = minf(w, h) * 0.84
+			var isz: float = minf(w, h) * 0.94
 			var rect := Rect2(ctr - Vector2(isz * 0.5, isz * 0.5), Vector2(isz, isz))
 			draw_texture_rect(tex, rect, false, Color(1, 1, 1, 0.55 if done else 1.0))
 		elif kind == "ice":
@@ -147,15 +143,17 @@ class MissionTile extends Control:
 			draw_polyline(chk, Color(1.0, 1.0, 1.0), 3.0, true)
 		else:
 			var txt: String = str(count)
-			var fsz: int = 19 if compact else 22
+			var fsz: int = 23 if compact else 26
 			var font: Font = ThemeDB.fallback_font
-			var tx: float = w - 34.0
-			var ty: float = h - 4.0
-			var outline_col := Color(1.0, 1.0, 1.0, 0.98)
-			var fill_col := Color(0.92, 0.10, 0.20) if urgent else Color(0.10, 0.24, 0.52)
-			for off in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2), Vector2(-1.5, -1.5), Vector2(1.5, 1.5), Vector2(-1.5, 1.5), Vector2(1.5, -1.5)]:
-				draw_string(font, Vector2(tx, ty) + off, txt, HORIZONTAL_ALIGNMENT_RIGHT, 34.0, fsz, outline_col)
-			draw_string(font, Vector2(tx, ty), txt, HORIZONTAL_ALIGNMENT_RIGHT, 34.0, fsz, fill_col)
+			var tx: float = w - 42.0
+			var ty: float = h - 3.0
+			var outline_col := Color(0.18, 0.08, 0.34, 0.98) if not urgent else Color(0.45, 0.04, 0.10, 0.98)
+			var fill_col := Color(1.0, 0.36, 0.42) if urgent else Color(1.0, 0.96, 0.72)
+			# Ekstrusi 3D mini & outline tebal gaya anime agar angka sangat terbaca
+			draw_string_outline(font, Vector2(tx, ty + 2.5), txt, HORIZONTAL_ALIGNMENT_RIGHT, 42.0, fsz, 6, Color(0.12, 0.04, 0.24, 0.75))
+			draw_string_outline(font, Vector2(tx, ty), txt, HORIZONTAL_ALIGNMENT_RIGHT, 42.0, fsz, 6, outline_col)
+			draw_string(font, Vector2(tx, ty - 1.0), txt, HORIZONTAL_ALIGNMENT_RIGHT, 42.0, fsz, Color(1.0, 1.0, 1.0, 0.95))
+			draw_string(font, Vector2(tx, ty), txt, HORIZONTAL_ALIGNMENT_RIGHT, 42.0, fsz, fill_col)
 
 
 class KilaPortrait extends Control:

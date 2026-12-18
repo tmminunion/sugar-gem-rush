@@ -1,5 +1,6 @@
 class_name BoardVfx
 extends RefCounted
+const AnimeText = preload("res://scripts/board/CandyModalFrame.gd")
 # BoardVfx.gd — Modul VFX papan hidup & variatif: tumbling 3D confetti, shockwave rings, 4-point star sparkles,
 # crystal shards, ambient fairy dust, laser beams, flying target gems, floating score, & callout zona atas.
 
@@ -298,38 +299,47 @@ func draw_foreground(canvas: Control, br: Rect2, tex_comet: Texture2D, shake: Ve
 			canvas.draw_circle(pp, s * a, pc)
 			canvas.draw_circle(pp - Vector2(1.5, 1.5), s * 0.35 * a, Color(1, 1, 1, a * 0.7))
 
-	# 5. Floating score kecil & tegas
+	# 5. Floating Score & Status Pop-Up Gaya 3D Anime-Pop (ekstrusi + outline tebal)
 	for pop_v in popups:
 		var po: Dictionary = pop_v as Dictionary
-		var a: float = clampf(float(po["life"]) / float(po["max_life"]), 0.0, 1.0)
+		var prog_p: float = 1.0 - clampf(float(po["life"]) / float(po["max_life"]), 0.0, 1.0)
+		var a: float = clampf(float(po["life"]) / (float(po["max_life"]) * 0.45), 0.0, 1.0)
+		var pop_scale: float = 1.0 + sin(minf(prog_p * 5.0, 1.0) * PI) * 0.26
+		var txt_p: String = String(po["text"])
+		var is_big: bool = txt_p.find("x") >= 0 or txt_p.find("!") >= 0
+		var fsz_p: int = int(round((26.0 if is_big else 21.0) * pop_scale))
 		var tc: Color = po["col"] as Color
-		tc.a = a * 0.96
+		var face_p: Color = Color(1.0, 0.94, 0.46) if (tc.r > 0.95 and tc.g > 0.95 and tc.b > 0.95) else tc.lightened(0.14)
+		var out_p: Color = face_p.darkened(0.68)
+		var ext_p: Color = face_p.darkened(0.32)
 		var pp: Vector2 = (po["pos"] as Vector2) + shake
-		canvas.draw_string(font, pp + Vector2(-54, 1.8), String(po["text"]), HORIZONTAL_ALIGNMENT_CENTER, 108, 18, Color(0.14, 0.08, 0.26, a * 0.78))
-		canvas.draw_string(font, pp + Vector2(-55, 0), String(po["text"]), HORIZONTAL_ALIGNMENT_CENTER, 108, 18, tc)
+		AnimeText.draw_anime_3d_text(canvas, font, pp, txt_p, fsz_p, face_p, out_p, ext_p, a, 3.8 if is_big else 3.0, 6 if is_big else 5)
 
-	# 6. Callout di ZONA ATAS papan (dengan pop elastis!)
+	# 6. Callout Kombo & Spesial Gaya 3D Anime-Pop (tanpa kotak putih kaku, dengan kilau anime!)
 	if callout_timer > 0.0 and callout_text != "":
 		var prog: float = 1.0 - clampf(callout_timer / callout_max, 0.0, 1.0)
-		var fade_in: float = clampf(prog / 0.16, 0.0, 1.0)
-		var fade_out: float = clampf(callout_timer / 0.36, 0.0, 1.0)
+		var fade_in: float = clampf(prog / 0.14, 0.0, 1.0)
+		var fade_out: float = clampf(callout_timer / 0.32, 0.0, 1.0)
 		var ca: float = minf(fade_in, fade_out)
-		var fsz: int = 26
-		var tw: float = font.get_string_size(callout_text, HORIZONTAL_ALIGNMENT_CENTER, -1, fsz).x
-		var pw: float = clampf(tw + 48.0, 180.0, canvas.size.x - 36.0)
-		var ph: float = 44.0
-		var bx: float = (canvas.size.x - pw) * 0.5
-		var top_y: float = clampf(br.position.y - ph - 12.0, 8.0, maxf(8.0, br.position.y - 8.0))
-		var slide_y: float = (1.0 - fade_in) * 14.0
-		var pill_r := Rect2(bx, top_y - slide_y, pw, ph)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(1.0, 0.98, 1.0, 0.96 * ca)
-		sb.border_color = Color(callout_col.r, callout_col.g, callout_col.b, 0.96 * ca)
-		sb.set_border_width_all(3)
-		sb.set_corner_radius_all(22)
-		sb.shadow_color = Color(0.14, 0.08, 0.28, 0.26 * ca)
-		sb.shadow_size = 8
-		sb.shadow_offset = Vector2(0, 3)
-		sb.draw(canvas.get_canvas_item(), pill_r)
-		var txt_c := Color(callout_col.r, callout_col.g, callout_col.b, ca)
-		canvas.draw_string(font, Vector2(bx, pill_r.position.y + 31.0), callout_text, HORIZONTAL_ALIGNMENT_CENTER, pw, fsz, txt_c)
+		var bounce: float = 1.0 + sin(minf(prog * 4.5, 1.0) * PI) * 0.24
+		var base_fsz: float = 38.0 * bounce
+		var fsz: int = clampi(int(round(base_fsz)), 22, 48)
+		var max_cw: float = maxf(200.0, canvas.size.x - 40.0)
+		while fsz > 22 and font.get_string_size(callout_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x > max_cw:
+			fsz -= 2
+		var cy: float = clampf(br.position.y - 30.0, 26.0, maxf(26.0, br.position.y - 24.0)) - (1.0 - fade_in) * 16.0
+		var center_c := Vector2(canvas.size.x * 0.5, cy)
+		# Pancaran sinar kilau anime halus di belakang huruf 3D
+		var tw_c: float = font.get_string_size(callout_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
+		for k in range(6):
+			var side: float = -1.0 if (k % 2 == 0) else 1.0
+			var sp_x: float = center_c.x + side * (tw_c * 0.46 + float(k / 2) * 16.0)
+			var sp_y: float = center_c.y + sin(_vfx_t * 6.0 + float(k) * 1.4) * 12.0
+			var sr: float = (6.5 + float(k % 3) * 2.2) * ca
+			var sc_col := Color(1.0, 0.96, 0.64, 0.92 * ca)
+			canvas.draw_line(Vector2(sp_x - sr, sp_y), Vector2(sp_x + sr, sp_y), sc_col, 2.6, true)
+			canvas.draw_line(Vector2(sp_x, sp_y - sr), Vector2(sp_x, sp_y + sr), sc_col, 2.6, true)
+		var c_face: Color = callout_col.lightened(0.16)
+		var c_out: Color = callout_col.darkened(0.68)
+		var c_ext: Color = callout_col.darkened(0.30)
+		AnimeText.draw_anime_3d_text(canvas, font, center_c, callout_text, fsz, c_face, c_out, c_ext, ca, 6.5, 8)

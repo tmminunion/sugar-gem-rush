@@ -18,12 +18,12 @@ var _chapter_lbl: Label = null
 var _play_btn: Button = null
 
 var _popup_dim: Control = null
-var _pop_title: Label = null
+var _pop_title: Control = null
 var _pop_sub: Label = null
 var _pop_meta: Label = null
-var _pop_stars: Label = null
+var _pop_stars: Control = null
 var _pop_play_btn: Button = null
-var _pop_missions_box: HBoxContainer = null
+var _pop_missions_box: HFlowContainer = null
 var _pop_card: Control = null
 var _toast_lbl: Label = null
 var _toast_tween: Tween = null
@@ -202,30 +202,39 @@ func _build_ui() -> void:
 func _build_level_popup() -> void:
 	_popup_dim = ColorRect.new()
 	_popup_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_popup_dim.color = Color(0.10, 0.08, 0.24, 0.66)
+	_popup_dim.color = Color(0.08, 0.05, 0.20, 0.72)
 	_popup_dim.visible = false
 	_popup_dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_popup_dim)
 
-	var modal: Dictionary = CandyModal.create_hanging_modal(_popup_dim, 624.0, Color(0.96, 0.26, 0.56), Color(1.0, 0.78, 0.88), 0.58, func():
+	var modal: Dictionary = CandyModal.create_hanging_modal(_popup_dim, 616.0, Color(0.58, 0.24, 0.90), Color(0.92, 0.72, 1.0), 0.72, func():
 		_popup_dim.visible = false
 	)
 	_pop_card = modal["card"] as Control
 	var vb: VBoxContainer = modal["vbox"] as VBoxContainer
 
-	_pop_sub = BoardUi.make_label("CHAPTER 1 · TAMAN KUARSA", 15, Color(0.28, 0.42, 0.72), HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 2)
-	vb.add_child(_pop_sub)
+	var sub_pill := PanelContainer.new()
+	sub_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	sub_pill.add_theme_stylebox_override("panel", _sweet_box(Color(0.95, 0.91, 1.0, 0.98), Color(0.76, 0.54, 0.96), 18, 2, 18.0, 5.0))
+	vb.add_child(sub_pill)
+	_pop_sub = BoardUi.make_label("CHAPTER 1 · TAMAN KUARSA", 15, Color(0.32, 0.20, 0.58), HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 2)
+	sub_pill.add_child(_pop_sub)
 
-	_pop_title = BoardUi.make_label("LEVEL 01 · TAMAN KUARSA", 34, Color(0.94, 0.14, 0.48), HORIZONTAL_ALIGNMENT_CENTER, Color(1.0, 1.0, 1.0), 5)
+	var title_3d := CandyModal.AnimeTitle.new()
+	title_3d.setup("LEVEL 01 · TAMAN KUARSA", 32, Color(0.98, 0.26, 0.60), Color(0.34, 0.06, 0.26), Color(0.74, 0.12, 0.42), 5.0, 6)
+	_pop_title = title_3d
 	vb.add_child(_pop_title)
 
-	_pop_stars = BoardUi.make_label("☆☆☆", 48, Color(1.0, 0.76, 0.08), HORIZONTAL_ALIGNMENT_CENTER, Color(0.54, 0.28, 0.04), 4)
+	var star_row := CandyModal.CrystalStars.new()
+	star_row.setup(0, 0.96)
+	star_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_pop_stars = star_row
 	vb.add_child(_pop_stars)
 
-	# Kotak Misi Visual Besar (pakai ikon 3D/vektor asli tanpa emoji rusak)
+	# Kotak Misi Kristal dengan HFlowContainer agar ikon besar tidak berdesakan
 	var mission_card := PanelContainer.new()
 	mission_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mission_card.add_theme_stylebox_override("panel", _sweet_box(Color(1.0, 0.96, 0.94, 0.98), Color(0.96, 0.66, 0.78), 22, 2, 18.0, 14.0))
+	mission_card.add_theme_stylebox_override("panel", _sweet_box(Color(1.0, 0.99, 1.0, 0.98), Color(0.86, 0.70, 0.98), 22, 2, 18.0, 14.0))
 	vb.add_child(mission_card)
 
 	var m_vb := VBoxContainer.new()
@@ -233,22 +242,24 @@ func _build_level_popup() -> void:
 	m_vb.add_theme_constant_override("separation", 10)
 	mission_card.add_child(m_vb)
 
-	m_vb.add_child(BoardUi.make_label("TARGET MISI LEVEL", 15, Color(0.56, 0.24, 0.40), HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 2))
+	m_vb.add_child(BoardUi.make_label("TARGET MISI LEVEL", 14, Color(0.46, 0.26, 0.62), HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 2))
 
-	_pop_missions_box = HBoxContainer.new()
-	_pop_missions_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_pop_missions_box.add_theme_constant_override("separation", 12)
+	_pop_missions_box = HFlowContainer.new()
+	_pop_missions_box.alignment = FlowContainer.ALIGNMENT_CENTER
+	_pop_missions_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pop_missions_box.add_theme_constant_override("h_separation", 12)
+	_pop_missions_box.add_theme_constant_override("v_separation", 10)
 	m_vb.add_child(_pop_missions_box)
 
-	_pop_meta = BoardUi.make_label("TARGET 7000  ·  22 MOVES", 17, Color(0.32, 0.24, 0.46), HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 2)
+	_pop_meta = BoardUi.make_label("TARGET 7000  ·  22 MOVES", 16, Color(0.32, 0.24, 0.50), HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 2)
 	_pop_meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	m_vb.add_child(_pop_meta)
 
 	var spc := Control.new()
-	spc.custom_minimum_size = Vector2(0, 6)
+	spc.custom_minimum_size = Vector2(0, 8)
 	vb.add_child(spc)
 
-	_pop_play_btn = CandyModal.glossy_pill_btn("MAIN! ▶", Color(0.98, 0.14, 0.50), Color(1.0, 0.80, 0.90), 28, Vector2(340, 74))
+	_pop_play_btn = CandyModal.glossy_pill_btn("MAIN LEVEL 01", Color(0.54, 0.22, 0.92), Color(0.92, 0.78, 1.0), 26, Vector2(340, 70))
 	_pop_play_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_pop_play_btn.pressed.connect(func():
 		Sfx.play("click")
@@ -285,11 +296,8 @@ func _open_level_popup(level_id: int) -> void:
 	var best: int = SaveData.get_best_score(level_id)
 
 	_pop_sub.text = "CHAPTER %d · %s" % [int(ch.get("chapter", 1)), String(ch.get("title", "TAMAN KUARSA"))]
-	_pop_title.text = "LEVEL %02d · %s" % [level_id, String(lv.get("name", "KILARA STAGE"))]
-	var star_str: String = ""
-	for i in range(3):
-		star_str += "★" if i < stars else "☆"
-	_pop_stars.text = star_str
+	_pop_title.call("set_text_value", "LEVEL %02d · %s" % [level_id, String(lv.get("name", "KILARA STAGE")).to_upper()])
+	_pop_stars.call("set_earned", stars)
 
 	if _pop_missions_box != null:
 		for ch_n in _pop_missions_box.get_children():
@@ -337,7 +345,7 @@ func _open_level_popup(level_id: int) -> void:
 	if best > 0:
 		extras.append("BEST %d" % best)
 	_pop_meta.text = "   ·   ".join(extras)
-	_pop_play_btn.text = "MAIN LV %02d ▶" % level_id
+	_pop_play_btn.text = "MAIN LEVEL %02d" % level_id
 	_popup_dim.visible = true
 	if _pop_card != null:
 		_pop_card.modulate.a = 0.0
