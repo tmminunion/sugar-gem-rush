@@ -1,6 +1,6 @@
 extends Node
-# LevelCatalog.gd — 20 level handcrafted (data/levels.json) + generator tak terbatas dengan Siklus 10-Level:
-# Digit 1-5: EASY (Santai) | Digit 6-7: SUSAH (Tantangan Seru +40% Koin) | Digit 8-9: LUMAYAN (+20% Koin) | Digit 0: BONUS (Pesta Kombo 2x Koin)
+# LevelCatalog.gd — 20 level handcrafted (data/levels.json) + generator tak terbatas dengan Siklus 5 Tingkatan (per 10 level):
+# 1-3: MUDAH | 4-5: SEDANG (+15% Koin) | 6-7: SULIT (+35% Koin) | 8-9: SANGAT SULIT (+65% Koin) | 0: BONUS (Pesta Kombo 2x Koin)
 
 const SagaBiomes = preload("res://scripts/saga/SagaBiomes.gd")
 const BoardShapesRef = preload("res://scripts/board/BoardShapes.gd")
@@ -67,28 +67,36 @@ func get_difficulty_info(level_id: int) -> Dictionary:
 			"short": "BONUS",
 			"label": "LEVEL BONUS · 2x KOIN",
 			"coin_mult": 2.0,
-			"color": Color(0.92, 0.62, 0.04),
+			"color": Color(0.90, 0.60, 0.04),
+		}
+	if d == 8 or d == 9:
+		return {
+			"key": "very_hard",
+			"short": "S.SULIT",
+			"label": "SANGAT SULIT · +65% KOIN",
+			"coin_mult": 1.65,
+			"color": Color(0.68, 0.08, 0.42),
 		}
 	if d == 6 or d == 7:
 		return {
 			"key": "hard",
-			"short": "SUSAH",
-			"label": "SUSAH · +40% KOIN",
-			"coin_mult": 1.4,
-			"color": Color(0.88, 0.14, 0.36),
+			"short": "SULIT",
+			"label": "SULIT · +35% KOIN",
+			"coin_mult": 1.35,
+			"color": Color(0.90, 0.18, 0.30),
 		}
-	if d == 8 or d == 9:
+	if d == 4 or d == 5:
 		return {
 			"key": "medium",
-			"short": "LUMAYAN",
-			"label": "LUMAYAN · +20% KOIN",
-			"coin_mult": 1.2,
-			"color": Color(0.90, 0.44, 0.08),
+			"short": "SEDANG",
+			"label": "SEDANG · +15% KOIN",
+			"coin_mult": 1.15,
+			"color": Color(0.88, 0.46, 0.06),
 		}
 	return {
 		"key": "easy",
-		"short": "SANTAI",
-		"label": "SANTAI",
+		"short": "MUDAH",
+		"label": "MUDAH",
 		"coin_mult": 1.0,
 		"color": Color(0.14, 0.66, 0.36),
 	}
@@ -150,13 +158,13 @@ func get_level(level_id: int) -> Dictionary:
 			"rows": 7,
 			"cols": 7,
 			"colors": 4,
-			"moves": 22,
-			"target_score": 8000,
-			"stars": [8000, 12000, 17500],
-			"collect": {"0": 18},
+			"moves": 24,
+			"target_score": 11000,
+			"stars": [11000, 16000, 23000],
+			"collect": {"0": 26},
 			"ice_count": 0,
 			"blocker_count": 0,
-			"special_target": 1,
+			"special_target": 2,
 		}
 
 	var base_count: int = all_lv.size()
@@ -172,7 +180,6 @@ func get_level(level_id: int) -> Dictionary:
 	var shape_idx: int = (lv_num * 5 + loop_tier * 3) % all_shapes.size()
 	var shape_name: String = all_shapes[shape_idx]
 	if diff_key == "bonus":
-		# Level bonus selalu pakai papan lebar terbuka agar kombo meledak maksimal!
 		var wide_shapes: Array[String] = ["rect", "octa", "bridge", "arch"]
 		shape_name = wide_shapes[(int(lv_num / 10)) % wide_shapes.size()]
 	var tight_shapes: Array[String] = ["diamond", "hourglass", "donut", "cross_step", "heart", "butterfly", "checker_void"]
@@ -180,8 +187,8 @@ func get_level(level_id: int) -> Dictionary:
 
 	var mild_step: int = mini(5, loop_tier)
 	var colors: int = 5
-	var moves: int = 25
-	var target_score: int = 26000
+	var moves: int = 26
+	var target_score: int = 28000
 	var new_collect: Dictionary = {}
 	var ice_count: int = 0
 	var blocker_count: int = 0
@@ -192,88 +199,105 @@ func get_level(level_id: int) -> Dictionary:
 	var bomb_timer: int = 15
 
 	if diff_key == "bonus":
-		# Digit 0 (10, 20, 30, ...): PESTA KOMBO BONUS — 4 warna, 0 rintangan berat, 2x koin!
+		# Digit 0 (10, 20, 30, ...): PESTA KOMBO BONUS — 4 warna, 0 rintangan berat, target panen besar biar asyik lama, 2x koin!
 		colors = 4
-		moves = clampi(27 + mini(3, mild_step), 27, 30)
-		target_score = clampi(int(round((24000.0 + float(mild_step) * 3500.0) / 500.0)) * 500, 24000, 44000)
-	elif diff_key == "hard":
-		# Digit 6 & 7: SUSAH — menantang & strategis tapi tetap adil (5 warna, 72%+ papan terbuka)
+		moves = clampi(28 + mini(4, mild_step), 28, 32)
+		target_score = clampi(int(round((32000.0 + float(mild_step) * 4000.0) / 500.0)) * 500, 32000, 54000)
+	elif diff_key == "very_hard":
+		# Digit 8 & 9: SANGAT SULIT — puncak tantangan sebelum Bonus! Intens & strategis tapi tetap adil (5 warna, >=68% papan terbuka)
 		colors = 5
-		moves = clampi(25 + mini(3, int(mild_step / 2)), 25, 28)
-		target_score = clampi(int(round((32000.0 + float(mild_step) * 4500.0) / 500.0)) * 500, 32000, 56000)
-	elif diff_key == "medium":
-		# Digit 8 & 9: LUMAYAN — tantangan menengah-atas sebelum Bonus
-		colors = 4 if is_tight else 5
+		moves = clampi(27 + mini(3, int(mild_step / 2)), 27, 30)
+		target_score = clampi(int(round((44000.0 + float(mild_step) * 5500.0) / 500.0)) * 500, 44000, 74000)
+	elif diff_key == "hard":
+		# Digit 6 & 7: SULIT — menantang & padat, butuh kombo special
+		colors = 5
 		moves = clampi(26 + mini(3, int(mild_step / 2)), 26, 29)
-		target_score = clampi(int(round((27000.0 + float(mild_step) * 3800.0) / 500.0)) * 500, 27000, 46000)
+		target_score = clampi(int(round((36000.0 + float(mild_step) * 4500.0) / 500.0)) * 500, 36000, 60000)
+	elif diff_key == "medium":
+		# Digit 4 & 5: SEDANG — naik tempo, mulai butuh rencana
+		colors = 4 if is_tight else 5
+		moves = clampi(26 + mini(2, int(mild_step / 2)), 26, 28)
+		target_score = clampi(int(round((29000.0 + float(mild_step) * 3800.0) / 500.0)) * 500, 29000, 49000)
 	else:
-		# Digit 1-5: EASY (SANTAI) — enak mengalir tapi tidak terlalu singkat
-		colors = 4 if (is_tight or d <= 2) else 5
-		moves = clampi(24 + mini(3, int(mild_step / 2)), 24, 27)
-		target_score = clampi(int(round((21000.0 + float(mild_step) * 3200.0) / 500.0)) * 500, 21000, 38000)
+		# Digit 1-3: MUDAH — santai tapi tetap panjang & berisi (tidak cepat selesai)
+		colors = 4 if (is_tight or d == 1) else 5
+		moves = clampi(25 + mini(2, int(mild_step / 2)), 25, 27)
+		target_score = clampi(int(round((24000.0 + float(mild_step) * 3200.0) / 500.0)) * 500, 24000, 42000)
 
 	var c0: int = (lv_num * 3 + loop_tier) % colors
 	var c1: int = (c0 + 1 + (lv_num % maxi(1, colors - 1))) % colors
 
 	if diff_key == "bonus":
-		new_collect[str(c0)] = clampi(26 + mild_step * 2, 26, 36)
-		new_collect[str(c1)] = clampi(24 + mild_step * 2, 24, 34)
-		special_target = clampi(3 + int(mild_step / 2), 3, 5)
+		new_collect[str(c0)] = clampi(38 + mild_step * 2, 38, 48)
+		new_collect[str(c1)] = clampi(36 + mild_step * 2, 36, 46)
+		special_target = clampi(4 + int(mild_step / 2), 4, 6)
+	elif diff_key == "very_hard":
+		if d == 8:
+			# Sangat Sulit A (Digit 8): Benteng Gletser + Blocker + Gembok + 1 Bom + Panen 2 Warna
+			new_collect[str(c0)] = clampi(38 + mild_step * 2, 38, 48)
+			new_collect[str(c1)] = clampi(34 + mild_step * 2, 34, 44)
+			ice_count = clampi(14 + mild_step, 14, 19)
+			blocker_count = clampi(7 + int(mild_step / 2), 7, 9)
+			lock_count = clampi(5 + int(mild_step / 2), 5, 7)
+			bomb_count = 1
+			bomb_timer = 12
+			special_target = 4
+		else:
+			# Sangat Sulit B (Digit 9): Krisis Slime Aktif + Gembok + Blocker + 2 Bom Timer 11-12
+			new_collect[str(c0)] = clampi(40 + mild_step * 2, 40, 50)
+			lock_count = clampi(6 + int(mild_step / 2), 6, 8)
+			slime_count = clampi(6 + int(mild_step / 2), 6, 8)
+			blocker_count = clampi(5 + int(mild_step / 2), 5, 7)
+			bomb_count = 2
+			bomb_timer = clampi(12 - int(mild_step >= 2), 11, 12)
+			special_target = 4
 	elif diff_key == "hard":
 		if d == 6:
-			# Susah Tipe A: Gletser + Blocker + Panen 2 Warna + Special
-			new_collect[str(c0)] = clampi(26 + mild_step * 2, 26, 36)
-			new_collect[str(c1)] = clampi(24 + mild_step * 2, 24, 34)
-			ice_count = clampi(10 + mild_step, 10, 15)
-			blocker_count = clampi(5 + int(mild_step / 2), 5, 7)
-			special_target = clampi(2 + int(mild_step / 2), 2, 4)
-		else:
-			# Susah Tipe B (Digit 7): Gembok + Slime + Bom Adil (timer 12-13)
-			new_collect[str(c0)] = clampi(26 + mild_step * 2, 26, 36)
-			lock_count = clampi(5 + int(mild_step / 2), 5, 7)
-			slime_count = clampi(4 + int(mild_step / 2), 4, 6)
-			bomb_count = clampi(1 + int(mild_step >= 1), 1, 2)
-			bomb_timer = clampi(13 - int(mild_step >= 3), 12, 13)
-			special_target = 2
-	elif diff_key == "medium":
-		if d == 8:
-			# Lumayan Tipe A: Es + Blocker + Panen + Special
-			new_collect[str(c0)] = clampi(24 + mild_step * 2, 24, 32)
-			ice_count = clampi(8 + mild_step, 8, 12)
-			blocker_count = clampi(4 + int(mild_step / 2), 4, 6)
-			special_target = clampi(2 + int(mild_step / 2), 2, 4)
-		else:
-			# Lumayan Tipe B (Digit 9): Gembok/Slime + 1 Bom Adil + Special
-			new_collect[str(c0)] = clampi(24 + mild_step * 2, 24, 32)
-			if loop_tier % 2 == 0:
-				slime_count = clampi(3 + int(mild_step / 2), 3, 5)
-			else:
-				lock_count = clampi(4 + int(mild_step / 2), 4, 6)
-			bomb_count = 1
-			bomb_timer = clampi(14 - int(mild_step >= 3), 13, 14)
+			# Sulit A (Digit 6): Gletser + Blocker + Panen 2 Warna + Special
+			new_collect[str(c0)] = clampi(34 + mild_step * 2, 34, 44)
+			new_collect[str(c1)] = clampi(30 + mild_step * 2, 30, 40)
+			ice_count = clampi(12 + mild_step, 12, 16)
+			blocker_count = clampi(6 + int(mild_step / 2), 6, 8)
 			special_target = clampi(3 + int(mild_step / 2), 3, 4)
+		else:
+			# Sulit B (Digit 7): Gembok + Slime + Bom Timer 12-13 + Special
+			new_collect[str(c0)] = clampi(34 + mild_step * 2, 34, 44)
+			lock_count = clampi(6 + int(mild_step / 2), 6, 8)
+			slime_count = clampi(5 + int(mild_step / 2), 5, 7)
+			bomb_count = clampi(1 + int(mild_step >= 2), 1, 2)
+			bomb_timer = clampi(13 - int(mild_step >= 3), 12, 13)
+			special_target = 3
+	elif diff_key == "medium":
+		if d == 4:
+			# Sedang A (Digit 4): Es + Blocker + Panen + Special
+			new_collect[str(c0)] = clampi(30 + mild_step * 2, 30, 40)
+			ice_count = clampi(10 + mild_step, 10, 14)
+			blocker_count = clampi(5 + int(mild_step / 2), 5, 6)
+			special_target = 3
+		else:
+			# Sedang B (Digit 5): Panen 2 Warna + Gembok/Slime + Special
+			new_collect[str(c0)] = clampi(30 + mild_step * 2, 30, 38)
+			new_collect[str(c1)] = clampi(26 + mild_step * 2, 26, 36)
+			if loop_tier % 2 == 0:
+				lock_count = clampi(5 + int(mild_step / 2), 5, 6)
+			else:
+				slime_count = clampi(4 + int(mild_step / 2), 4, 5)
+			special_target = 3
 	else:
-		# Easy (Digit 1-5): Variasi 5 pola ringan-seru
+		# Mudah (Digit 1-3): Santai tapi target cukup penuh agar seru dimainkan
 		if d == 1:
-			new_collect[str(c0)] = clampi(22 + mild_step * 2, 22, 30)
-			new_collect[str(c1)] = clampi(18 + mild_step * 2, 18, 26)
+			new_collect[str(c0)] = clampi(28 + mild_step * 2, 28, 36)
+			new_collect[str(c1)] = clampi(24 + mild_step * 2, 24, 32)
 			special_target = 2
 		elif d == 2:
-			new_collect[str(c0)] = clampi(22 + mild_step * 2, 22, 30)
-			ice_count = clampi(6 + mild_step, 6, 10)
-			blocker_count = 3
-		elif d == 3:
-			new_collect[str(c0)] = clampi(20 + mild_step * 2, 20, 28)
-			lock_count = clampi(3 + int(mild_step / 2), 3, 5)
-			special_target = 2
-		elif d == 4:
-			new_collect[str(c0)] = clampi(22 + mild_step * 2, 22, 30)
-			ice_count = clampi(7 + mild_step, 7, 11)
+			new_collect[str(c0)] = clampi(28 + mild_step * 2, 28, 36)
+			ice_count = clampi(8 + mild_step, 8, 12)
+			blocker_count = 4
 			special_target = 2
 		else:
-			new_collect[str(c0)] = clampi(22 + mild_step * 2, 22, 30)
-			new_collect[str(c1)] = clampi(20 + mild_step * 2, 20, 28)
-			blocker_count = clampi(3 + int(mild_step / 2), 3, 5)
+			new_collect[str(c0)] = clampi(28 + mild_step * 2, 28, 36)
+			lock_count = clampi(4 + int(mild_step / 2), 4, 6)
+			special_target = 3
 
 	var star2: int = int(round((float(target_score) * 1.45) / 500.0)) * 500
 	var star3: int = int(round((float(target_score) * 2.10) / 500.0)) * 500

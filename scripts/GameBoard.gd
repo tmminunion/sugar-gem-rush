@@ -314,7 +314,7 @@ func start_level(lv_def: Dictionary) -> void:
 	_slime_total = maxi(0, int(_lv.get("slime_count", 0)))
 	_slime_left = 0
 	_bomb_total = maxi(0, int(_lv.get("bomb_count", 0)))
-	_bomb_timer_init = clampi(int(_lv.get("bomb_timer", 15)), 14, 18)
+	_bomb_timer_init = clampi(int(_lv.get("bomb_timer", 14)), 11, 18)
 	_bomb_exploded = false
 	_slime_cleared_this_turn = false
 	_slime_idle_turns = 0
@@ -381,10 +381,10 @@ func _init_board_data() -> void:
 		_vis_pos.append(vp)
 		_vis_scale.append(vs)
 
-	# Batas kepadatan rintangan sesuai siklus kesulitan (Easy 18%, Medium 23%, Hard 28%, Bonus 10%)
+	# Batas kepadatan rintangan sesuai 5 tingkatan (Mudah 18%, Sedang 22%, Sulit 27%, Sangat Sulit 32%, Bonus 8%)
 	var n_active: int = maxi(1, active_coords.size())
 	var diff_k: String = String(_lv.get("difficulty", "easy"))
-	var budget_ratio: float = 0.28 if diff_k == "hard" else (0.23 if diff_k == "medium" else (0.10 if diff_k == "bonus" else 0.18))
+	var budget_ratio: float = 0.32 if diff_k == "very_hard" else (0.27 if diff_k == "hard" else (0.22 if diff_k == "medium" else (0.08 if diff_k == "bonus" else 0.18)))
 	var hard_budget: int = maxi(3, int(floor(float(n_active) * budget_ratio)))
 
 	if _ice_total > 0:
@@ -949,7 +949,10 @@ func _challenge_turn_tick() -> void:
 		_slime_idle_turns = 0
 	else:
 		_slime_idle_turns += 1
-	if not _bomb_exploded and _slime_left > 0 and _slime_left < 7 and _slime_idle_turns >= 2:
+	var is_vh: bool = String(_lv.get("difficulty", "easy")) == "very_hard"
+	var slime_cap: int = 9 if is_vh else 7
+	var slime_idle_need: int = 1 if is_vh else 2
+	if not _bomb_exploded and _slime_left > 0 and _slime_left < slime_cap and _slime_idle_turns >= slime_idle_need:
 		_slime_idle_turns = 0
 		var spread_cands: Array = []
 		for r in range(_rows):
@@ -1249,7 +1252,7 @@ func _apply_gravity_and_refill() -> void:
 
 func _pick_refill_color() -> int:
 	var diff_k: String = String(_lv.get("difficulty", "easy"))
-	var bias: float = 0.08 if diff_k == "hard" else (0.12 if diff_k == "medium" else (0.24 if diff_k == "bonus" else 0.16))
+	var bias: float = 0.04 if diff_k == "very_hard" else (0.07 if diff_k == "hard" else (0.11 if diff_k == "medium" else (0.22 if diff_k == "bonus" else 0.14)))
 	if not _collect_targets.is_empty() and randf() < bias:
 		var need: Array[int] = []
 		for k in _collect_targets.keys():
@@ -1587,7 +1590,7 @@ func _update_hud() -> void:
 		var d_short: String = String(_lv.get("diff_short", ""))
 		var d_key: String = String(_lv.get("difficulty", "easy"))
 		_level_lbl.text = ("LV %02d · %s" % [int(_lv.get("id", 1)), d_short]) if d_key != "easy" and d_short != "" else ("LV %02d" % int(_lv.get("id", 1)))
-		var lv_col: Color = Color(0.84, 0.12, 0.34) if d_key == "hard" else (Color(0.84, 0.42, 0.06) if d_key == "medium" else (Color(0.76, 0.48, 0.02) if d_key == "bonus" else Color(0.76, 0.14, 0.48)))
+		var lv_col: Color = Color(0.64, 0.06, 0.40) if d_key == "very_hard" else (Color(0.88, 0.14, 0.28) if d_key == "hard" else (Color(0.86, 0.44, 0.06) if d_key == "medium" else (Color(0.76, 0.48, 0.02) if d_key == "bonus" else Color(0.14, 0.62, 0.34))))
 		_level_lbl.add_theme_color_override("font_color", lv_col)
 	if _moves_lbl != null:
 		_moves_lbl.text = str(_moves_left)
