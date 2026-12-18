@@ -14,14 +14,23 @@ func _ready() -> void:
 	add_child(_player)
 	call_deferred("_init_audio")
 
+const BGM_OGG_PATH: String = "res://assets/audio/bgm_kilara.ogg"
+
 func _init_audio() -> void:
-	_tracks["lobby"] = _build_waltz_track(false)
-	_tracks["game"] = _build_waltz_track(true)
+	var loaded_ogg: AudioStream = null
+	if ResourceLoader.exists(BGM_OGG_PATH):
+		loaded_ogg = load(BGM_OGG_PATH) as AudioStream
+		if loaded_ogg is AudioStreamOggVorbis:
+			(loaded_ogg as AudioStreamOggVorbis).loop = true
+	if loaded_ogg != null:
+		_tracks["lobby"] = loaded_ogg
+		_tracks["game"] = loaded_ogg
+	else:
+		_tracks["lobby"] = _build_waltz_track(false)
+		_tracks["game"] = _build_waltz_track(true)
 	play_track("lobby")
 
 func play_track(track_name: String) -> void:
-	if _current_track == track_name and _player != null and _player.playing:
-		return
 	_current_track = track_name
 	var sd: Node = get_node_or_null("/root/SaveData")
 	if sd != null and not bool(sd.get("bgm_enabled")):
@@ -29,10 +38,16 @@ func play_track(track_name: String) -> void:
 			_player.stop()
 		return
 	var st: AudioStream = _tracks.get(track_name, null) as AudioStream
-	if st != null and _player != null:
-		_player.stream = st
-		_player.volume_db = -12.5 if track_name == "game" else -10.5
-		_player.play()
+	if st == null or _player == null:
+		return
+	var target_db: float = -12.5 if track_name == "game" else -9.5
+	if _player.stream == st and _player.playing:
+		var tw := create_tween()
+		tw.tween_property(_player, "volume_db", target_db, 0.35)
+		return
+	_player.stream = st
+	_player.volume_db = target_db
+	_player.play()
 
 func apply_enabled(enabled: bool) -> void:
 	if _player == null:
