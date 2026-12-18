@@ -1604,9 +1604,10 @@ func _draw_board() -> void:
 			_board_canvas.draw_line(cell_r.position + Vector2(8, 3), cell_r.position + Vector2(cell_r.size.x - 8, 3), Color(1.0, 1.0, 1.0, 0.72), 2.2, true)
 
 			if bool(_ice[r][c]):
-				BoardUi.draw_rounded_box(_board_canvas, cell_r, Color(0.46, 0.88, 1.0, 0.56), Color(1.0, 1.0, 1.0, 0.98), 11, 3)
-				_board_canvas.draw_line(cell_r.position + Vector2(8, 7), cell_r.position + Vector2(cell_r.size.x * 0.55, 7), Color(1, 1, 1, 0.95), 3.2, true)
-				_board_canvas.draw_line(cell_r.position + Vector2(9, cell_r.size.y * 0.46), cell_r.position + Vector2(cell_r.size.x * 0.42, 10), Color(1, 1, 1, 0.75), 2.4, true)
+				# Lapisan dasar es glasier tebal & kontras tinggi terhadap ubin pearl-cream
+				BoardUi.draw_rounded_box(_board_canvas, cell_r, Color(0.14, 0.74, 1.0, 0.86), Color(0.06, 0.44, 0.80, 0.98), 11, 4)
+				var inner_ice := Rect2(cell_r.position + Vector2(4, 4), cell_r.size - Vector2(8, 8))
+				BoardUi.draw_rounded_box(_board_canvas, inner_ice, Color(0.56, 0.92, 1.0, 0.52), Color(0.94, 0.99, 1.0, 0.95), 8, 2)
 
 	# 3. Starbursts di belakang kristal
 	_vfx.draw_bursts(_board_canvas, cw, shake, _t)
@@ -1714,6 +1715,25 @@ func _draw_board() -> void:
 					var yy: float = ctr.y + draw_h * off
 					_board_canvas.draw_line(Vector2(ctr.x - draw_w * 0.35, yy), Vector2(ctr.x + draw_w * 0.35, yy), Color(0.32, 0.94, 1.0, 0.55), 7.0, true)
 					_board_canvas.draw_line(Vector2(ctr.x - draw_w * 0.33, yy), Vector2(ctr.x + draw_w * 0.33, yy), Color(1.0, 1.0, 1.0, 0.96), 3.5, true)
+
+			if bool(_ice[r][c]):
+				# Lapisan kaca es kristal + sudut beku DI ATAS gem agar es langsung terlihat jelas!
+				var irect := Rect2(br.position.x + float(c) * cw + 2.0 + shake.x, br.position.y + float(r) * ch + 2.0 + shake.y, cw - 4.0, ch - 4.0)
+				BoardUi.draw_rounded_box(_board_canvas, irect, Color(0.42, 0.88, 1.0, 0.22), Color(0.86, 0.98, 1.0, 0.96), 11, 3)
+				var cs: float = minf(irect.size.x, irect.size.y) * 0.24
+				var frost_col := Color(0.86, 0.98, 1.0, 0.88)
+				# 4 sudut kristal es memeluk tepi sel
+				_board_canvas.draw_colored_polygon(PackedVector2Array([irect.position + Vector2(3, 3), irect.position + Vector2(3 + cs, 3), irect.position + Vector2(3, 3 + cs)]), frost_col)
+				_board_canvas.draw_colored_polygon(PackedVector2Array([Vector2(irect.end.x - 3, irect.position.y + 3), Vector2(irect.end.x - 3 - cs, irect.position.y + 3), Vector2(irect.end.x - 3, irect.position.y + 3 + cs)]), frost_col)
+				_board_canvas.draw_colored_polygon(PackedVector2Array([Vector2(irect.position.x + 3, irect.end.y - 3), Vector2(irect.position.x + 3 + cs, irect.end.y - 3), Vector2(irect.position.x + 3, irect.end.y - 3 - cs)]), frost_col)
+				_board_canvas.draw_colored_polygon(PackedVector2Array([irect.end - Vector2(3, 3), irect.end - Vector2(3 + cs, 3), irect.end - Vector2(3, 3 + cs)]), frost_col)
+				# Kilau garis es diagonal & kilap bintang salju berkedip
+				_board_canvas.draw_line(irect.position + Vector2(8, 14), irect.position + Vector2(20, 6), Color(1.0, 1.0, 1.0, 0.92), 3.0, true)
+				_board_canvas.draw_line(irect.end - Vector2(20, 7), irect.end - Vector2(7, 18), Color(1.0, 1.0, 1.0, 0.78), 2.4, true)
+				var glint: float = 0.50 + 0.50 * absf(sin(_t * 3.4 + float(r * 5 + c)))
+				var gp := irect.position + Vector2(irect.size.x - 11.0, 11.0)
+				_board_canvas.draw_line(gp + Vector2(-4.5, 0), gp + Vector2(4.5, 0), Color(1.0, 1.0, 1.0, glint), 2.0, true)
+				_board_canvas.draw_line(gp + Vector2(0, -4.5), gp + Vector2(0, 4.5), Color(1.0, 1.0, 1.0, glint), 2.0, true)
 
 			if bool(_locked[r][c]):
 				var lrect := Rect2(br.position.x + float(c) * cw + 3.0 + shake.x, br.position.y + float(r) * ch + 3.0 + shake.y, cw - 6.0, ch - 6.0)

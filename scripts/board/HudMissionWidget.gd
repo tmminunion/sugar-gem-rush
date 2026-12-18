@@ -79,15 +79,27 @@ class MissionTile extends Control:
 			var rect := Rect2(ctr - Vector2(isz * 0.5, isz * 0.5), Vector2(isz, isz))
 			draw_texture_rect(tex, rect, false, Color(1, 1, 1, 0.55 if done else 1.0))
 		elif kind == "ice":
-			var b := Rect2(ctr - Vector2(r * 0.82, r * 0.82), Vector2(r * 1.64, r * 1.64))
+			var b := Rect2(ctr - Vector2(r * 0.88, r * 0.88), Vector2(r * 1.76, r * 1.76))
 			var sb := StyleBoxFlat.new()
-			sb.bg_color = Color(0.56, 0.90, 1.0, 0.92)
-			sb.border_color = Color(0.92, 0.99, 1.0)
+			sb.bg_color = Color(0.18, 0.76, 1.0, 0.98)
+			sb.border_color = Color(0.06, 0.42, 0.78, 0.98)
 			sb.set_border_width_all(3)
-			sb.set_corner_radius_all(8)
+			sb.set_corner_radius_all(10)
 			draw_style_box(sb, b)
-			draw_line(b.position + Vector2(5, 6), b.position + Vector2(b.size.x * 0.62, 6), Color(1, 1, 1, 0.92), 3.0, true)
-			draw_line(b.position + Vector2(6, b.size.y * 0.48), b.position + Vector2(b.size.x * 0.45, b.size.y * 0.14), Color(1, 1, 1, 0.75), 2.2, true)
+			var bi := Rect2(b.position + Vector2(3, 3), b.size - Vector2(6, 6))
+			var sbi := StyleBoxFlat.new()
+			sbi.bg_color = Color(0.58, 0.92, 1.0, 0.55)
+			sbi.border_color = Color(0.94, 0.99, 1.0, 0.96)
+			sbi.set_border_width_all(2)
+			sbi.set_corner_radius_all(7)
+			draw_style_box(sbi, bi)
+			# Kristal salju 6-ujung putih tegas di tengah kubus es
+			var sr_i: float = r * 0.48
+			for k in range(3):
+				var ang_i: float = float(k) * (PI / 3.0)
+				var dv_i := Vector2(cos(ang_i), sin(ang_i)) * sr_i
+				draw_line(ctr - dv_i, ctr + dv_i, Color(1.0, 1.0, 1.0, 0.96), 2.8, true)
+			draw_circle(ctr, r * 0.16, Color(1.0, 1.0, 1.0, 0.98))
 		elif kind == "lock":
 			var b2 := Rect2(ctr - Vector2(r * 0.80, r * 0.80), Vector2(r * 1.60, r * 1.60))
 			var sb2 := StyleBoxFlat.new()
