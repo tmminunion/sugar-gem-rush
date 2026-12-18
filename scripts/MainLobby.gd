@@ -4,6 +4,9 @@ extends Control
 signal play_level_requested(level_id: int)
 
 const SagaMapCanvasScript = preload("res://scripts/SagaMapCanvas.gd")
+const CandyModal = preload("res://scripts/board/CandyModalFrame.gd")
+const BoardUi = preload("res://scripts/board/BoardUiTheme.gd")
+const HudMission = preload("res://scripts/board/HudMissionWidget.gd")
 
 var _selected_level: int = 1
 var _map: Control = null
@@ -20,6 +23,8 @@ var _pop_sub: Label = null
 var _pop_meta: Label = null
 var _pop_stars: Label = null
 var _pop_play_btn: Button = null
+var _pop_missions_box: HBoxContainer = null
+var _pop_card: Control = null
 var _toast_lbl: Label = null
 var _toast_tween: Tween = null
 
@@ -119,19 +124,19 @@ func _build_ui() -> void:
 	_coins_lbl = _make_label("◈ 500", 16, Color(1.0, 1.0, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	coin_pill.add_child(_coins_lbl)
 
-	_sfx_btn = _sweet_btn("🔊" if SaveData.sfx_enabled else "🔇", Color(0.95, 0.28, 0.56), Color(1.0, 0.84, 0.92), 16, Vector2(46, 42))
+	_sfx_btn = _sweet_btn("SFX" if SaveData.sfx_enabled else "MUTE", Color(0.95, 0.28, 0.56) if SaveData.sfx_enabled else Color(0.58, 0.60, 0.70), Color(1.0, 0.84, 0.92), 12, Vector2(56, 40))
 	_sfx_btn.pressed.connect(func():
 		var on: bool = SaveData.toggle_sfx()
-		_sfx_btn.text = "🔊" if on else "🔇"
+		_sfx_btn.text = "SFX" if on else "MUTE"
 		if on:
 			Sfx.play("click")
 	)
 	hdr.add_child(_sfx_btn)
 
-	_bgm_btn = _sweet_btn("🎵" if SaveData.bgm_enabled else "🚫", Color(0.56, 0.30, 0.90), Color(0.90, 0.82, 1.0), 16, Vector2(46, 42))
+	_bgm_btn = _sweet_btn("BGM" if SaveData.bgm_enabled else "OFF", Color(0.56, 0.30, 0.90) if SaveData.bgm_enabled else Color(0.58, 0.60, 0.70), Color(0.90, 0.82, 1.0), 12, Vector2(56, 40))
 	_bgm_btn.pressed.connect(func():
 		var on: bool = SaveData.toggle_bgm()
-		_bgm_btn.text = "🎵" if on else "🚫"
+		_bgm_btn.text = "BGM" if on else "OFF"
 		Sfx.play("click")
 	)
 	hdr.add_child(_bgm_btn)
@@ -197,71 +202,60 @@ func _build_ui() -> void:
 func _build_level_popup() -> void:
 	_popup_dim = ColorRect.new()
 	_popup_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_popup_dim.color = Color(0.12, 0.08, 0.24, 0.56)
+	_popup_dim.color = Color(0.10, 0.08, 0.24, 0.66)
 	_popup_dim.visible = false
 	_popup_dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_popup_dim)
 
-	var cc := CenterContainer.new()
-	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_popup_dim.add_child(cc)
-
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(540, 0)
-	card.add_theme_stylebox_override("panel", _sweet_box(Color(1.0, 0.97, 0.99, 0.98), Color(1.0, 0.44, 0.72), 32, 4, 24.0, 22.0))
-	cc.add_child(card)
-
-	var vb := VBoxContainer.new()
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 12)
-	card.add_child(vb)
-
-	var gem_row := HBoxContainer.new()
-	gem_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	gem_row.add_theme_constant_override("separation", 10)
-	vb.add_child(gem_row)
-	for ci in range(5):
-		var p: String = "res://assets/gems/gem_%d.png" % ci
-		if ResourceLoader.exists(p):
-			var tr := TextureRect.new()
-			tr.texture = load(p) as Texture2D
-			tr.custom_minimum_size = Vector2(44, 44)
-			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			gem_row.add_child(tr)
-
-	_pop_sub = _make_label("CHAPTER 1 · TAMAN KUARSA", 14, Color(0.24, 0.52, 0.78), HORIZONTAL_ALIGNMENT_CENTER)
-	vb.add_child(_pop_sub)
-
-	_pop_title = _make_label("LEVEL 01 · BERRY GARDEN", 26, Color(0.84, 0.14, 0.44), HORIZONTAL_ALIGNMENT_CENTER)
-	vb.add_child(_pop_title)
-
-	_pop_stars = _make_label("☆☆☆", 28, Color(1.0, 0.74, 0.12), HORIZONTAL_ALIGNMENT_CENTER)
-	vb.add_child(_pop_stars)
-
-	_pop_meta = _make_label("TARGET 7000 · 22 MOVES", 15, Color(0.26, 0.34, 0.54), HORIZONTAL_ALIGNMENT_CENTER)
-	_pop_meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vb.add_child(_pop_meta)
-
-	var btn_row := HBoxContainer.new()
-	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	btn_row.add_theme_constant_override("separation", 14)
-	vb.add_child(btn_row)
-
-	var close_btn := _sweet_btn("TUTUP", Color(0.58, 0.62, 0.74), Color(0.88, 0.90, 0.96), 17, Vector2(150, 56))
-	close_btn.pressed.connect(func():
-		Sfx.play("click")
+	var modal: Dictionary = CandyModal.create_hanging_modal(_popup_dim, 624.0, Color(0.96, 0.26, 0.56), Color(1.0, 0.78, 0.88), 0.58, func():
 		_popup_dim.visible = false
 	)
-	btn_row.add_child(close_btn)
+	_pop_card = modal["card"] as Control
+	var vb: VBoxContainer = modal["vbox"] as VBoxContainer
 
-	_pop_play_btn = _sweet_btn("PLAY ▶", Color(0.16, 0.78, 0.38), Color(0.84, 1.0, 0.88), 22, Vector2(240, 56))
+	_pop_sub = BoardUi.make_label("CHAPTER 1 · TAMAN KUARSA", 15, Color(0.28, 0.42, 0.72), HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 2)
+	vb.add_child(_pop_sub)
+
+	_pop_title = BoardUi.make_label("LEVEL 01 · TAMAN KUARSA", 34, Color(0.94, 0.14, 0.48), HORIZONTAL_ALIGNMENT_CENTER, Color(1.0, 1.0, 1.0), 5)
+	vb.add_child(_pop_title)
+
+	_pop_stars = BoardUi.make_label("☆☆☆", 48, Color(1.0, 0.76, 0.08), HORIZONTAL_ALIGNMENT_CENTER, Color(0.54, 0.28, 0.04), 4)
+	vb.add_child(_pop_stars)
+
+	# Kotak Misi Visual Besar (pakai ikon 3D/vektor asli tanpa emoji rusak)
+	var mission_card := PanelContainer.new()
+	mission_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mission_card.add_theme_stylebox_override("panel", _sweet_box(Color(1.0, 0.96, 0.94, 0.98), Color(0.96, 0.66, 0.78), 22, 2, 18.0, 14.0))
+	vb.add_child(mission_card)
+
+	var m_vb := VBoxContainer.new()
+	m_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	m_vb.add_theme_constant_override("separation", 10)
+	mission_card.add_child(m_vb)
+
+	m_vb.add_child(BoardUi.make_label("TARGET MISI LEVEL", 15, Color(0.56, 0.24, 0.40), HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 2))
+
+	_pop_missions_box = HBoxContainer.new()
+	_pop_missions_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_pop_missions_box.add_theme_constant_override("separation", 12)
+	m_vb.add_child(_pop_missions_box)
+
+	_pop_meta = BoardUi.make_label("TARGET 7000  ·  22 MOVES", 17, Color(0.32, 0.24, 0.46), HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 2)
+	_pop_meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	m_vb.add_child(_pop_meta)
+
+	var spc := Control.new()
+	spc.custom_minimum_size = Vector2(0, 6)
+	vb.add_child(spc)
+
+	_pop_play_btn = CandyModal.glossy_pill_btn("MAIN! ▶", Color(0.98, 0.14, 0.50), Color(1.0, 0.80, 0.90), 28, Vector2(340, 74))
+	_pop_play_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_pop_play_btn.pressed.connect(func():
 		Sfx.play("click")
 		_popup_dim.visible = false
 		play_level_requested.emit(_selected_level)
 	)
-	btn_row.add_child(_pop_play_btn)
+	vb.add_child(_pop_play_btn)
 
 func _refresh_hud() -> void:
 	if _stars_lbl != null:
@@ -297,30 +291,58 @@ func _open_level_popup(level_id: int) -> void:
 		star_str += "★" if i < stars else "☆"
 	_pop_stars.text = star_str
 
+	if _pop_missions_box != null:
+		for ch_n in _pop_missions_box.get_children():
+			ch_n.queue_free()
+		var items: Array = []
+		var col_raw: Variant = lv.get("collect", {})
+		if col_raw is Dictionary:
+			for k in (col_raw as Dictionary).keys():
+				var ci: int = int(k)
+				var gp: String = "res://assets/gems/gem_%d.png" % ci
+				var gtex: Texture2D = load(gp) as Texture2D if ResourceLoader.exists(gp) else null
+				items.append({"kind": "gem", "count": int((col_raw as Dictionary)[k]), "tex": gtex})
+		var ice_c: int = int(lv.get("ice_count", 0))
+		if ice_c > 0:
+			items.append({"kind": "ice", "count": ice_c, "tex": null})
+		var blk_c: int = int(lv.get("blocker_count", 0))
+		if blk_c > 0:
+			var btex: Texture2D = load("res://assets/gems/blocker_licorice.png") as Texture2D if ResourceLoader.exists("res://assets/gems/blocker_licorice.png") else null
+			items.append({"kind": "blocker", "count": blk_c, "tex": btex})
+		var sp_c: int = int(lv.get("special_target", 0))
+		if sp_c > 0:
+			items.append({"kind": "special", "count": sp_c, "tex": null})
+		var lock_c: int = int(lv.get("lock_count", 0))
+		if lock_c > 0:
+			items.append({"kind": "lock", "count": lock_c, "tex": null})
+		var slime_c: int = int(lv.get("slime_count", 0))
+		if slime_c > 0:
+			items.append({"kind": "slime", "count": slime_c, "tex": null})
+		var bomb_c: int = int(lv.get("bomb_count", 0))
+		if bomb_c > 0:
+			items.append({"kind": "bomb", "count": bomb_c, "tex": null})
+		if items.is_empty():
+			items.append({"kind": "score", "count": int(lv.get("target_score", 7000)), "tex": null})
+		var is_cmp: bool = items.size() >= 5
+		for it_v in items:
+			var it: Dictionary = it_v as Dictionary
+			var tile := HudMission.MissionTile.new()
+			tile.setup(String(it["kind"]), int(it["count"]), false, it["tex"] as Texture2D, is_cmp, false)
+			_pop_missions_box.add_child(tile)
+
 	var extras: Array[String] = [
+		"%d LANGKAH" % int(lv.get("moves", 22)),
 		"SKOR %d" % int(lv.get("target_score", 7000)),
-		"%d MOVES" % int(lv.get("moves", 22)),
 	]
-	var ice_c: int = int(lv.get("ice_count", 0))
-	var blk_c: int = int(lv.get("blocker_count", 0))
-	if ice_c > 0:
-		extras.append("❄ %d ES" % ice_c)
-	if blk_c > 0:
-		extras.append("■ %d BLOK" % blk_c)
-	var lock_c: int = int(lv.get("lock_count", 0))
-	var slime_c: int = int(lv.get("slime_count", 0))
-	var bomb_c: int = int(lv.get("bomb_count", 0))
-	if lock_c > 0:
-		extras.append("⛓ %d LOCK" % lock_c)
-	if slime_c > 0:
-		extras.append("🍯 %d SLIME" % slime_c)
-	if bomb_c > 0:
-		extras.append("💣 %d BOM" % bomb_c)
 	if best > 0:
 		extras.append("BEST %d" % best)
-	_pop_meta.text = "  ·  ".join(extras)
-	_pop_play_btn.text = "PLAY LV %02d ▶" % level_id
+	_pop_meta.text = "   ·   ".join(extras)
+	_pop_play_btn.text = "MAIN LV %02d ▶" % level_id
 	_popup_dim.visible = true
+	if _pop_card != null:
+		_pop_card.modulate.a = 0.0
+		var tw := create_tween()
+		tw.tween_property(_pop_card, "modulate:a", 1.0, 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func _show_toast(msg: String) -> void:
 	var tp: Control = find_child("ToastPanel", true, false) as Control
