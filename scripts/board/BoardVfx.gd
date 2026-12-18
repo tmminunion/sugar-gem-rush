@@ -108,8 +108,8 @@ func spawn_confetti_burst(pos: Vector2, count: int = 18) -> void:
 func add_burst(pos: Vector2, col: Color, dur: float = 0.44) -> void:
 	bursts.append({"pos": pos, "life": dur, "max_life": dur, "col": col})
 
-func add_laser(p0: Vector2, p1: Vector2, col: Color, dur: float = 0.40) -> void:
-	lasers.append({"p0": p0, "p1": p1, "col": col, "life": dur, "max_life": dur})
+func add_laser(p0: Vector2, p1: Vector2, col: Color, dur: float = 0.44, width_mult: float = 1.0) -> void:
+	lasers.append({"p0": p0, "p1": p1, "col": col, "life": dur, "max_life": dur, "wmult": width_mult})
 
 func add_popup(pos: Vector2, txt: String, col: Color, dur: float = 0.95) -> void:
 	popups.append({"pos": pos, "text": txt, "col": col, "life": dur, "max_life": dur})
@@ -236,15 +236,26 @@ func draw_foreground(canvas: Control, br: Rect2, tex_comet: Texture2D, shake: Ve
 		canvas.draw_arc(rp, rad, 0.0, TAU, 36, Color(rc.r, rc.g, rc.b, a * 0.78), maxf(2.0, 7.0 * a), true)
 		canvas.draw_arc(rp, rad * 0.88, 0.0, TAU, 32, Color(1.0, 1.0, 1.0, a * 0.55), maxf(1.2, 3.0 * a), true)
 
-	# 2. Nova Laser Beams
+	# 2. Radiant Crystal Laser & Prism Energy Beams (dengan jejak bintang berkilau!)
 	for l_v in lasers:
 		var l: Dictionary = l_v as Dictionary
 		var a: float = clampf(float(l["life"]) / float(l["max_life"]), 0.0, 1.0)
+		var wm: float = float(l.get("wmult", 1.0))
 		var p0: Vector2 = (l["p0"] as Vector2) + shake
 		var p1: Vector2 = (l["p1"] as Vector2) + shake
 		var lc: Color = l["col"] as Color
-		canvas.draw_line(p0, p1, Color(lc.r, lc.g, lc.b, a * 0.52), 30.0 * a)
-		canvas.draw_line(p0, p1, Color(1.0, 1.0, 1.0, a * 0.96), 11.0 * a)
+		canvas.draw_line(p0, p1, Color(lc.r, lc.g, lc.b, a * 0.34), 42.0 * wm * a)
+		canvas.draw_line(p0, p1, Color(lc.r, lc.g, lc.b, a * 0.72), 22.0 * wm * a)
+		canvas.draw_line(p0, p1, Color(1.0, 1.0, 1.0, a * 0.98), 9.5 * wm * a)
+		# Kilau bintang 4-ujung di sepanjang jalur sinar laser
+		var segs: int = clampi(int(p0.distance_to(p1) / 56.0), 3, 12)
+		for si in range(segs):
+			var frac: float = (float(si) + 0.5) / float(segs)
+			var sp: Vector2 = p0.lerp(p1, frac) + Vector2(sin(_vfx_t * 18.0 + float(si) * 2.1), cos(_vfx_t * 15.0 + float(si) * 1.7)) * (6.0 * wm)
+			var sr: float = (7.0 + 4.0 * wm) * a
+			canvas.draw_line(sp + Vector2(-sr, 0), sp + Vector2(sr, 0), Color(1.0, 1.0, 0.92, a * 0.92), 2.4, true)
+			canvas.draw_line(sp + Vector2(0, -sr), sp + Vector2(0, sr), Color(1.0, 1.0, 0.92, a * 0.92), 2.4, true)
+		canvas.draw_circle(p1, 14.0 * wm * a, Color(1.0, 1.0, 1.0, a * 0.80))
 
 	# 3. Flying target gems / comets menuju HUD atas dengan jejak kilau
 	for f_v in flying:

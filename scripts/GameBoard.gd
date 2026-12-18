@@ -77,6 +77,7 @@ var _hop_cell: Vector2i = Vector2i(-1, -1)
 var _hop_t: float = 0.0
 var _hop_cd: float = 1.6
 var _moves_made: int = 0
+var _stars_earned_live: int = 0
 var _rush_given: int = 0
 var _frost_every: int = 0
 var _frost_added: int = 0
@@ -266,6 +267,7 @@ func start_level(lv_def: Dictionary) -> void:
 	_idle_time = 0.0
 	_hint_pair.clear()
 	_moves_made = 0
+	_stars_earned_live = 0
 	_rush_given = 0
 	_frost_added = 0
 	_frost_every = 4 if int(_lv.get("id", 1)) >= 8 else 0
@@ -672,6 +674,7 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 
 	var sp_a: int = int(_specials[a.x][a.y])
 	var sp_b: int = int(_specials[b.x][b.y])
+	var br_c: Rect2 = _board_rect()
 	if sp_a == MatchEngine.SP_PRISM or sp_b == MatchEngine.SP_PRISM:
 		_moves_left = maxi(0, _moves_left - 1)
 		_moves_made += 1
@@ -683,37 +686,162 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 		var p_ctr: Vector2 = _cell_center(prism_pos.x, prism_pos.y)
 		var cells: Array = [a, b]
 		if sp_a == MatchEngine.SP_PRISM and sp_b == MatchEngine.SP_PRISM:
+			# PRISM + PRISM: GALAXY WIPE seluruh papan + sinar pelangi + hujan confetti!
+			var mid_b: Vector2 = br_c.position + br_c.size * 0.5
+			_vfx.add_ring(mid_b, Color(1.0, 0.30, 0.72), 260.0, 0.65)
+			_vfx.add_ring(mid_b, Color(0.24, 0.90, 1.0), 210.0, 0.55)
+			_vfx.spawn_confetti(br_c, 54)
 			for r in range(_rows):
 				for c in range(_cols):
-					if _is_active(r, c) and int(_grid[r][c]) >= 0:
-						cells.append(Vector2i(r, c))
+					if _is_active(r, c):
+						var cp_all := Vector2i(r, c)
+						if not cells.has(cp_all):
+							cells.append(cp_all)
+						if (r + c) % 3 == 0:
+							var rc: Color = EsportsTheme.GEM_COLORS[(r + c) % EsportsTheme.GEM_COLORS.size()] as Color
+							_vfx.add_laser(p_ctr, _cell_center(r, c), rc, 0.42, 0.75)
 			_specials[a.x][a.y] = MatchEngine.SP_NONE
 			_specials[b.x][b.y] = MatchEngine.SP_NONE
-			_vfx.show_callout("SUPER PRISM NOVA!", Color(1.0, 0.22, 0.62))
+			_vfx.show_callout("GALAXY WIPE!", Color(1.0, 0.22, 0.62))
+			Sfx.play("rainbow")
+			_vfx.add_shake(11.0)
+			await get_tree().create_timer(0.28).timeout
+			if not is_inside_tree():
+				return
+			await _execute_clear_cells(cells, 0, {})
+			return
 		else:
 			var tcol: int = int(_grid[other_pos.x][other_pos.y])
 			var gcol_p: Color = EsportsTheme.GEM_COLORS[clampi(tcol, 0, EsportsTheme.GEM_COLORS.size() - 1)] as Color
+			var matched_gems: Array = []
 			for r in range(_rows):
 				for c in range(_cols):
 					if _is_active(r, c) and int(_grid[r][c]) == tcol:
 						var cp_t := Vector2i(r, c)
+						matched_gems.append(cp_t)
 						if not cells.has(cp_t):
 							cells.append(cp_t)
-						_vfx.add_flying(p_ctr, _cell_center(r, c), gcol_p)
+						# Tembakkan sinar energi listrik kristal langsung dari Prism ke tiap gem target!
+						_vfx.add_laser(p_ctr, _cell_center(r, c), gcol_p, 0.46, 0.72)
+						_vfx.spawn_particles(_cell_center(r, c), gcol_p, 5)
 			_specials[prism_pos.x][prism_pos.y] = MatchEngine.SP_NONE
-			if other_sp == MatchEngine.SP_NONE:
+			_vfx.add_ring(p_ctr, gcol_p, 195.0, 0.56)
+			if other_sp != MatchEngine.SP_NONE:
+				# PRISM + SPESIAL: ubah SEMUA gem warna itu jadi spesial lalu ledakkan berantai!
+				for mp_v in matched_gems:
+					var mp: Vector2i = mp_v as Vector2i
+					if mp != prism_pos and int(_specials[mp.x][mp.y]) == MatchEngine.SP_NONE:
+						_specials[mp.x][mp.y] = other_sp
+						_vis_scale[mp.x][mp.y] = Vector2(1.48, 1.48)
+				_vfx.spawn_confetti(br_c, 46)
+				_vfx.show_callout("PRISM OVERDRIVE!", Color(1.0, 0.36, 0.78))
+				Sfx.play("rainbow")
+				_vfx.add_shake(10.0)
+				await get_tree().create_timer(0.36).timeout
+				if not is_inside_tree():
+					return
+			else:
 				_specials[other_pos.x][other_pos.y] = MatchEngine.SP_NONE
-			_vfx.show_callout("PRISM BURST!", Color(1.0, 0.25, 0.58))
-		Sfx.play("rainbow")
-		_vfx.add_shake(9.0)
-		await _execute_clear_cells(cells, 0, {})
-		return
+				_vfx.spawn_confetti_burst(p_ctr, 28)
+				_vfx.show_callout("PRISM BURST!", Color(1.0, 0.25, 0.58))
+				Sfx.play("rainbow")
+				_vfx.add_shake(8.5)
+				await get_tree().create_timer(0.22).timeout
+				if not is_inside_tree():
+					return
+			await _execute_clear_cells(cells, 0, {})
+			return
 
 	if sp_a != MatchEngine.SP_NONE and sp_b != MatchEngine.SP_NONE:
+		# PERPADUAN 2 SKILL SPESIAL (MEGA COMBO!)
 		_moves_left = maxi(0, _moves_left - 1)
 		_moves_made += 1
+		_special_done += 2
 		_update_hud()
-		await _execute_clear_cells([a, b], 0, {})
+		var pivot: Vector2i = b
+		var p_ctr2: Vector2 = _cell_center(pivot.x, pivot.y)
+		var combo_cells: Array = [a, b]
+		var has_nova: bool = (sp_a == MatchEngine.SP_NOVA or sp_b == MatchEngine.SP_NOVA)
+		var has_pulse: bool = (sp_a == MatchEngine.SP_PULSE or sp_b == MatchEngine.SP_PULSE)
+		var has_comet: bool = (sp_a == MatchEngine.SP_COMET or sp_b == MatchEngine.SP_COMET)
+		_specials[a.x][a.y] = MatchEngine.SP_NONE
+		_specials[b.x][b.y] = MatchEngine.SP_NONE
+
+		if has_nova and has_pulse:
+			# NOVA + PULSE = MEGA CROSS 3 BARIS x 3 KOLOM!
+			for d_off in [-1, 0, 1]:
+				var rr: int = pivot.x + d_off
+				if rr >= 0 and rr < _rows:
+					var cy_l: float = _cell_center(rr, pivot.y).y
+					_vfx.add_laser(Vector2(br_c.position.x, cy_l), Vector2(br_c.end.x, cy_l), Color(0.18, 0.86, 1.0), 0.52, 1.55)
+					for cc in range(_cols):
+						if _is_active(rr, cc) and not combo_cells.has(Vector2i(rr, cc)):
+							combo_cells.append(Vector2i(rr, cc))
+				var cc2: int = pivot.y + d_off
+				if cc2 >= 0 and cc2 < _cols:
+					var cx_l: float = _cell_center(pivot.x, cc2).x
+					_vfx.add_laser(Vector2(cx_l, br_c.position.y), Vector2(cx_l, br_c.end.y), Color(1.0, 0.44, 0.78), 0.52, 1.55)
+					for rr2 in range(_rows):
+						if _is_active(rr2, cc2) and not combo_cells.has(Vector2i(rr2, cc2)):
+							combo_cells.append(Vector2i(rr2, cc2))
+			_vfx.add_ring(p_ctr2, Color(0.20, 0.90, 1.0), 210.0, 0.56)
+			_vfx.add_ring(p_ctr2, Color(1.0, 0.78, 0.18), 150.0, 0.46)
+			_vfx.spawn_confetti(br_c, 42)
+			_vfx.show_callout("MEGA CROSS 3x3!", Color(0.14, 0.80, 1.0))
+			Sfx.play("laser")
+			_vfx.add_shake(10.0)
+		elif sp_a == MatchEngine.SP_PULSE and sp_b == MatchEngine.SP_PULSE:
+			# PULSE + PULSE = SUPERNOVA 5x5!
+			for dr in range(-2, 3):
+				for dc in range(-2, 3):
+					var np := Vector2i(pivot.x + dr, pivot.y + dc)
+					if _is_active(np.x, np.y) and not combo_cells.has(np):
+						combo_cells.append(np)
+			_vfx.add_ring(p_ctr2, Color(1.0, 0.46, 0.14), 230.0, 0.58)
+			_vfx.add_ring(p_ctr2, Color(1.0, 0.88, 0.24), 165.0, 0.48)
+			_vfx.spawn_confetti(br_c, 42)
+			_vfx.show_callout("SUPERNOVA 5x5!", Color(1.0, 0.44, 0.12))
+			Sfx.play("bomb")
+			_vfx.add_shake(10.5)
+		elif sp_a == MatchEngine.SP_NOVA and sp_b == MatchEngine.SP_NOVA:
+			# NOVA + NOVA = HYPER CROSS LASER!
+			_vfx.add_laser(Vector2(br_c.position.x, p_ctr2.y), Vector2(br_c.end.x, p_ctr2.y), Color(0.18, 0.88, 1.0), 0.52, 1.8)
+			_vfx.add_laser(Vector2(p_ctr2.x, br_c.position.y), Vector2(p_ctr2.x, br_c.end.y), Color(1.0, 0.34, 0.74), 0.52, 1.8)
+			for cc in range(_cols):
+				if _is_active(pivot.x, cc) and not combo_cells.has(Vector2i(pivot.x, cc)):
+					combo_cells.append(Vector2i(pivot.x, cc))
+			for rr in range(_rows):
+				if _is_active(rr, pivot.y) and not combo_cells.has(Vector2i(rr, pivot.y)):
+					combo_cells.append(Vector2i(rr, pivot.y))
+			_vfx.add_ring(p_ctr2, Color(0.20, 0.88, 1.0), 190.0, 0.52)
+			_vfx.spawn_confetti_burst(p_ctr2, 32)
+			_vfx.show_callout("HYPER CROSS!", Color(0.18, 0.82, 1.0))
+			Sfx.play("laser")
+			_vfx.add_shake(8.5)
+		elif has_comet:
+			# COMET + SPESIAL = METEOR 8-ARAH!
+			for dir_v in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
+				var dv: Vector2i = dir_v as Vector2i
+				var last_p: Vector2i = pivot
+				var cur_p: Vector2i = pivot + dv
+				while cur_p.x >= 0 and cur_p.x < _rows and cur_p.y >= 0 and cur_p.y < _cols:
+					if _is_active(cur_p.x, cur_p.y):
+						last_p = cur_p
+						if not combo_cells.has(cur_p):
+							combo_cells.append(cur_p)
+					cur_p += dv
+				if last_p != pivot:
+					_vfx.add_laser(p_ctr2, _cell_center(last_p.x, last_p.y), Color(1.0, 0.82, 0.22), 0.48, 1.1)
+			_vfx.add_ring(p_ctr2, Color(1.0, 0.82, 0.22), 210.0, 0.56)
+			_vfx.spawn_confetti(br_c, 40)
+			_vfx.show_callout("METEOR 8-ARAH!", Color(1.0, 0.72, 0.10))
+			Sfx.play("star")
+			_vfx.add_shake(9.5)
+
+		await get_tree().create_timer(0.14).timeout
+		if not is_inside_tree():
+			return
+		await _execute_clear_cells(combo_cells, 0, {})
 		return
 
 	var match_info: Dictionary = MatchEngine.find_all_matches(_grid, _mask, _rows, _cols, a, b)
@@ -1381,9 +1509,20 @@ func _update_hud() -> void:
 		var max_w: float = maxf(0.0, (_bar_track.size.x if _bar_track.size.x > 10.0 else 180.0) - 4.0)
 		_bar_fill.size.x = max_w * ratio
 		_bar_fill.color = Color(0.24, 0.78, 1.0).lerp(Color(1.0, 0.80, 0.16), ratio)
+	var cur_stars: int = 0
 	for i in range(mini(3, _star_lbls.size())):
 		var lit: bool = _score >= int(_star_thresholds[i])
+		if lit:
+			cur_stars += 1
 		(_star_lbls[i] as Label).add_theme_color_override("font_color", Color(1.0, 0.78, 0.08) if lit else Color(0.80, 0.68, 0.74))
+	if cur_stars > _stars_earned_live and not _game_ended and not _bonus_active:
+		_stars_earned_live = cur_stars
+		var br_st: Rect2 = _board_rect()
+		var top_burst := Vector2(br_st.position.x + br_st.size.x * 0.5, maxf(18.0, br_st.position.y - 26.0))
+		_vfx.add_ring(top_burst, Color(1.0, 0.82, 0.14), 160.0, 0.52)
+		_vfx.spawn_confetti_burst(top_burst, 24)
+		_vfx.show_callout("BINTANG %d!" % cur_stars, Color(1.0, 0.76, 0.08))
+		Sfx.play("star", -3.0)
 	for sk_id in _skill_btns.keys():
 		var sb_n: Control = _skill_btns[sk_id] as Control
 		if sb_n != null and sb_n.has_method("set_state"):
