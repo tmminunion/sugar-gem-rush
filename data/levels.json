@@ -1,24 +1,528 @@
 {
   "levels": [
-    {"id": 1, "name": "KILAU PERTAMA", "tier": "CRYSTAL", "shape": "cross_step", "rows": 7, "cols": 7, "colors": 4, "moves": 22, "target_score": 7000, "stars": [7000, 12000, 19000], "collect": {"0": 18}, "ice_count": 0, "blocker_count": 0, "special_target": 1, "lock_count": 0, "slime_count": 0, "bomb_count": 0, "bomb_timer": 10},
-    {"id": 2, "name": "EMBUN SAFIR", "tier": "CRYSTAL", "shape": "octagon", "rows": 7, "cols": 7, "colors": 4, "moves": 24, "target_score": 9500, "stars": [9500, 16000, 25000], "collect": {"1": 22}, "ice_count": 0, "blocker_count": 4, "special_target": 1, "lock_count": 0, "slime_count": 0, "bomb_count": 0, "bomb_timer": 10},
-    {"id": 3, "name": "TETES TOPAZ", "tier": "CRYSTAL", "shape": "diamond", "rows": 7, "cols": 7, "colors": 4, "moves": 25, "target_score": 12500, "stars": [12500, 21000, 32500], "collect": {"0": 18, "2": 18}, "ice_count": 0, "blocker_count": 4, "special_target": 2, "lock_count": 0, "slime_count": 0, "bomb_count": 0, "bomb_timer": 10},
-    {"id": 4, "name": "CINCIN KUARSA", "tier": "CRYSTAL", "shape": "donut", "rows": 7, "cols": 7, "colors": 4, "moves": 25, "target_score": 14500, "stars": [14500, 24000, 37000], "collect": {}, "ice_count": 8, "blocker_count": 4, "special_target": 2, "lock_count": 0, "slime_count": 0, "bomb_count": 0, "bomb_timer": 10},
-    {"id": 5, "name": "JAM PASIR PRISMA", "tier": "PRISM", "shape": "hourglass", "rows": 7, "cols": 7, "colors": 5, "moves": 25, "target_score": 19000, "stars": [19000, 31000, 47500], "collect": {"3": 22, "1": 18}, "ice_count": 4, "blocker_count": 2, "special_target": 2, "lock_count": 4, "slime_count": 0, "bomb_count": 0, "bomb_timer": 10},
-    {"id": 6, "name": "HATI AMETIS", "tier": "PRISM", "shape": "heart", "rows": 7, "cols": 7, "colors": 5, "moves": 26, "target_score": 22000, "stars": [22000, 36000, 55000], "collect": {"4": 24}, "ice_count": 6, "blocker_count": 4, "special_target": 2, "lock_count": 4, "slime_count": 0, "bomb_count": 0, "bomb_timer": 10},
-    {"id": 7, "name": "SAYAP KRISTAL", "tier": "PRISM", "shape": "butterfly", "rows": 7, "cols": 7, "colors": 5, "moves": 26, "target_score": 26000, "stars": [26000, 42000, 64000], "collect": {"0": 20, "2": 20}, "ice_count": 4, "blocker_count": 2, "special_target": 3, "lock_count": 2, "slime_count": 3, "bomb_count": 0, "bomb_timer": 10},
-    {"id": 8, "name": "MENARA KEMBAR", "tier": "PRISM", "shape": "twin_towers", "rows": 8, "cols": 8, "colors": 5, "moves": 27, "target_score": 32500, "stars": [32500, 52500, 80000], "collect": {"1": 24, "3": 22}, "ice_count": 6, "blocker_count": 4, "special_target": 3, "lock_count": 4, "slime_count": 4, "bomb_count": 0, "bomb_timer": 10},
-    {"id": 9, "name": "BENTENG KOMET", "tier": "PRISM", "shape": "castle", "rows": 8, "cols": 8, "colors": 5, "moves": 27, "target_score": 36000, "stars": [36000, 59000, 90000], "collect": {}, "ice_count": 10, "blocker_count": 4, "special_target": 3, "lock_count": 4, "slime_count": 0, "bomb_count": 1, "bomb_timer": 10},
-    {"id": 10, "name": "MAHKOTA KILARA", "tier": "ROYAL", "shape": "crown", "rows": 8, "cols": 8, "colors": 5, "moves": 28, "target_score": 44000, "stars": [44000, 71000, 107500], "collect": {"0": 24, "4": 24}, "ice_count": 8, "blocker_count": 4, "special_target": 3, "lock_count": 5, "slime_count": 4, "bomb_count": 1, "bomb_timer": 9},
-    {"id": 11, "name": "TANGGA KUIL", "tier": "ROYAL", "shape": "staircase", "rows": 8, "cols": 8, "colors": 5, "moves": 28, "target_score": 48000, "stars": [48000, 77500, 117500], "collect": {"2": 28, "3": 24}, "ice_count": 8, "blocker_count": 4, "special_target": 4, "lock_count": 5, "slime_count": 3, "bomb_count": 0, "bomb_timer": 10},
-    {"id": 12, "name": "PILAR ZAMRUD", "tier": "ROYAL", "shape": "checker_void", "rows": 8, "cols": 8, "colors": 5, "moves": 28, "target_score": 52500, "stars": [52500, 85000, 130000], "collect": {"1": 28}, "ice_count": 10, "blocker_count": 4, "special_target": 4, "lock_count": 4, "slime_count": 5, "bomb_count": 1, "bomb_timer": 9},
-    {"id": 13, "name": "JEMBATAN CAHAYA", "tier": "ROYAL", "shape": "h_bridge", "rows": 8, "cols": 8, "colors": 6, "moves": 30, "target_score": 59000, "stars": [59000, 95000, 145000], "collect": {"5": 26, "0": 26}, "ice_count": 8, "blocker_count": 4, "special_target": 4, "lock_count": 6, "slime_count": 0, "bomb_count": 1, "bomb_timer": 9},
-    {"id": 14, "name": "LABIRIN SILANG", "tier": "ROYAL", "shape": "maze_cross", "rows": 8, "cols": 8, "colors": 6, "moves": 30, "target_score": 66000, "stars": [66000, 107500, 165000], "collect": {"2": 26, "4": 26}, "ice_count": 8, "blocker_count": 4, "special_target": 4, "lock_count": 4, "slime_count": 5, "bomb_count": 2, "bomb_timer": 10},
-    {"id": 15, "name": "ORBIT RUBI", "tier": "MASTER", "shape": "donut", "rows": 8, "cols": 8, "colors": 6, "moves": 30, "target_score": 75000, "stars": [75000, 120000, 185000], "collect": {"1": 28, "5": 26}, "ice_count": 8, "blocker_count": 6, "special_target": 5, "lock_count": 6, "slime_count": 5, "bomb_count": 2, "bomb_timer": 9},
-    {"id": 16, "name": "KRISTAL BEKU", "tier": "MASTER", "shape": "hourglass", "rows": 8, "cols": 8, "colors": 6, "moves": 31, "target_score": 82500, "stars": [82500, 132500, 200000], "collect": {"3": 30}, "ice_count": 14, "blocker_count": 6, "special_target": 5, "lock_count": 6, "slime_count": 0, "bomb_count": 2, "bomb_timer": 9},
-    {"id": 17, "name": "MENARA KABUT", "tier": "MASTER", "shape": "twin_towers", "rows": 8, "cols": 8, "colors": 6, "moves": 31, "target_score": 91000, "stars": [91000, 147500, 225000], "collect": {"0": 28, "2": 28, "4": 24}, "ice_count": 8, "blocker_count": 6, "special_target": 5, "lock_count": 6, "slime_count": 6, "bomb_count": 2, "bomb_timer": 8},
-    {"id": 18, "name": "KASTIL AURORA", "tier": "MASTER", "shape": "castle", "rows": 8, "cols": 8, "colors": 6, "moves": 32, "target_score": 102500, "stars": [102500, 165000, 250000], "collect": {"1": 30, "5": 28}, "ice_count": 10, "blocker_count": 6, "special_target": 5, "lock_count": 7, "slime_count": 6, "bomb_count": 2, "bomb_timer": 8},
-    {"id": 19, "name": "LABIRIN NOVA", "tier": "LEGEND", "shape": "maze_cross", "rows": 8, "cols": 8, "colors": 6, "moves": 33, "target_score": 115000, "stars": [115000, 185000, 280000], "collect": {"0": 32, "3": 32}, "ice_count": 12, "blocker_count": 6, "special_target": 6, "lock_count": 8, "slime_count": 6, "bomb_count": 3, "bomb_timer": 9},
-    {"id": 20, "name": "TAHTA KILARA", "tier": "LEGEND", "shape": "crown", "rows": 8, "cols": 8, "colors": 6, "moves": 34, "target_score": 130000, "stars": [130000, 210000, 325000], "collect": {"0": 30, "1": 30, "2": 30}, "ice_count": 12, "blocker_count": 8, "special_target": 6, "lock_count": 8, "slime_count": 7, "bomb_count": 3, "bomb_timer": 8}
+    {
+      "id": 1,
+      "name": "KILAU PERTAMA",
+      "tier": "CRYSTAL",
+      "shape": "cross_step",
+      "rows": 7,
+      "cols": 7,
+      "colors": 4,
+      "moves": 24,
+      "target_score": 6000,
+      "stars": [
+        6000,
+        11000,
+        18000
+      ],
+      "collect": {
+        "0": 15
+      },
+      "ice_count": 0,
+      "blocker_count": 0,
+      "special_target": 1,
+      "lock_count": 0,
+      "slime_count": 0,
+      "bomb_count": 0,
+      "bomb_timer": 15
+    },
+    {
+      "id": 2,
+      "name": "EMBUN SAFIR",
+      "tier": "CRYSTAL",
+      "shape": "octagon",
+      "rows": 7,
+      "cols": 7,
+      "colors": 4,
+      "moves": 25,
+      "target_score": 8000,
+      "stars": [
+        8000,
+        14500,
+        22500
+      ],
+      "collect": {
+        "1": 18
+      },
+      "ice_count": 0,
+      "blocker_count": 3,
+      "special_target": 1,
+      "lock_count": 0,
+      "slime_count": 0,
+      "bomb_count": 0,
+      "bomb_timer": 15
+    },
+    {
+      "id": 3,
+      "name": "TETES TOPAZ",
+      "tier": "CRYSTAL",
+      "shape": "diamond",
+      "rows": 7,
+      "cols": 7,
+      "colors": 4,
+      "moves": 26,
+      "target_score": 10000,
+      "stars": [
+        10000,
+        17500,
+        27000
+      ],
+      "collect": {
+        "0": 15,
+        "2": 15
+      },
+      "ice_count": 0,
+      "blocker_count": 2,
+      "special_target": 1,
+      "lock_count": 0,
+      "slime_count": 0,
+      "bomb_count": 0,
+      "bomb_timer": 15
+    },
+    {
+      "id": 4,
+      "name": "CINCIN KUARSA",
+      "tier": "CRYSTAL",
+      "shape": "donut",
+      "rows": 7,
+      "cols": 7,
+      "colors": 4,
+      "moves": 26,
+      "target_score": 11500,
+      "stars": [
+        11500,
+        20000,
+        31000
+      ],
+      "collect": {},
+      "ice_count": 6,
+      "blocker_count": 2,
+      "special_target": 2,
+      "lock_count": 0,
+      "slime_count": 0,
+      "bomb_count": 0,
+      "bomb_timer": 15
+    },
+    {
+      "id": 5,
+      "name": "JAM PASIR PRISMA",
+      "tier": "PRISM",
+      "shape": "hourglass",
+      "rows": 7,
+      "cols": 7,
+      "colors": 4,
+      "moves": 26,
+      "target_score": 13500,
+      "stars": [
+        13500,
+        23000,
+        35500
+      ],
+      "collect": {
+        "3": 18
+      },
+      "ice_count": 0,
+      "blocker_count": 0,
+      "special_target": 2,
+      "lock_count": 3,
+      "slime_count": 0,
+      "bomb_count": 0,
+      "bomb_timer": 15
+    },
+    {
+      "id": 6,
+      "name": "HATI AMETIS",
+      "tier": "PRISM",
+      "shape": "heart",
+      "rows": 7,
+      "cols": 7,
+      "colors": 4,
+      "moves": 27,
+      "target_score": 15500,
+      "stars": [
+        15500,
+        26000,
+        40000
+      ],
+      "collect": {
+        "0": 18,
+        "3": 16
+      },
+      "ice_count": 5,
+      "blocker_count": 0,
+      "special_target": 0,
+      "lock_count": 0,
+      "slime_count": 0,
+      "bomb_count": 0,
+      "bomb_timer": 15
+    },
+    {
+      "id": 7,
+      "name": "SAYAP KRISTAL",
+      "tier": "PRISM",
+      "shape": "butterfly",
+      "rows": 7,
+      "cols": 7,
+      "colors": 4,
+      "moves": 27,
+      "target_score": 17000,
+      "stars": [
+        17000,
+        28500,
+        44000
+      ],
+      "collect": {
+        "2": 18
+      },
+      "ice_count": 0,
+      "blocker_count": 0,
+      "special_target": 2,
+      "lock_count": 0,
+      "slime_count": 3,
+      "bomb_count": 0,
+      "bomb_timer": 15
+    },
+    {
+      "id": 8,
+      "name": "MENARA KEMBAR",
+      "tier": "PRISM",
+      "shape": "twin_towers",
+      "rows": 8,
+      "cols": 8,
+      "colors": 5,
+      "moves": 28,
+      "target_score": 19500,
+      "stars": [
+        19500,
+        32500,
+        50000
+      ],
+      "collect": {
+        "1": 20
+      },
+      "ice_count": 6,
+      "blocker_count": 3,
+      "special_target": 0,
+      "lock_count": 0,
+      "slime_count": 0,
+      "bomb_count": 0,
+      "bomb_timer": 15
+    },
+    {
+      "id": 9,
+      "name": "BENTENG KOMET",
+      "tier": "PRISM",
+      "shape": "castle",
+      "rows": 8,
+      "cols": 8,
+      "colors": 5,
+      "moves": 28,
+      "target_score": 21500,
+      "stars": [
+        21500,
+        36000,
+        55000
+      ],
+      "collect": {
+        "0": 18
+      },
+      "ice_count": 0,
+      "blocker_count": 3,
+      "special_target": 0,
+      "lock_count": 0,
+      "slime_count": 0,
+      "bomb_count": 1,
+      "bomb_timer": 15
+    },
+    {
+      "id": 10,
+      "name": "MAHKOTA KILARA",
+      "tier": "ROYAL",
+      "shape": "crown",
+      "rows": 8,
+      "cols": 8,
+      "colors": 5,
+      "moves": 30,
+      "target_score": 24000,
+      "stars": [
+        24000,
+        40000,
+        62000
+      ],
+      "collect": {
+        "0": 18,
+        "4": 18
+      },
+      "ice_count": 6,
+      "blocker_count": 0,
+      "special_target": 2,
+      "lock_count": 0,
+      "slime_count": 0,
+      "bomb_count": 0,
+      "bomb_timer": 15
+    },
+    {
+      "id": 11,
+      "name": "TANGGA KUIL",
+      "tier": "ROYAL",
+      "shape": "staircase",
+      "rows": 8,
+      "cols": 8,
+      "colors": 5,
+      "moves": 29,
+      "target_score": 25000,
+      "stars": [
+        25000,
+        41500,
+        64000
+      ],
+      "collect": {
+        "2": 20
+      },
+      "ice_count": 0,
+      "blocker_count": 3,
+      "special_target": 0,
+      "lock_count": 4,
+      "slime_count": 0,
+      "bomb_count": 0,
+      "bomb_timer": 15
+    },
+    {
+      "id": 12,
+      "name": "PILAR ZAMRUD",
+      "tier": "ROYAL",
+      "shape": "checker_void",
+      "rows": 8,
+      "cols": 8,
+      "colors": 4,
+      "moves": 29,
+      "target_score": 26500,
+      "stars": [
+        26500,
+        44000,
+        68000
+      ],
+      "collect": {
+        "1": 20
+      },
+      "ice_count": 0,
+      "blocker_count": 0,
+      "special_target": 2,
+      "lock_count": 0,
+      "slime_count": 4,
+      "bomb_count": 0,
+      "bomb_timer": 15
+    },
+    {
+      "id": 13,
+      "name": "JEMBATAN CAHAYA",
+      "tier": "ROYAL",
+      "shape": "h_bridge",
+      "rows": 8,
+      "cols": 8,
+      "colors": 5,
+      "moves": 30,
+      "target_score": 28000,
+      "stars": [
+        28000,
+        46500,
+        72000
+      ],
+      "collect": {
+        "4": 20
+      },
+      "ice_count": 7,
+      "blocker_count": 0,
+      "special_target": 2,
+      "lock_count": 0,
+      "slime_count": 0,
+      "bomb_count": 0,
+      "bomb_timer": 15
+    },
+    {
+      "id": 14,
+      "name": "LABIRIN SILANG",
+      "tier": "ROYAL",
+      "shape": "maze_cross",
+      "rows": 8,
+      "cols": 8,
+      "colors": 5,
+      "moves": 30,
+      "target_score": 29500,
+      "stars": [
+        29500,
+        49000,
+        76000
+      ],
+      "collect": {
+        "2": 18
+      },
+      "ice_count": 0,
+      "blocker_count": 3,
+      "special_target": 0,
+      "lock_count": 0,
+      "slime_count": 0,
+      "bomb_count": 1,
+      "bomb_timer": 15
+    },
+    {
+      "id": 15,
+      "name": "ORBIT RUBI",
+      "tier": "MASTER",
+      "shape": "donut",
+      "rows": 8,
+      "cols": 8,
+      "colors": 4,
+      "moves": 30,
+      "target_score": 31000,
+      "stars": [
+        31000,
+        51500,
+        80000
+      ],
+      "collect": {
+        "1": 18,
+        "3": 18
+      },
+      "ice_count": 0,
+      "blocker_count": 0,
+      "special_target": 3,
+      "lock_count": 3,
+      "slime_count": 0,
+      "bomb_count": 0,
+      "bomb_timer": 15
+    },
+    {
+      "id": 16,
+      "name": "KRISTAL BEKU",
+      "tier": "MASTER",
+      "shape": "hourglass",
+      "rows": 8,
+      "cols": 8,
+      "colors": 4,
+      "moves": 31,
+      "target_score": 32500,
+      "stars": [
+        32500,
+        54000,
+        84000
+      ],
+      "collect": {
+        "3": 20
+      },
+      "ice_count": 8,
+      "blocker_count": 2,
+      "special_target": 0,
+      "lock_count": 0,
+      "slime_count": 0,
+      "bomb_count": 0,
+      "bomb_timer": 15
+    },
+    {
+      "id": 17,
+      "name": "MENARA KABUT",
+      "tier": "MASTER",
+      "shape": "twin_towers",
+      "rows": 8,
+      "cols": 8,
+      "colors": 5,
+      "moves": 32,
+      "target_score": 34000,
+      "stars": [
+        34000,
+        56500,
+        88000
+      ],
+      "collect": {
+        "0": 20,
+        "2": 20
+      },
+      "ice_count": 0,
+      "blocker_count": 0,
+      "special_target": 0,
+      "lock_count": 4,
+      "slime_count": 3,
+      "bomb_count": 0,
+      "bomb_timer": 15
+    },
+    {
+      "id": 18,
+      "name": "KASTIL AURORA",
+      "tier": "MASTER",
+      "shape": "castle",
+      "rows": 8,
+      "cols": 8,
+      "colors": 5,
+      "moves": 32,
+      "target_score": 36000,
+      "stars": [
+        36000,
+        60000,
+        92000
+      ],
+      "collect": {
+        "1": 22
+      },
+      "ice_count": 8,
+      "blocker_count": 0,
+      "special_target": 3,
+      "lock_count": 0,
+      "slime_count": 0,
+      "bomb_count": 0,
+      "bomb_timer": 15
+    },
+    {
+      "id": 19,
+      "name": "LABIRIN NOVA",
+      "tier": "LEGEND",
+      "shape": "maze_cross",
+      "rows": 8,
+      "cols": 8,
+      "colors": 5,
+      "moves": 33,
+      "target_score": 38000,
+      "stars": [
+        38000,
+        63000,
+        98000
+      ],
+      "collect": {
+        "0": 20
+      },
+      "ice_count": 0,
+      "blocker_count": 4,
+      "special_target": 0,
+      "lock_count": 0,
+      "slime_count": 0,
+      "bomb_count": 2,
+      "bomb_timer": 16
+    },
+    {
+      "id": 20,
+      "name": "TAHTA KILARA",
+      "tier": "LEGEND",
+      "shape": "crown",
+      "rows": 8,
+      "cols": 8,
+      "colors": 5,
+      "moves": 34,
+      "target_score": 40000,
+      "stars": [
+        40000,
+        66000,
+        102000
+      ],
+      "collect": {
+        "0": 20,
+        "1": 20
+      },
+      "ice_count": 8,
+      "blocker_count": 0,
+      "special_target": 3,
+      "lock_count": 0,
+      "slime_count": 0,
+      "bomb_count": 0,
+      "bomb_timer": 16
+    }
   ]
 }

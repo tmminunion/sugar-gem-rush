@@ -37,6 +37,7 @@ var _bomb_total: int = 0
 var _bomb_timer_init: int = 10
 var _bomb_exploded: bool = false
 var _slime_cleared_this_turn: bool = false
+var _slime_idle_turns: int = 0
 var _shimmer_cell: Vector2i = Vector2i(-1, -1)
 var _shimmer_t: float = 0.0
 var _shimmer_cd: float = 1.2
@@ -298,9 +299,10 @@ func start_level(lv_def: Dictionary) -> void:
 	_slime_total = maxi(0, int(_lv.get("slime_count", 0)))
 	_slime_left = 0
 	_bomb_total = maxi(0, int(_lv.get("bomb_count", 0)))
-	_bomb_timer_init = clampi(int(_lv.get("bomb_timer", 12)), 10, 16)
+	_bomb_timer_init = clampi(int(_lv.get("bomb_timer", 15)), 14, 18)
 	_bomb_exploded = false
 	_slime_cleared_this_turn = false
+	_slime_idle_turns = 0
 
 	_mask = BoardShapes.build_mask(_shape, _rows, _cols)
 	_init_board_data()
@@ -364,13 +366,18 @@ func _init_board_data() -> void:
 		_vis_pos.append(vp)
 		_vis_scale.append(vs)
 
+	# Batas kepadatan rintangan logis agar minimal 78% papan selalu terbuka & enak dimainkan
+	var n_active: int = maxi(1, active_coords.size())
+	var hard_budget: int = maxi(3, int(floor(float(n_active) * 0.22)))
+
 	if _ice_total > 0:
 		active_coords.shuffle()
-		var cnt: int = mini(_ice_total, active_coords.size())
+		var cnt: int = mini(_ice_total, maxi(2, int(floor(float(n_active) * 0.24))))
 		for i in range(cnt):
 			var p: Vector2i = active_coords[i] as Vector2i
 			_ice[p.x][p.y] = true
 		_ice_left = cnt
+		_ice_total = cnt
 
 	if _blocker_total > 0:
 		var b_cands: Array = []
@@ -379,13 +386,16 @@ func _init_board_data() -> void:
 			if not bool(_ice[p.x][p.y]) and p.x >= 1 and p.x <= _rows - 2:
 				b_cands.append(p)
 		b_cands.shuffle()
-		var bcnt: int = mini(_blocker_total, b_cands.size())
+		var b_cap: int = mini(hard_budget, maxi(1, int(floor(float(n_active) * 0.12))))
+		var bcnt: int = mini(mini(_blocker_total, b_cap), b_cands.size())
 		for i in range(bcnt):
 			var bp: Vector2i = b_cands[i] as Vector2i
 			_grid[bp.x][bp.y] = -2
 		_blocker_left = bcnt
+		_blocker_total = bcnt
+		hard_budget = maxi(0, hard_budget - bcnt)
 
-	if _slime_total > 0:
+	if _slime_total > 0 and hard_budget > 0:
 		var s_cands: Array = []
 		for p_v in active_coords:
 			var p: Vector2i = p_v as Vector2i
@@ -394,34 +404,57 @@ func _init_board_data() -> void:
 		if s_cands.size() < _slime_total:
 			for p_v in active_coords:
 				var p2: Vector2i = p_v as Vector2i
-				if int(_grid[p2.x][p2.y]) >= 0 and not s_cands.has(p2):
+				if int(_grid[p2.x][p2.y]) >= 0 and not bool(_ice[p2.x][p2.y]) and not s_cands.has(p2):
 					s_cands.append(p2)
 		s_cands.shuffle()
-		var scnt: int = mini(_slime_total, s_cands.size())
+		var s_cap: int = mini(hard_budget, maxi(1, int(floor(float(n_active) * 0.10))))
+		var scnt: int = mini(mini(_slime_total, s_cap), s_cands.size())
 		for i in range(scnt):
 			var sp_c: Vector2i = s_cands[i] as Vector2i
 			_grid[sp_c.x][sp_c.y] = -3
 		_slime_left = scnt
+		_slime_total = scnt
+		hard_budget = maxi(0, hard_budget - scnt)
+	else:
+		_slime_left = 0
+		_slime_total = 0
 
-	if _lock_total > 0:
+	if _lock_total > 0 and hard_budget > 0:
 		var l_cands: Array = []
 		for p_v in active_coords:
 			var p: Vector2i = p_v as Vector2i
-			if int(_grid[p.x][p.y]) >= 0:
+			if int(_grid[p.x][p.y]) >= 0 and not bool(_ice[p.x][p.y]):
 				l_cands.append(p)
 		l_cands.shuffle()
-		var lcnt: int = mini(_lock_total, l_cands.size())
+		var l_cap: int = mini(hard_budget, maxi(1, int(floor(float(n_active) * 0.12))))
+		var lcnt: int = mini(mini(_lock_total, l_cap), l_cands.size())
 		for i in range(lcnt):
 			var lp: Vector2i = l_cands[i] as Vector2i
 			_locked[lp.x][lp.y] = true
 		_lock_left = lcnt
+		_lock_total = lcnt
+	else:
+		_lock_left = 0
+		_lock_total = 0
 
 	if _bomb_total > 0:
+		# Bom hanya muncul di petak terbuka (bukan es/gembok) yang punya >= 2 tetangga bebas
 		var bm_cands: Array = []
 		for p_v in active_coords:
 			var p: Vector2i = p_v as Vector2i
-			if int(_grid[p.x][p.y]) >= 0 and not bool(_locked[p.x][p.y]):
-				bm_cands.append(p)
+			if int(_grid[p.x][p.y]) >= 0 and not bool(_locked[p.x][p.y]) and not bool(_ice[p.x][p.y]):
+				var free_n: int = 0
+				for d_v in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
+					var np: Vector2i = p + (d_v as Vector2i)
+					if _is_active(np.x, np.y) and int(_grid[np.x][np.y]) >= 0 and not bool(_locked[np.x][np.y]):
+						free_n += 1
+				if free_n >= 2:
+					bm_cands.append(p)
+		if bm_cands.is_empty():
+			for p_v in active_coords:
+				var p2: Vector2i = p_v as Vector2i
+				if int(_grid[p2.x][p2.y]) >= 0 and not bool(_locked[p2.x][p2.y]):
+					bm_cands.append(p2)
 		bm_cands.shuffle()
 		var bmcnt: int = mini(_bomb_total, bm_cands.size())
 		for i in range(bmcnt):
@@ -893,8 +926,13 @@ func _challenge_turn_tick() -> void:
 					_vfx.spawn_particles(_cell_center(r, c), Color(1.0, 0.20, 0.14), 22)
 					_vfx.show_callout("BOM MELEDAK!", Color(1.0, 0.16, 0.18))
 
-	# 2. Spreading Sugar Slime (menyebar 1 petak jika turn ini tidak menghancurkan slime)
-	if not _bomb_exploded and _slime_left > 0 and not _slime_cleared_this_turn:
+	# 2. Spreading Sugar Slime (santai: hanya menyebar setelah 2 giliran berturut tanpa hancur slime, maks 7 petak)
+	if _slime_cleared_this_turn or _slime_left <= 0:
+		_slime_idle_turns = 0
+	else:
+		_slime_idle_turns += 1
+	if not _bomb_exploded and _slime_left > 0 and _slime_left < 7 and _slime_idle_turns >= 2:
+		_slime_idle_turns = 0
 		var spread_cands: Array = []
 		for r in range(_rows):
 			for c in range(_cols):
@@ -1182,7 +1220,7 @@ func _apply_gravity_and_refill() -> void:
 				_bombs[r][c] = int(it["bomb"])
 				_vis_pos[r][c] = it["pos"]
 			else:
-				_grid[r][c] = randi() % _num_colors
+				_grid[r][c] = _pick_refill_color()
 				_specials[r][c] = MatchEngine.SP_NONE
 				_bombs[r][c] = 0
 				var drop_n: int = idx - existing.size() + 1
@@ -1190,6 +1228,17 @@ func _apply_gravity_and_refill() -> void:
 				_vis_pos[r][c] = Vector2(cc.x, br.position.y - float(drop_n) * ch)
 				_vis_scale[r][c] = Vector2(0.84, 1.18)
 			idx += 1
+
+func _pick_refill_color() -> int:
+	if not _collect_targets.is_empty() and randf() < 0.22:
+		var need: Array[int] = []
+		for k in _collect_targets.keys():
+			var ci: int = int(k)
+			if ci >= 0 and ci < _num_colors and int(_collect_done.get(ci, 0)) < int(_collect_targets[k]):
+				need.append(ci)
+		if not need.is_empty():
+			return need[randi() % need.size()]
+	return randi() % _num_colors
 
 func _ensure_valid_swap(show_banner: bool) -> void:
 	var tries: int = 0

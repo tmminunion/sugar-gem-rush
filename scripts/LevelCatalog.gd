@@ -115,59 +115,90 @@ func get_level(level_id: int) -> Dictionary:
 		}
 
 	var base_count: int = all_lv.size()
-	var base_idx: int = (lv_num - 1) % base_count
 	var loop_tier: int = int((lv_num - 1) / base_count)
-	var tpl: Dictionary = (all_lv[base_idx] as Dictionary).duplicate(true)
-
 	var ch: Dictionary = get_chapter_info(lv_num)
 	var biome_idx: int = int(ch.get("biome_idx", 0))
 	var sub_idx: int = (lv_num - 1) % ENDLESS_SUBTITLES.size()
 	var tier_idx: int = mini(ENDLESS_TIERS.size() - 1, 2 + loop_tier + int(biome_idx / 2))
 
-	var scale: float = 1.0 + float(loop_tier) * 0.24 + float(lv_num - base_count) * 0.012
-	scale = minf(scale, 6.5)
-
-	var base_target: int = int(tpl.get("target_score", 20000))
-	var target_score: int = int(round((float(base_target) * scale) / 500.0)) * 500
-	var star2: int = int(round((float(target_score) * 1.55) / 500.0)) * 500
-	var star3: int = int(round((float(target_score) * 2.35) / 500.0)) * 500
-
-	var colors: int = clampi(int(tpl.get("colors", 5)) + (1 if loop_tier >= 2 else 0), 4, 6)
-	var moves: int = clampi(int(tpl.get("moves", 28)) + mini(6, loop_tier * 2), 20, 42)
-	var ice_count: int = clampi(int(tpl.get("ice_count", 4)) + mini(10, loop_tier * 2), 0, 22)
-	var blocker_count: int = clampi(int(tpl.get("blocker_count", 4)) + mini(8, loop_tier * 2), 0, 16)
-	var special_target: int = clampi(int(tpl.get("special_target", 2)) + mini(4, loop_tier), 1, 8)
-
-	var raw_collect: Variant = tpl.get("collect", {})
-	var new_collect: Dictionary = {}
-	if raw_collect is Dictionary and not (raw_collect as Dictionary).is_empty():
-		var shift: int = (lv_num * 3 + loop_tier) % colors
-		for k in (raw_collect as Dictionary).keys():
-			var c_id: int = (int(k) + shift) % colors
-			var amt: int = clampi(int((raw_collect as Dictionary)[k]) + mini(14, loop_tier * 3), 12, 46)
-			new_collect[str(c_id)] = amt
-	else:
-		var c0: int = lv_num % colors
-		new_collect[str(c0)] = clampi(20 + loop_tier * 4, 18, 40)
-
-	tpl["id"] = lv_num
-	tpl["name"] = "%s %s" % [String(ch.get("biome_name", "KILARA")).split(" ")[0], ENDLESS_SUBTITLES[sub_idx]]
-	tpl["tier"] = ENDLESS_TIERS[tier_idx]
-	tpl["colors"] = colors
-	tpl["moves"] = moves
-	tpl["target_score"] = target_score
-	tpl["stars"] = [target_score, star2, star3]
-	tpl["collect"] = new_collect
+	# Pilih bentuk papan deterministik; papan sempit otomatis pakai 4 warna agar lega & gampang kombo!
 	var all_shapes: Array[String] = BoardShapesRef.get_all_shapes()
 	var shape_idx: int = (lv_num * 5 + loop_tier * 3) % all_shapes.size()
-	tpl["shape"] = all_shapes[shape_idx]
-	tpl["rows"] = 8
-	tpl["cols"] = 8
-	tpl["ice_count"] = ice_count
-	tpl["blocker_count"] = blocker_count
-	tpl["special_target"] = special_target
-	tpl["lock_count"] = clampi(int(tpl.get("lock_count", 4)) + mini(6, loop_tier), 2, 12)
-	tpl["slime_count"] = clampi(int(tpl.get("slime_count", 3)) + mini(5, loop_tier), 0, 10) if (lv_num % 2 == 0 or lv_num % 5 == 0) else 0
-	tpl["bomb_count"] = clampi(1 + int((lv_num % 3) == 0) + mini(2, loop_tier), 1, 4) if (lv_num % 3 == 0 or lv_num % 5 == 0) else 0
-	tpl["bomb_timer"] = clampi(10 - mini(3, loop_tier), 7, 10)
-	return tpl
+	var shape_name: String = all_shapes[shape_idx]
+	var tight_shapes: Array[String] = ["diamond", "hourglass", "donut", "cross_step", "heart", "butterfly", "checker_void"]
+	var is_tight: bool = tight_shapes.has(shape_name)
+
+	# Rotasi 6 tema fokus — maksimal 2-3 objektif per level agar seru, logis, & penghilang stres!
+	var theme: int = lv_num % 6
+	var colors: int = 4 if (is_tight or theme == 5) else 5
+	var moves: int = clampi(28 + mini(8, loop_tier * 2) + (2 if theme == 4 else 0), 28, 36)
+
+	# Target skor santai & masuk akal (bukan 100k+!)
+	var target_score: int = clampi(int(round((22000.0 + float(lv_num - base_count) * 450.0) / 500.0)) * 500, 22000, 52000)
+	var star2: int = int(round((float(target_score) * 1.50) / 500.0)) * 500
+	var star3: int = int(round((float(target_score) * 2.20) / 500.0)) * 500
+
+	var c0: int = (lv_num * 3 + loop_tier) % colors
+	var c1: int = (c0 + 1 + (lv_num % maxi(1, colors - 1))) % colors
+	var new_collect: Dictionary = {}
+	var ice_count: int = 0
+	var blocker_count: int = 0
+	var special_target: int = 0
+	var lock_count: int = 0
+	var slime_count: int = 0
+	var bomb_count: int = 0
+	var bomb_timer: int = 16
+
+	var mild_step: int = mini(4, loop_tier)
+	if theme == 0:
+		# Tema 0: Panen Kristal + Es
+		new_collect[str(c0)] = clampi(16 + mild_step * 2, 16, 24)
+		new_collect[str(c1)] = clampi(14 + mild_step * 2, 14, 22)
+		ice_count = clampi(5 + mild_step, 5, 9)
+	elif theme == 1:
+		# Tema 1: Bongkar Gembok & Blocker
+		new_collect[str(c0)] = clampi(18 + mild_step * 2, 18, 24)
+		lock_count = clampi(3 + int(mild_step / 2), 3, 5)
+		blocker_count = clampi(3 + int(mild_step / 2), 3, 5)
+	elif theme == 2:
+		# Tema 2: Bersihkan Slime + Special
+		new_collect[str(c0)] = clampi(16 + mild_step * 2, 16, 22)
+		slime_count = clampi(3 + int(mild_step / 2), 3, 5)
+		special_target = clampi(2 + int(mild_step / 2), 2, 3)
+	elif theme == 3:
+		# Tema 3: Cairkan Gletser (Es + Special)
+		ice_count = clampi(7 + mild_step, 7, 11)
+		blocker_count = clampi(2 + int(mild_step / 2), 2, 4)
+		special_target = clampi(2 + int(mild_step / 2), 2, 4)
+	elif theme == 4:
+		# Tema 4: Jinakkan Bom Kristal (timer lega 14-16, papan terbuka)
+		new_collect[str(c0)] = clampi(16 + mild_step * 2, 16, 22)
+		bomb_count = clampi(1 + int(loop_tier >= 2), 1, 2)
+		bomb_timer = clampi(16 - mini(2, loop_tier), 14, 16)
+		lock_count = clampi(2 + int(mild_step / 2), 2, 4)
+	else:
+		# Tema 5: Pesta Kombo Santai (4 warna, tanpa blocker/slime/bom!)
+		new_collect[str(c0)] = clampi(18 + mild_step * 2, 18, 24)
+		new_collect[str(c1)] = clampi(16 + mild_step * 2, 16, 22)
+		special_target = clampi(3 + int(mild_step / 2), 3, 4)
+
+	return {
+		"id": lv_num,
+		"name": "%s %s" % [String(ch.get("biome_name", "KILARA")).split(" ")[0], ENDLESS_SUBTITLES[sub_idx]],
+		"tier": ENDLESS_TIERS[tier_idx],
+		"shape": shape_name,
+		"rows": 8,
+		"cols": 8,
+		"colors": colors,
+		"moves": moves,
+		"target_score": target_score,
+		"stars": [target_score, star2, star3],
+		"collect": new_collect,
+		"ice_count": ice_count,
+		"blocker_count": blocker_count,
+		"special_target": special_target,
+		"lock_count": lock_count,
+		"slime_count": slime_count,
+		"bomb_count": bomb_count,
+		"bomb_timer": bomb_timer,
+	}
