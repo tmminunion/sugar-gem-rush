@@ -16,13 +16,13 @@ on:
           - internal
           - internal,alpha,beta,production
       play_status:
-        description: 'Status rilis (auto-fallback ke draft jika aplikasi di Play Console masih Draft)'
+        description: 'Status rilis (completed = rilis penuh; auto-fallback ke draft jika track masih Draft)'
         required: true
-        default: 'draft'
+        default: 'completed'
         type: choice
         options:
-          - draft
           - completed
+          - draft
           - inProgress
       user_fraction:
         description: 'Fraksi staged rollout 0.01-0.99 (khusus jika play_status=inProgress)'

@@ -1,7 +1,7 @@
 # TODO — Kilara (Original 3D Crystal Puzzle)
 
 > **Status:** Play Store Release **`v1.0.3` (`versionCode 5`)** — **Living Paper-Craft World + Play Store Branding, Web `nufat.id/kilara/` & CI/CD Multi-Track GitHub Actions**: Prop ilustrasi wayang kertas (`assets/props/prop_house.png`, `prop_tree.png`, `prop_castle.png`, `prop_windmill.png`) di seluruh 6 bioma Planet Kilara, Karakter Wayang Kertas Kila Besar (`assets/kila_standee.png`), **Peti Kristal Harian (Streak 7 Hari)**, **Toko Booster 6 Skill**, **4 Kostum Aura Kila**, halaman resmi & privasi di `https://nufat.id/kilara/`, **Google Play Store Listing & Aset Branding Lengkap** (`id` & `en-US`), serta **Signed `.aab` terunggah via GitHub Actions ke `internal`, `alpha`, `beta`, dan `production`**.
-> **Fokus Berikutnya:** Kirim review akhir di Play Console (Data Safety & Content Rating -> Publish dari Draft), lalu **2-Layer Crystal Frost & Ekspansi Biome 7–8**.
+> **Fokus Berikutnya:** Pantau review publikasi Google Play Console (`production` `v1.0.3` code `5` sudah **`completed`**!), lalu **2-Layer Crystal Frost & Ekspansi Biome 7–8**.
 
 ---
 
@@ -86,7 +86,7 @@
 - [x] **CI/CD Multi-Track Play Store GitHub Actions (`.github/workflows/publish-playstore.yml`, `tools/playstore_publish.mjs`, `export_presets.cfg`):**
   - Mendukung upload 1× signed `.aab` ke track satuan (`internal`, `alpha`, `beta`, `production`) maupun **multi-track sekaligus** (`alpha,beta,production` / `internal,alpha,beta,production`) dalam 1 Edit atomik Google Play Developer API v3.
   - Sinkronisasi otomatis `versionCode` dengan max bundle di Play Console (`--max-code`), release notes bilingual (`id` & `en-US`), auto-fallback `draft` untuk draft app, auto-retry `changesNotSentForReview`, GitHub Release + Artifact AAB, dan notifikasi Telegram.
-  - Terverifikasi live di Play Console (`id.nufat.kilara`): `internal` (`V1.0.0`, code `1`, `completed`), `alpha` (`v1.0.2`, code `4`, `draft` + `1.0.1`, code `2`, `completed`), `beta` (`v1.0.2`, code `4`, `draft`), dan `production` (`v1.0.3`, code `5`, `draft`).
+  - Terverifikasi live di Play Console (`id.nufat.kilara`): `internal` (`V1.0.0`, code `1`, `completed`), `alpha` (`1.0.1`, code `2`, `completed` + `v1.0.2`, code `4`, `draft`), `beta` (`v1.0.2`, code `4`, `completed`), dan `production` (`v1.0.3`, code `5`, `completed`).
 
 ## Phase 5: Ekspansi Lanjutan (Planned)
 - [ ] **2-Layer Crystal Frost (`frost_hp: 2 → 1 → 0`):** Blok es kristal 2 lapis yang terkikis bertahap.

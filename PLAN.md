@@ -106,7 +106,7 @@ Panduan arsitektur, arah visual, dan roadmap pengembangan **Kilara** (`id.nufat.
   - Store Listing & seluruh aset grafis untuk `id` dan `en-US` aktif dan terverifikasi lewat `mcp-termux` (`playstore_listing`).
   - Signed Release `.aab` (`~28.96 MB`, `playstore/*` dikecualikan lewat `playstore/.gdignore` & `export_presets.cfg`) telah terunggah melalui GitHub Actions (`publish-playstore.yml` + `tools/playstore_publish.mjs`) ke seluruh track:
     - `internal`: `V1.0.0` (`versionCode 1`, `completed`)
-    - `alpha`: `v1.0.2 (4)` (`versionCode 4`, `draft` + bilingual release notes) & `1.0.1` (`versionCode 2`, `completed`)
-    - `beta`: `v1.0.2 (4)` (`versionCode 4`, `draft` + bilingual release notes)
-    - `production`: `v1.0.3 (5)` (`versionCode 5`, `draft` + bilingual release notes)
-  - Langkah akhir di dashboard Play Console: selesaikan checklist Data Safety / Content Rating / App Access, lalu kirim review publikasi dari Draft ke Publik (setelah aplikasi lolos review pertama, jalankan `publish-playstore.yml` dengan `play_status: completed` atau `inProgress`).
+    - `alpha`: `1.0.1` (`versionCode 2`, `completed`) & `v1.0.2 (4)` (`versionCode 4`, `draft`)
+    - `beta`: `v1.0.2 (4)` (`versionCode 4`, `completed` + bilingual release notes)
+    - `production`: `v1.0.3 (5)` (`versionCode 5`, `completed` + bilingual release notes)
+  - Default `play_status` di `.github/workflows/publish-playstore.yml` sudah diset ke `completed` (dengan auto-fallback `draft` bila dibutuhkan).
