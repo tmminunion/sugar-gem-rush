@@ -517,7 +517,7 @@ func _screen_to_cell(pos: Vector2) -> Vector2i:
 	var r: int = clampi(int((pos.y - br.position.y) / (br.size.y / float(_rows))), 0, _rows - 1)
 	if not _is_active(r, c) or int(_grid[r][c]) == -1:
 		return Vector2i(-1, -1)
-	if int(_grid[r][c]) == -2 and not _hammer_mode:
+	if int(_grid[r][c]) == -2 and _active_skill == "":
 		return Vector2i(-1, -1)
 	return Vector2i(r, c)
 
