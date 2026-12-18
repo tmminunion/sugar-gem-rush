@@ -1,6 +1,6 @@
 # TODO — Kilara (Original 3D Crystal Puzzle)
 
-> **Status:** Versi **`1.1.1`** — Rebrand penuh 100% orisinil ke **Kilara** (`id.nufat.kilara`), **Curved Planet Infinity Loop Lobby** dengan **Bulatan Medali 3D Lebih Besar (`62 / 54 / 46px`) + Angka 3D Ekstrusi Bevel Estetik** tepat di tengah bulatan, **Bintang 5-Sudut 3D & Mahkota Permata**, efek **Paper Standee Pop-Up ("kertas berdiri")** hidup saat discroll, 16 Variasi Arena, 3 Tantangan (*Crystal Lock, Spreading Slime, Countdown Bomb*), Sprite 3D SDF Glossy, & Bright Glass HUD.
+> **Status:** Versi **`1.1.2`** — Rebrand penuh 100% orisinil ke **Kilara** (`id.nufat.kilara`), **Curved Planet Infinity Loop Lobby** dengan **Karakter Wayang Kertas Kila Besar (`assets/kila_standee.png`)** berdiri di atas alas lipatan kertas + goyang/melompat hidup, **Bulatan Medali 3D Besar (`62 / 54 / 46px`) + Angka 3D Ekstrusi Bevel Estetik**, **Bintang 5-Sudut 3D & Mahkota Permata**, efek **Paper Standee Pop-Up ("kertas berdiri")**, 16 Variasi Arena, 3 Tantangan, Sprite 3D SDF Glossy, & Bright Glass HUD.
 > **Fokus Berikutnya:** **BGM Prosedural (`scripts/BgmManager.gd`) & Phase 4 — Ekspansi Booster Shop / Daily Reward**.
 
 ---
@@ -64,7 +64,7 @@
 - [x] **Upgrade Lobby Planet Kilara (`scripts/SagaMapCanvas.gd`, `scripts/saga/SagaPropsRenderer.gd`) (`v1.1.0` → `v1.1.1`):**
   - **Bulatan Medali 3D Besar & Angka 3D Estetik (`v1.1.1`):** Radius diperbesar (`Active 62px`, `Cleared 54px`, `Locked 46px`, `STEP_Y 196`) dengan silinder ekstrusi 3D, *rim bounce light*, kubah kaca *glossy dome*, mahkota 3D berpermata, 3 bintang 5-sudut 3D, serta **Angka 3D Bertingkat (`_draw_3d_number`)** memakai `FontVariation` embolden (`0.85`), ekstrusi solid bertingkat, *3-tone sculpted bevel*, *specular glint*, dan *visual centering* presisi tepat di tengah bulatan (auto-fit hingga 4+ digit).
   - **Efek Kertas Berdiri Pop-Up (*Paper Standee*) Saat Di-scroll:** Seluruh rumah, pohon, menara, kincir, lentera, dan kristal berbingkai cutout kertas putih, rebah rata di cakrawala atas lalu melenting berdiri (`back-ease-out` `0.04 → 1.18 → 1.0`), condong responsif terhadap kecepatan scroll + angin lembut, dan bayangan alas lipatan kertas di permukaan bumi.
-  - **Maskot Orisinil Kila:** Mengganti pin avatar pada level aktif & floating pin menjadi maskot berlian **Kila** bermahkota emas.
+  - **Karakter Wayang Kertas Kila Besar (`v1.1.2`):** Aset ilustrasi orisinal `assets/kila_standee.png` (transparent die-cut white paper cutout + tepi karton) dirender besar (`206px * sc`) berdiri di atas alas lipatan kertas putih samping bulatan level aktif, melenting pop-up saat melewati cakrawala, berayun & condong dinamis saat scroll, melompat-lompat riang saat pindah level, dapat di-tap langsung untuk mulai main, serta hadir di *Floating Locator Pin*.
 
 ---
 

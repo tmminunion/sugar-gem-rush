@@ -8,6 +8,7 @@ signal advance_animation_finished(to_level: int)
 
 const SagaBiomes = preload("res://scripts/saga/SagaBiomes.gd")
 const SagaProps = preload("res://scripts/saga/SagaPropsRenderer.gd")
+const KILA_STANDEE_TEX: Texture2D = preload("res://assets/kila_standee.png")
 
 const STEP_Y: float = 196.0
 const CHAPTER_LEN: int = 10
@@ -34,6 +35,8 @@ var _focus_tween: Tween = null
 
 var _floating_pin_rect: Rect2 = Rect2()
 var _floating_pin_visible: bool = false
+var _active_puppet_rect: Rect2 = Rect2()
+var _active_puppet_visible: bool = false
 var _visible_node_hits: Array = []
 var _walk_active: bool = false
 var _walk_level_f: float = 1.0
@@ -282,6 +285,13 @@ func _handle_tap(pos: Vector2) -> void:
 		Sfx.play("click")
 		focus_level(SaveData.unlocked_level, true)
 		return
+	if _active_puppet_visible and _active_puppet_rect.has_point(pos):
+		var act_lv: int = maxi(1, SaveData.unlocked_level)
+		Sfx.play("click")
+		_selected_level = act_lv
+		level_tapped.emit(act_lv)
+		queue_redraw()
+		return
 	for item in _visible_node_hits:
 		var d: Dictionary = item as Dictionary
 		var npos: Vector2 = d.get("pos", Vector2.ZERO)
@@ -387,7 +397,12 @@ func _draw() -> void:
 
 	# 5. Node Level Besar & Glossy dari cakrawala ke depan (perspektif bola bumi)
 	_visible_node_hits.clear()
+	_active_puppet_visible = false
 	var unlocked: int = maxi(1, SaveData.unlocked_level)
+	var active_drawn: bool = false
+	var active_pos: Vector2 = Vector2.ZERO
+	var active_wy: float = 0.0
+	var active_sc: float = 1.0
 	for lv in range(lv_max, lv_min - 1, -1):
 		var wy: float = _world_y_for_level(lv)
 		if wy < min_wy or wy > max_wy:
@@ -396,7 +411,18 @@ func _draw() -> void:
 		if sy < hy - 4.0 or sy > h + 110.0:
 			continue
 		var pop_sc: float = clampf(0.45 + _standee_unfold(wy) * 0.55, 0.45, 1.08)
-		_draw_level_node(lv, Vector2(_path_x_at_world_y(wy), sy), unlocked, _depth_scale(wy) * pop_sc)
+		var npos := Vector2(_path_x_at_world_y(wy), sy)
+		var nsc: float = _depth_scale(wy) * pop_sc
+		_draw_level_node(lv, npos, unlocked, nsc)
+		if lv == unlocked:
+			active_drawn = true
+			active_pos = npos
+			active_wy = wy
+			active_sc = _depth_scale(wy)
+
+	# 5b. Karakter Wayang Kertas Kila (besar, berdiri di atas alas kertas, hidup & pop-up!)
+	if active_drawn and not _walk_active:
+		_draw_active_kila_puppet(active_pos, active_wy, active_sc, w)
 
 	# 6. Lengkungan kabut atmosfer cakrawala lembut agar planet terasa bulat nyata
 	draw_rect(Rect2(0.0, hy - 8.0, w, 34.0), Color(0.95, 0.96, 1.0, 0.24), true)
@@ -705,11 +731,6 @@ func _draw_level_node(lv: int, pos: Vector2, unlocked: int, sc: float) -> void:
 			Color(0.94, 0.44, 0.72),
 			Color(0.42, 0.03, 0.24)
 		)
-		if not _walk_active:
-			var bob: float = sin(_anim_time * 3.4) * 5.5 * sc
-			var av_side: float = -1.0 if pos.x > size.x * 0.5 else 1.0
-			var av_x: float = clampf(pos.x + av_side * (r + 44.0 * sc), 40.0, size.x - 40.0)
-			_draw_avatar_badge(Vector2(av_x, pos.y - 10.0 * sc + bob), 31.0 * sc, true)
 	elif is_cleared:
 		# Mahkota emas 3D berlapis permata di atas medali level selesai
 		var crown_y: float = -56.0
@@ -783,75 +804,130 @@ func _draw_level_node(lv: int, pos: Vector2, unlocked: int, sc: float) -> void:
 			Color(0.32, 0.16, 0.50)
 		)
 
-func _draw_avatar_badge(center: Vector2, r: float, show_alert: bool) -> void:
-	# Maskot orisinil "Kila" (roh kristal berlian cyan-magenta bermahkota emas mini)
-	draw_circle(center + Vector2(0, 4.5), r + 4.0, Color(0.16, 0.12, 0.32, 0.26))
-	draw_circle(center, r + 4.2, Color(1.0, 1.0, 1.0))
-	draw_circle(center, r + 1.5, Color(0.28, 0.84, 0.98))
-	draw_circle(center, r - 1.2, Color(0.86, 0.94, 1.0))
+func _draw_paper_standee_base(ground_pos: Vector2, half_w: float, sc: float, stand_y: float, hop_ratio: float = 0.0) -> void:
+	# Bayangan jatuh lembut di permukaan planet (mengecil saat melompat)
+	var sh_scale: float = clampf(1.0 - hop_ratio * 0.42, 0.45, 1.0)
+	var sh_w: float = half_w * 1.18 * sh_scale
+	var sh_h: float = maxf(5.0, 13.0 * sc * sh_scale)
+	draw_set_transform(ground_pos + Vector2(0.0, 5.5 * sc), 0.0, Vector2(1.0, sh_h / maxf(1.0, sh_w)))
+	draw_circle(Vector2.ZERO, sh_w, Color(0.14, 0.12, 0.30, 0.30 * clampf(stand_y, 0.2, 1.0)))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	# Tubuh kristal berlian faset Kila
-	var kr: float = r * 0.78
-	var gem_poly := PackedVector2Array([
-		center + Vector2(0.0, -kr * 0.95),
-		center + Vector2(kr * 0.92, -kr * 0.18),
-		center + Vector2(kr * 0.62, kr * 0.76),
-		center + Vector2(0.0, kr * 0.98),
-		center + Vector2(-kr * 0.62, kr * 0.76),
-		center + Vector2(-kr * 0.92, -kr * 0.18),
-	])
-	draw_colored_polygon(gem_poly, Color(0.32, 0.86, 0.98))
-	# Faset kanan ungu-magenta lembut
-	var facet_r := PackedVector2Array([
-		center + Vector2(0.0, -kr * 0.95),
-		center + Vector2(kr * 0.92, -kr * 0.18),
-		center + Vector2(kr * 0.62, kr * 0.76),
-		center + Vector2(0.0, kr * 0.98),
-	])
-	draw_colored_polygon(facet_r, Color(0.76, 0.44, 0.98, 0.58))
-	# Kilau faset atas kaca bening
-	var facet_top := PackedVector2Array([
-		center + Vector2(0.0, -kr * 0.95),
-		center + Vector2(kr * 0.52, -kr * 0.32),
-		center + Vector2(-kr * 0.52, -kr * 0.32),
-	])
-	draw_colored_polygon(facet_top, Color(1.0, 1.0, 1.0, 0.52))
-	draw_polyline(gem_poly, Color(1.0, 1.0, 1.0, 0.92), maxf(1.2, r * 0.06), true)
+	# Alas dudukan lipatan kertas putih (paper standee base) agar terasa seperti wayang kertas berdiri
+	var base_w: float = half_w * 0.96 * sh_scale
+	var base_h: float = maxf(4.5, 11.5 * sc * sh_scale)
+	draw_set_transform(ground_pos + Vector2(0.0, 2.5 * sc), 0.0, Vector2(1.0, base_h / maxf(1.0, base_w)))
+	draw_circle(Vector2.ZERO, base_w + 2.5 * sc, Color(0.76, 0.72, 0.84, 0.92))
+	draw_circle(Vector2.ZERO, base_w, Color(0.99, 0.99, 1.0, 0.98))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# Garis celah lipatan kertas di tengah alas
+	draw_line(
+		ground_pos + Vector2(-base_w * 0.62, 2.2 * sc),
+		ground_pos + Vector2(base_w * 0.62, 2.2 * sc),
+		Color(0.72, 0.68, 0.82, 0.75),
+		maxf(1.5, 2.4 * sc),
+		true
+	)
 
-	# Mata berbinar, pipi merona, & senyum ceria Kila
-	var ex: float = r * 0.27
-	var ey: float = -r * 0.06
-	var er: float = maxf(2.4, r * 0.15)
-	draw_circle(center + Vector2(-ex, ey), er, Color(0.16, 0.14, 0.34))
-	draw_circle(center + Vector2(ex, ey), er, Color(0.16, 0.14, 0.34))
-	draw_circle(center + Vector2(-ex - er * 0.25, ey - er * 0.28), er * 0.42, Color(1, 1, 1))
-	draw_circle(center + Vector2(ex - er * 0.25, ey - er * 0.28), er * 0.42, Color(1, 1, 1))
-	draw_circle(center + Vector2(-ex * 1.25, ey + er * 1.15), er * 0.55, Color(1.0, 0.52, 0.70, 0.58))
-	draw_circle(center + Vector2(ex * 1.25, ey + er * 1.15), er * 0.55, Color(1.0, 0.52, 0.70, 0.58))
-	draw_arc(center + Vector2(0.0, r * 0.14), r * 0.22, 0.18, PI - 0.18, 10, Color(0.24, 0.12, 0.38), maxf(1.8, r * 0.08), true)
+func _draw_kila_paper_puppet(
+	ground_pos: Vector2,
+	puppet_h: float,
+	sc: float,
+	stand_y: float,
+	face_dir: float,
+	tilt_shear: float,
+	hop_px: float = 0.0,
+	squash_x: float = 1.0,
+	stretch_y: float = 1.0,
+	show_sparkles: bool = true
+) -> void:
+	var aspect: float = 326.0 / 520.0
+	if KILA_STANDEE_TEX != null and KILA_STANDEE_TEX.get_height() > 0:
+		aspect = float(KILA_STANDEE_TEX.get_width()) / float(KILA_STANDEE_TEX.get_height())
+	var puppet_w: float = puppet_h * aspect
+	var hop_ratio: float = clampf(hop_px / maxf(1.0, 40.0 * sc), 0.0, 1.0)
 
-	# Mahkota emas mini Kila di atas
-	var cbase := center + Vector2(0.0, -r * 0.84)
-	var cw: float = r * 0.44
-	var ch: float = r * 0.36
-	var crown := PackedVector2Array([
-		cbase + Vector2(-cw, ch * 0.35),
-		cbase + Vector2(-cw * 1.1, -ch * 0.55),
-		cbase + Vector2(-cw * 0.38, 0.0),
-		cbase + Vector2(0.0, -ch * 0.85),
-		cbase + Vector2(cw * 0.38, 0.0),
-		cbase + Vector2(cw * 1.1, -ch * 0.55),
-		cbase + Vector2(cw, ch * 0.35),
-	])
-	draw_colored_polygon(crown, Color(1.0, 0.82, 0.18))
-	draw_polyline(crown, Color(1.0, 0.98, 0.80), maxf(1.0, r * 0.05), true)
+	# 1. Alas lipatan kertas & bayangan kontak di permukaan bumi
+	_draw_paper_standee_base(ground_pos, puppet_w * 0.44, sc, stand_y, hop_ratio)
 
-	if show_alert:
-		var badge_p := center + Vector2(r * 0.84, -r * 0.80)
-		draw_circle(badge_p, maxf(8.0, r * 0.36), Color(1.0, 0.96, 0.98))
-		draw_circle(badge_p, maxf(6.5, r * 0.29), Color(0.96, 0.18, 0.34))
-		var bsz: int = clampi(int(round(r * 0.48)), 10, 16)
-		draw_string(ThemeDB.fallback_font, badge_p + Vector2(-8.0, float(bsz) * 0.36), "!", HORIZONTAL_ALIGNMENT_CENTER, 16.0, bsz, Color(1, 1, 1))
+	# 2. Transformasi engsel wayang kertas (berdiri dari dasar kaki ke atas, elastis & miring alami)
+	var foot_pos := ground_pos + Vector2(0.0, -hop_px)
+	var flip_sign: float = -1.0 if face_dir < 0.0 else 1.0
+	var sx: float = flip_sign * squash_x * (1.0 + (1.0 - minf(1.0, stand_y)) * 0.12)
+	var sy: float = maxf(0.05, stand_y * stretch_y)
+	var xf := Transform2D(
+		Vector2(sx, 0.0),
+		Vector2(tilt_shear * sy, sy),
+		foot_pos
+	)
+	draw_set_transform_matrix(xf)
+
+	# 3. Gambar figur Wayang Kertas Kila (berjangkar di kaki y=0 hingga y=-puppet_h)
+	var dst := Rect2(-puppet_w * 0.5, -puppet_h + 6.0 * sc, puppet_w, puppet_h)
+	if KILA_STANDEE_TEX != null:
+		# Bayangan tipis belakang kertas untuk kedalaman 2.5D ekstra
+		draw_texture_rect(KILA_STANDEE_TEX, Rect2(dst.position + Vector2(3.5 * sc * flip_sign, 3.0 * sc), dst.size), false, Color(0.16, 0.12, 0.30, 0.22))
+		draw_texture_rect(KILA_STANDEE_TEX, dst, false, Color(1.0, 1.0, 1.0, 1.0))
+	else:
+		# Fallback aman jika tekstur belum termuat
+		draw_circle(Vector2(0.0, -puppet_h * 0.5), puppet_w * 0.42, Color(1.0, 1.0, 1.0))
+		draw_circle(Vector2(0.0, -puppet_h * 0.5), puppet_w * 0.35, Color(0.32, 0.86, 0.98))
+
+	# 4. Kilau bintang kristal kecil berkedip di sekitar tongkat & mahkota Kila
+	if show_sparkles and stand_y > 0.65:
+		var sp1: float = 0.45 + 0.55 * sin(_anim_time * 5.2)
+		var sp2: float = 0.45 + 0.55 * sin(_anim_time * 4.4 + 2.1)
+		var wand_tip := Vector2(puppet_w * 0.40, -puppet_h * 0.50)
+		var crown_tip := Vector2(puppet_w * 0.01, -puppet_h * 0.94)
+		_draw_star_5(wand_tip, maxf(3.5, 8.5 * sc * sp1), true)
+		_draw_star_5(crown_tip, maxf(2.8, 6.5 * sc * sp2), true)
+
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+func _draw_active_kila_puppet(node_pos: Vector2, wy: float, sc: float, w: float) -> void:
+	var node_r: float = 62.0 * sc
+	var stand_y: float = _standee_unfold(wy)
+	if stand_y <= 0.06:
+		return
+
+	# Figur wayang kertas AGAK BESAR & menonjol (~206px * sc -> ~230px di titik fokus!)
+	var puppet_h: float = 206.0 * sc
+	var aspect: float = 326.0 / 520.0
+	var puppet_w: float = puppet_h * aspect
+
+	# Tempatkan Kila di sisi layar yang paling lega di samping bulatan level aktif
+	var side_sign: float = -1.0 if node_pos.x > w * 0.5 else 1.0
+	var target_x: float = node_pos.x + side_sign * (node_r + puppet_w * 0.47)
+	var min_x: float = puppet_w * 0.52 + 8.0
+	var max_x: float = maxf(min_x, w - puppet_w * 0.52 - 8.0)
+	var kx: float = clampf(target_x, min_x, max_x)
+	var ky: float = node_pos.y + node_r * 0.78
+
+	# Gerak hidup wayang kertas: napas ceria, goyang lembut, & condong mengikuti kecepatan scroll
+	var vel_norm: float = clampf(_smooth_vel / 1400.0, -1.0, 1.0)
+	var idle_sway: float = sin(_anim_time * 2.7) * 0.058
+	var scroll_tilt: float = -vel_norm * 0.22 * side_sign
+	var breath_y: float = 1.0 + sin(_anim_time * 3.8) * 0.026 + absf(vel_norm) * sin(_anim_time * 10.0) * 0.045
+	var breath_x: float = 1.0 - (breath_y - 1.0) * 0.45
+	# Hadapkan tangan melambai Kila ke arah bulatan level (side_sign > 0 berarti di kanan bulatan -> tangan kiri melambai ke kiri!)
+	var face_dir: float = 1.0 if side_sign > 0.0 else -1.0
+
+	_draw_kila_paper_puppet(
+		Vector2(kx, ky),
+		puppet_h,
+		sc,
+		stand_y,
+		face_dir,
+		(idle_sway + scroll_tilt) * clampf(stand_y, 0.0, 1.0),
+		0.0,
+		breath_x,
+		breath_y,
+		true
+	)
+
+	# Simpan hitbox figur wayang kertas agar bisa langsung di-tap untuk main level aktif!
+	_active_puppet_visible = true
+	_active_puppet_rect = Rect2(kx - puppet_w * 0.52, ky - puppet_h * stand_y, puppet_w * 1.04, puppet_h * stand_y + 12.0 * sc)
 
 func _draw_floating_avatar_pin(unlocked: int, w: float, h: float) -> void:
 	var active_sy: float = _world_to_screen_y(_world_y_for_level(unlocked))
@@ -862,33 +938,65 @@ func _draw_floating_avatar_pin(unlocked: int, w: float, h: float) -> void:
 		return
 
 	_floating_pin_visible = true
-	var bob: float = sin(_anim_time * 4.5) * 4.0
+	var bob: float = sin(_anim_time * 4.5) * 4.5
 	var pin_x: float = w * 0.5
-	var pin_y: float = (h - BOTTOM_SAFE_MARGIN - 26.0 + bob) if off_bottom else (TOP_SAFE_MARGIN + 34.0 + bob)
+	var pin_y: float = (h - BOTTOM_SAFE_MARGIN - 34.0 + bob) if off_bottom else (TOP_SAFE_MARGIN + 44.0 + bob)
 	var dir_y: float = 1.0 if off_bottom else -1.0
 
+	# Bayangan & pin penunjuk putih glossy
 	var tri := PackedVector2Array([
-		Vector2(pin_x - 24.0, pin_y + dir_y * 10.0),
-		Vector2(pin_x + 24.0, pin_y + dir_y * 10.0),
-		Vector2(pin_x, pin_y + dir_y * 44.0),
+		Vector2(pin_x - 28.0, pin_y + dir_y * 12.0),
+		Vector2(pin_x + 28.0, pin_y + dir_y * 12.0),
+		Vector2(pin_x, pin_y + dir_y * 52.0),
 	])
-	draw_colored_polygon(tri, Color(1.0, 0.98, 1.0))
-	draw_circle(Vector2(pin_x, pin_y), 35.0, Color(1.0, 0.98, 1.0))
-	_draw_avatar_badge(Vector2(pin_x, pin_y), 28.0, false)
-	_floating_pin_rect = Rect2(pin_x - 44.0, pin_y - 44.0, 88.0, 88.0)
+	var tri_sh := PackedVector2Array([
+		Vector2(pin_x - 28.0, pin_y + dir_y * 12.0 + 4.0),
+		Vector2(pin_x + 28.0, pin_y + dir_y * 12.0 + 4.0),
+		Vector2(pin_x, pin_y + dir_y * 52.0 + 4.0),
+	])
+	draw_colored_polygon(tri_sh, Color(0.14, 0.12, 0.30, 0.24))
+	draw_circle(Vector2(pin_x, pin_y + 4.0), 44.0, Color(0.14, 0.12, 0.30, 0.24))
+	draw_colored_polygon(tri, Color(1.0, 0.99, 1.0))
+	draw_circle(Vector2(pin_x, pin_y), 43.0, Color(1.0, 0.99, 1.0))
+	draw_circle(Vector2(pin_x, pin_y), 37.5, Color(0.28, 0.84, 0.98))
+	draw_circle(Vector2(pin_x, pin_y), 34.0, Color(0.88, 0.96, 1.0))
+
+	# Mini wayang kertas Kila pop-up berdiri di dalam pin locator
+	if KILA_STANDEE_TEX != null:
+		var mh: float = 82.0
+		var mw: float = mh * (float(KILA_STANDEE_TEX.get_width()) / float(maxi(1, KILA_STANDEE_TEX.get_height())))
+		draw_texture_rect(KILA_STANDEE_TEX, Rect2(pin_x - mw * 0.5, pin_y - mh * 0.56, mw, mh), false, Color(1, 1, 1, 1))
+	_floating_pin_rect = Rect2(pin_x - 50.0, pin_y - 52.0, 100.0, 104.0)
 
 func _draw_walking_avatar() -> void:
 	var cur_wy: float = (_walk_level_f - 1.0) * STEP_Y
 	var sc: float = _depth_scale(cur_wy)
 	var wx: float = _path_x_at_world_y(cur_wy)
 	var wy_s: float = _world_to_screen_y(cur_wy)
-	var hop: float = absf(sin(_walk_prog * PI * 4.0)) * 22.0 * sc
-	# Jejak kilau emas di sepanjang jalan di belakang maskot Kila
+	var hop_wave: float = absf(sin(_walk_prog * PI * 4.0))
+	var hop: float = hop_wave * 34.0 * sc
+	# Jejak kilau emas di sepanjang jalan di belakang wayang kertas Kila
 	for k in range(1, 5):
 		var trail_lv: float = maxf(float(_walk_from), _walk_level_f - float(k) * 0.14)
 		var t_wy: float = (trail_lv - 1.0) * STEP_Y
 		var t_sc: float = _depth_scale(t_wy)
 		var tp := Vector2(_path_x_at_world_y(t_wy), _world_to_screen_y(t_wy))
 		var alpha: float = (1.0 - float(k) * 0.22) * 0.72
-		draw_circle(tp, maxf(3.0, (11.0 - float(k) * 1.8) * t_sc), Color(1.0, 0.90, 0.34, alpha))
-	_draw_avatar_badge(Vector2(wx, wy_s - 14.0 * sc - hop), 30.0 * sc, false)
+		draw_circle(tp, maxf(3.0, (12.0 - float(k) * 2.0) * t_sc), Color(1.0, 0.90, 0.34, alpha))
+	var tilt: float = sin(_walk_prog * PI * 4.0) * 0.14
+	var stretch_y: float = lerpf(0.92, 1.09, hop_wave)
+	var squash_x: float = lerpf(1.08, 0.93, hop_wave)
+	var next_x: float = _path_x_at_world_y(cur_wy + 20.0)
+	var face_dir: float = 1.0 if next_x >= wx else -1.0
+	_draw_kila_paper_puppet(
+		Vector2(wx, wy_s + 16.0 * sc),
+		196.0 * sc,
+		sc,
+		1.0,
+		face_dir,
+		tilt,
+		hop,
+		squash_x,
+		stretch_y,
+		true
+	)
