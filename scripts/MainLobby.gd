@@ -426,6 +426,9 @@ func _open_level_popup(level_id: int) -> void:
 		var bomb_c: int = int(lv.get("bomb_count", 0))
 		if bomb_c > 0:
 			items.append({"kind": "bomb", "count": bomb_c, "tex": null})
+		var relic_c: int = int(lv.get("relic_count", 0))
+		if relic_c > 0:
+			items.append({"kind": "relic", "count": relic_c, "tex": null})
 		if items.is_empty():
 			items.append({"kind": "score", "count": int(lv.get("target_score", 7000)), "tex": null})
 		var is_cmp: bool = items.size() >= 5

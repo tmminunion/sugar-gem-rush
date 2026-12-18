@@ -161,6 +161,19 @@ class MissionTile extends Control:
 			draw_circle(ctr + Vector2(-r * 0.24, -r * 0.10), r * 0.18, Color(1, 1, 1, 0.55))
 			draw_line(ctr + Vector2(0, -r * 0.50), ctr + Vector2(r * 0.26, -r * 0.84), Color(0.88, 0.66, 0.32), 2.2, true)
 			draw_circle(ctr + Vector2(r * 0.28, -r * 0.86), 4.0, Color(1.0, 0.86, 0.18))
+		elif kind == "relic":
+			var cpts := PackedVector2Array([
+				ctr + Vector2(-r * 0.82, r * 0.54),
+				ctr + Vector2(-r * 0.94, -r * 0.34),
+				ctr + Vector2(-r * 0.38, r * 0.04),
+				ctr + Vector2(0.0, -r * 0.78),
+				ctr + Vector2(r * 0.38, r * 0.04),
+				ctr + Vector2(r * 0.94, -r * 0.34),
+				ctr + Vector2(r * 0.82, r * 0.54),
+			])
+			draw_colored_polygon(cpts, Color(1.0, 0.78, 0.12))
+			draw_polyline(cpts, Color(1.0, 0.96, 0.74), 2.0, true)
+			draw_circle(ctr + Vector2(0.0, -r * 0.78), 3.2, Color(1.0, 0.24, 0.54))
 		else:
 			var spts := PackedVector2Array()
 			for k in range(10):

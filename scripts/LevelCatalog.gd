@@ -180,7 +180,7 @@ func get_level(level_id: int) -> Dictionary:
 	var shape_idx: int = (lv_num * 5 + loop_tier * 3) % all_shapes.size()
 	var shape_name: String = all_shapes[shape_idx]
 	if diff_key == "bonus":
-		var wide_shapes: Array[String] = ["rect", "octa", "bridge", "arch"]
+		var wide_shapes: Array[String] = ["rect", "octagon", "grand_hall", "prism_spire"]
 		shape_name = wide_shapes[(int(lv_num / 10)) % wide_shapes.size()]
 	var tight_shapes: Array[String] = ["diamond", "hourglass", "donut", "cross_step", "heart", "butterfly", "checker_void"]
 	var is_tight: bool = tight_shapes.has(shape_name)
@@ -195,8 +195,11 @@ func get_level(level_id: int) -> Dictionary:
 	var special_target: int = 0
 	var lock_count: int = 0
 	var slime_count: int = 0
+	var double_ice_count: int = 0
+	var relic_count: int = 0
 	var bomb_count: int = 0
 	var bomb_timer: int = 15
+	var rows_n: int = 10 if (diff_key == "very_hard" or diff_key == "bonus") else (9 if (diff_key == "hard" or diff_key == "medium") else (9 if d == 3 else 8))
 
 	if diff_key == "bonus":
 		# Digit 0 (10, 20, 30, ...): PESTA KOMBO BONUS — 4 warna, 0 rintangan berat, target panen besar biar asyik lama, 2x koin!
@@ -237,6 +240,8 @@ func get_level(level_id: int) -> Dictionary:
 			new_collect[str(c0)] = clampi(38 + mild_step * 2, 38, 48)
 			new_collect[str(c1)] = clampi(34 + mild_step * 2, 34, 44)
 			ice_count = clampi(14 + mild_step, 14, 19)
+			double_ice_count = clampi(6 + int(mild_step / 2), 6, 9)
+			relic_count = 3
 			blocker_count = clampi(7 + int(mild_step / 2), 7, 9)
 			lock_count = clampi(5 + int(mild_step / 2), 5, 7)
 			bomb_count = 1
@@ -247,6 +252,7 @@ func get_level(level_id: int) -> Dictionary:
 			new_collect[str(c0)] = clampi(40 + mild_step * 2, 40, 50)
 			lock_count = clampi(6 + int(mild_step / 2), 6, 8)
 			slime_count = clampi(6 + int(mild_step / 2), 6, 8)
+			relic_count = clampi(3 + int(mild_step >= 3), 3, 4)
 			blocker_count = clampi(5 + int(mild_step / 2), 5, 7)
 			bomb_count = 2
 			bomb_timer = clampi(12 - int(mild_step >= 2), 11, 12)
@@ -257,6 +263,8 @@ func get_level(level_id: int) -> Dictionary:
 			new_collect[str(c0)] = clampi(34 + mild_step * 2, 34, 44)
 			new_collect[str(c1)] = clampi(30 + mild_step * 2, 30, 40)
 			ice_count = clampi(12 + mild_step, 12, 16)
+			double_ice_count = clampi(4 + int(mild_step / 2), 4, 7)
+			relic_count = 2
 			blocker_count = clampi(6 + int(mild_step / 2), 6, 8)
 			special_target = clampi(3 + int(mild_step / 2), 3, 4)
 		else:
@@ -264,6 +272,7 @@ func get_level(level_id: int) -> Dictionary:
 			new_collect[str(c0)] = clampi(34 + mild_step * 2, 34, 44)
 			lock_count = clampi(6 + int(mild_step / 2), 6, 8)
 			slime_count = clampi(5 + int(mild_step / 2), 5, 7)
+			relic_count = 2
 			bomb_count = clampi(1 + int(mild_step >= 2), 1, 2)
 			bomb_timer = clampi(13 - int(mild_step >= 3), 12, 13)
 			special_target = 3
@@ -272,6 +281,8 @@ func get_level(level_id: int) -> Dictionary:
 			# Sedang A (Digit 4): Es + Blocker + Panen + Special
 			new_collect[str(c0)] = clampi(30 + mild_step * 2, 30, 40)
 			ice_count = clampi(10 + mild_step, 10, 14)
+			double_ice_count = 3
+			relic_count = 2
 			blocker_count = clampi(5 + int(mild_step / 2), 5, 6)
 			special_target = 3
 		else:
@@ -315,7 +326,7 @@ func get_level(level_id: int) -> Dictionary:
 		"diff_label": String(diff_info["label"]),
 		"coin_mult": float(diff_info["coin_mult"]),
 		"shape": shape_name,
-		"rows": 8,
+		"rows": rows_n,
 		"cols": 8,
 		"colors": colors,
 		"moves": moves,
@@ -323,6 +334,8 @@ func get_level(level_id: int) -> Dictionary:
 		"stars": [target_score, star2, star3],
 		"collect": new_collect,
 		"ice_count": ice_count,
+		"double_ice_count": double_ice_count,
+		"relic_count": relic_count,
 		"blocker_count": blocker_count,
 		"special_target": special_target,
 		"lock_count": lock_count,

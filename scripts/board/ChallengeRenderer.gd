@@ -75,3 +75,44 @@ static func draw_bomb_badge(canvas: CanvasItem, ctr: Vector2, cw: float, timer_v
 	var txt_c: Color = Color(1.0, 1.0, 1.0) if urgent else Color(1.0, 0.86, 0.24)
 	var font: Font = ThemeDB.fallback_font
 	canvas.draw_string(font, bpos + Vector2(-16.0, 6.0), str(timer_val), HORIZONTAL_ALIGNMENT_CENTER, 32.0, 16, txt_c)
+
+static func draw_relic_crown(canvas: CanvasItem, ctr: Vector2, cw: float, t: float) -> void:
+	var bob: float = sin(t * 3.6) * 2.4
+	var p := ctr + Vector2(0.0, bob)
+	var r: float = cw * 0.36
+	var pulse: float = 0.5 + 0.5 * sin(t * 4.5)
+
+	# Aura emas berkilau di belakang mahkota
+	canvas.draw_circle(p + Vector2(0, 3.0), r * 1.18, Color(0.24, 0.10, 0.02, 0.28))
+	canvas.draw_circle(p, r * (1.06 + pulse * 0.12), Color(1.0, 0.88, 0.24, 0.28 + pulse * 0.16))
+
+	# Siluet Mahkota Kristal Emas 3-Puncak
+	var pts := PackedVector2Array([
+		p + Vector2(-r * 0.88, r * 0.58),
+		p + Vector2(-r * 1.00, -r * 0.36),
+		p + Vector2(-r * 0.42, r * 0.04),
+		p + Vector2(0.0, -r * 0.82),
+		p + Vector2(r * 0.42, r * 0.04),
+		p + Vector2(r * 1.00, -r * 0.36),
+		p + Vector2(r * 0.88, r * 0.58),
+	])
+	canvas.draw_colored_polygon(pts, Color(1.0, 0.78, 0.12))
+	canvas.draw_polyline(pts, Color(1.0, 0.96, 0.74), 2.6, true)
+	canvas.draw_line(pts[pts.size() - 1], pts[0], Color(0.76, 0.44, 0.04), 3.2, true)
+
+	# Permata rubi & safir di puncak mahkota
+	canvas.draw_circle(p + Vector2(0.0, -r * 0.82), 4.2, Color(1.0, 0.24, 0.54))
+	canvas.draw_circle(p + Vector2(-r * 1.00, -r * 0.36), 3.4, Color(0.22, 0.84, 1.0))
+	canvas.draw_circle(p + Vector2(r * 1.00, -r * 0.36), 3.4, Color(0.22, 0.84, 1.0))
+	canvas.draw_circle(p + Vector2(0.0, r * 0.26), 4.0, Color(1.0, 0.96, 0.82))
+
+static func draw_relic_exit(canvas: CanvasItem, cell_r: Rect2, t: float) -> void:
+	var pulse: float = 0.5 + 0.5 * sin(t * 4.2)
+	var cx: float = cell_r.position.x + cell_r.size.x * 0.5
+	var by: float = cell_r.end.y + 5.0 + pulse * 3.0
+	var tri := PackedVector2Array([
+		Vector2(cx - 9.0, by - 5.0),
+		Vector2(cx + 9.0, by - 5.0),
+		Vector2(cx, by + 4.5),
+	])
+	canvas.draw_colored_polygon(tri, Color(1.0, 0.84, 0.16, 0.72 + pulse * 0.26))

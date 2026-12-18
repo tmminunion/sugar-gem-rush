@@ -33,6 +33,9 @@ var _lock_total: int = 0
 var _lock_left: int = 0
 var _slime_total: int = 0
 var _slime_left: int = 0
+var _double_ice_total: int = 0
+var _relic_total: int = 0
+var _relic_left: int = 0
 var _bomb_total: int = 0
 var _bomb_timer_init: int = 10
 var _bomb_exploded: bool = false
@@ -261,8 +264,8 @@ func _build_ui() -> void:
 	add_child(_modal_layer)
 func start_level(lv_def: Dictionary) -> void:
 	_lv = lv_def.duplicate(true)
-	_rows = clampi(int(_lv.get("rows", 7)), 6, 9)
-	_cols = clampi(int(_lv.get("cols", 7)), 6, 9)
+	_rows = clampi(int(_lv.get("rows", 8)), 6, 10)
+	_cols = clampi(int(_lv.get("cols", 8)), 6, 9)
 	_num_colors = clampi(int(_lv.get("colors", 4)), 4, 6)
 	_shape = String(_lv.get("shape", "cross_step"))
 	_moves_left = maxi(5, int(_lv.get("moves", 22)))
@@ -304,7 +307,10 @@ func start_level(lv_def: Dictionary) -> void:
 			_collect_done[ci] = 0
 
 	_ice_total = maxi(0, int(_lv.get("ice_count", 0)))
+	_double_ice_total = maxi(0, int(_lv.get("double_ice_count", 0)))
 	_ice_left = 0
+	_relic_total = maxi(0, int(_lv.get("relic_count", 0)))
+	_relic_left = 0
 	_blocker_total = maxi(0, int(_lv.get("blocker_count", 0)))
 	_blocker_left = 0
 	_special_target = maxi(0, int(_lv.get("special_target", 0)))
@@ -367,7 +373,7 @@ func _init_board_data() -> void:
 					active_coords.append(Vector2i(r, c))
 			sr.append(MatchEngine.SP_NONE)
 			hr.append(0)
-			ir.append(false)
+			ir.append(0)
 			lr.append(false)
 			br_arr.append(0)
 			vp.append(Vector2.ZERO)
@@ -389,18 +395,22 @@ func _init_board_data() -> void:
 
 	if _ice_total > 0:
 		active_coords.shuffle()
-		var cnt: int = mini(_ice_total, maxi(2, int(floor(float(n_active) * 0.24))))
+		var cnt: int = mini(_ice_total, maxi(2, int(floor(float(n_active) * 0.26))))
+		var dbl_cnt: int = mini(_double_ice_total, cnt)
+		var total_layers: int = 0
 		for i in range(cnt):
 			var p: Vector2i = active_coords[i] as Vector2i
-			_ice[p.x][p.y] = true
-		_ice_left = cnt
-		_ice_total = cnt
+			var lv_ice: int = 2 if i < dbl_cnt else 1
+			_ice[p.x][p.y] = lv_ice
+			total_layers += lv_ice
+		_ice_left = total_layers
+		_ice_total = total_layers
 
 	if _blocker_total > 0:
 		var b_cands: Array = []
 		for p_v in active_coords:
 			var p: Vector2i = p_v as Vector2i
-			if not bool(_ice[p.x][p.y]) and p.x >= 1 and p.x <= _rows - 2:
+			if int(_ice[p.x][p.y]) == 0 and p.x >= 1 and p.x <= _rows - 2:
 				b_cands.append(p)
 		b_cands.shuffle()
 		var b_cap: int = mini(hard_budget, maxi(1, int(floor(float(n_active) * 0.12))))
@@ -416,12 +426,12 @@ func _init_board_data() -> void:
 		var s_cands: Array = []
 		for p_v in active_coords:
 			var p: Vector2i = p_v as Vector2i
-			if int(_grid[p.x][p.y]) >= 0 and not bool(_ice[p.x][p.y]) and p.x >= _rows - 3:
+			if int(_grid[p.x][p.y]) >= 0 and int(_ice[p.x][p.y]) == 0 and p.x >= _rows - 3:
 				s_cands.append(p)
 		if s_cands.size() < _slime_total:
 			for p_v in active_coords:
 				var p2: Vector2i = p_v as Vector2i
-				if int(_grid[p2.x][p2.y]) >= 0 and not bool(_ice[p2.x][p2.y]) and not s_cands.has(p2):
+				if int(_grid[p2.x][p2.y]) >= 0 and int(_ice[p2.x][p2.y]) == 0 and not s_cands.has(p2):
 					s_cands.append(p2)
 		s_cands.shuffle()
 		var s_cap: int = mini(hard_budget, maxi(1, int(floor(float(n_active) * 0.10))))
@@ -440,7 +450,7 @@ func _init_board_data() -> void:
 		var l_cands: Array = []
 		for p_v in active_coords:
 			var p: Vector2i = p_v as Vector2i
-			if int(_grid[p.x][p.y]) >= 0 and not bool(_ice[p.x][p.y]):
+			if int(_grid[p.x][p.y]) >= 0 and int(_ice[p.x][p.y]) == 0:
 				l_cands.append(p)
 		l_cands.shuffle()
 		var l_cap: int = mini(hard_budget, maxi(1, int(floor(float(n_active) * 0.12))))
@@ -459,7 +469,7 @@ func _init_board_data() -> void:
 		var bm_cands: Array = []
 		for p_v in active_coords:
 			var p: Vector2i = p_v as Vector2i
-			if int(_grid[p.x][p.y]) >= 0 and not bool(_locked[p.x][p.y]) and not bool(_ice[p.x][p.y]):
+			if int(_grid[p.x][p.y]) >= 0 and not bool(_locked[p.x][p.y]) and int(_ice[p.x][p.y]) == 0:
 				var free_n: int = 0
 				for d_v in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
 					var np: Vector2i = p + (d_v as Vector2i)
@@ -478,6 +488,25 @@ func _init_board_data() -> void:
 			var bmp: Vector2i = bm_cands[i] as Vector2i
 			_bombs[bmp.x][bmp.y] = _bomb_timer_init + (i % 2)
 
+	if _relic_total > 0:
+		var rel_cols: Array[int] = []
+		for cc in range(_cols):
+			rel_cols.append(cc)
+		rel_cols.shuffle()
+		var r_placed: int = 0
+		for cc in rel_cols:
+			if r_placed >= _relic_total:
+				break
+			var bot_r: int = _bottom_active_row(cc)
+			for rr in range(mini(3, _rows - 2)):
+				if rr < bot_r and _is_active(rr, cc) and int(_grid[rr][cc]) >= 0 and not bool(_locked[rr][cc]) and int(_bombs[rr][cc]) == 0:
+					_grid[rr][cc] = -4
+					_specials[rr][cc] = MatchEngine.SP_NONE
+					r_placed += 1
+					break
+		_relic_left = r_placed
+		_relic_total = r_placed
+
 	_ensure_valid_swap(false)
 
 func _snap_visual_positions_with_drop() -> void:
@@ -493,13 +522,19 @@ func _board_rect() -> Rect2:
 	var sz: Vector2 = _board_canvas.size
 	var vp_w: float = get_viewport_rect().size.x
 	var avail_w: float = minf(sz.x, vp_w) if vp_w > 100.0 else sz.x
-	var max_cw: float = floorf(maxf(20.0, avail_w - 28.0) / float(maxi(1, _cols)))
-	var max_ch: float = floorf(maxf(20.0, sz.y - 54.0) / float(maxi(1, _rows)))
+	var max_cw: float = floorf(maxf(20.0, avail_w - 14.0) / float(maxi(1, _cols)))
+	var max_ch: float = floorf(maxf(20.0, sz.y - 42.0) / float(maxi(1, _rows)))
 	var cell: float = minf(max_cw, max_ch)
 	var bw: float = cell * float(_cols)
 	var bh: float = cell * float(_rows)
-	var by: float = clampf((sz.y - bh) * 0.5 + 10.0, 28.0, maxf(28.0, sz.y - bh - 12.0))
+	var by: float = clampf((sz.y - bh) * 0.5 + 6.0, 24.0, maxf(24.0, sz.y - bh - 14.0))
 	return Rect2((avail_w - bw) * 0.5, by, bw, bh)
+
+func _bottom_active_row(c: int) -> int:
+	for r in range(_rows - 1, -1, -1):
+		if _is_active(r, c):
+			return r
+	return -1
 
 func _cell_center(r: int, c: int) -> Vector2:
 	var br: Rect2 = _board_rect()
@@ -717,7 +752,9 @@ func _swap_cells_internal(a: Vector2i, b: Vector2i) -> void:
 func _try_swap(a: Vector2i, b: Vector2i) -> void:
 	if _busy or _game_ended:
 		return
-	if int(_grid[a.x][a.y]) < 0 or int(_grid[b.x][b.y]) < 0 or bool(_locked[a.x][a.y]) or bool(_locked[b.x][b.y]):
+	var ga: int = int(_grid[a.x][a.y])
+	var gb_v: int = int(_grid[b.x][b.y])
+	if (ga < 0 and ga != -4) or (gb_v < 0 and gb_v != -4) or (ga == -4 and gb_v == -4) or bool(_locked[a.x][a.y]) or bool(_locked[b.x][b.y]):
 		Sfx.play("error", -5.0)
 		return
 	_slime_cleared_this_turn = false
@@ -731,7 +768,7 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 	var sp_a: int = int(_specials[a.x][a.y])
 	var sp_b: int = int(_specials[b.x][b.y])
 	var br_c: Rect2 = _board_rect()
-	if sp_a == MatchEngine.SP_PRISM or sp_b == MatchEngine.SP_PRISM:
+	if (sp_a == MatchEngine.SP_PRISM or sp_b == MatchEngine.SP_PRISM) and int(_grid[a.x][a.y]) != -4 and int(_grid[b.x][b.y]) != -4:
 		_moves_left = maxi(0, _moves_left - 1)
 		_moves_made += 1
 		_special_done += 1
@@ -920,12 +957,12 @@ func _frost_tick() -> void:
 	var cands: Array = []
 	for r in range(_rows):
 		for c in range(_cols):
-			if _is_active(r, c) and not bool(_ice[r][c]) and int(_grid[r][c]) >= 0 and int(_specials[r][c]) == MatchEngine.SP_NONE:
+			if _is_active(r, c) and int(_ice[r][c]) == 0 and int(_grid[r][c]) >= 0 and int(_specials[r][c]) == MatchEngine.SP_NONE:
 				cands.append(Vector2i(r, c))
 	if cands.is_empty():
 		return
 	var p: Vector2i = cands[randi() % cands.size()] as Vector2i
-	_ice[p.x][p.y] = true
+	_ice[p.x][p.y] = 1
 	_ice_total += 1
 	_ice_left += 1
 	_frost_added += 1
@@ -1099,19 +1136,24 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 		var gcol: Color = (EsportsTheme.GEM_COLORS[clampi(col_i, 0, EsportsTheme.GEM_COLORS.size() - 1)] as Color) if col_i >= 0 else EsportsTheme.GOLD
 		_vfx.spawn_particles(cp, gcol, 6 if cleared_list.size() < 8 else 4)
 		_vfx.add_burst(cp, gcol)
-		_grid[p.x][p.y] = -1
-		_specials[p.x][p.y] = MatchEngine.SP_NONE
+		if col_i != -4:
+			_grid[p.x][p.y] = -1
+			_specials[p.x][p.y] = MatchEngine.SP_NONE
 
+	var ice_hit_once: Dictionary = {}
 	for p_v in cleared_list:
 		var p: Vector2i = p_v as Vector2i
 		for d_v in [Vector2i(0, 0), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
 			var d: Vector2i = d_v as Vector2i
 			var nr: int = p.x + d.x
 			var nc: int = p.y + d.y
-			if _is_active(nr, nc) and bool(_ice[nr][nc]):
-				_ice[nr][nc] = false
+			var ikey: Vector2i = Vector2i(nr, nc)
+			if _is_active(nr, nc) and int(_ice[nr][nc]) > 0 and not ice_hit_once.has(ikey):
+				ice_hit_once[ikey] = true
+				var next_ice: int = int(_ice[nr][nc]) - 1
+				_ice[nr][nc] = next_ice
 				_ice_left = maxi(0, _ice_left - 1)
-				_vfx.spawn_particles(_cell_center(nr, nc), Color(0.75, 0.96, 1.0), 8)
+				_vfx.spawn_particles(_cell_center(nr, nc), Color(0.42, 0.82, 1.0) if next_ice > 0 else Color(0.75, 0.96, 1.0), 8)
 			if _is_active(nr, nc) and int(_grid[nr][nc]) == -2:
 				_grid[nr][nc] = -1
 				_blocker_left = maxi(0, _blocker_left - 1)
@@ -1200,6 +1242,10 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 		return
 
 	_apply_gravity_and_refill()
+	var rel_guard: int = 0
+	while _collect_bottom_relics() and rel_guard < 4:
+		rel_guard += 1
+		_apply_gravity_and_refill()
 	Sfx.play("land", -9.0)
 	await get_tree().create_timer(0.36).timeout
 	if not is_inside_tree():
@@ -1227,7 +1273,7 @@ func _apply_gravity_and_refill() -> void:
 				active_rows.append(r)
 		var existing: Array = []
 		for r in active_rows:
-			if int(_grid[r][c]) >= 0:
+			if int(_grid[r][c]) >= 0 or int(_grid[r][c]) == -4:
 				existing.append({"col": int(_grid[r][c]), "sp": int(_specials[r][c]), "bomb": int(_bombs[r][c]), "pos": _vis_pos[r][c]})
 				_grid[r][c] = -1
 				_specials[r][c] = MatchEngine.SP_NONE
@@ -1275,8 +1321,28 @@ func _ensure_valid_swap(show_banner: bool) -> void:
 	if tries > 0 and show_banner:
 		_vfx.show_callout("AUTO SHUFFLE!", Color(0.18, 0.78, 1.0))
 
+func _collect_bottom_relics() -> bool:
+	if _relic_left <= 0:
+		return false
+	var any_col: bool = false
+	for c in range(_cols):
+		var br_r: int = _bottom_active_row(c)
+		if br_r >= 0 and int(_grid[br_r][c]) == -4:
+			_grid[br_r][c] = -1
+			_relic_left = maxi(0, _relic_left - 1)
+			_score += 500
+			var cp: Vector2 = _cell_center(br_r, c)
+			_vfx.spawn_confetti_burst(cp, 22)
+			_vfx.add_ring(cp, Color(1.0, 0.84, 0.16), 130.0, 0.50)
+			_vfx.add_popup(cp, "MAHKOTA +500!", Color(1.0, 0.88, 0.24))
+			Sfx.play("star", -2.0)
+			any_col = true
+	if any_col:
+		_update_hud()
+	return any_col
+
 func _objectives_met() -> bool:
-	if _score < _target_score or _ice_left > 0 or _blocker_left > 0 or _lock_left > 0 or _slime_left > 0:
+	if _score < _target_score or _ice_left > 0 or _blocker_left > 0 or _lock_left > 0 or _slime_left > 0 or _relic_left > 0:
 		return false
 	if _special_target > 0 and _special_done < _special_target:
 		return false
@@ -1648,6 +1714,8 @@ func _update_hud() -> void:
 					min_bomb = mini(min_bomb, int(_bombs[rr][cc]))
 		if min_bomb < 999:
 			items.append({"kind": "bomb", "count": min_bomb, "done": false, "tex": null, "urgent": min_bomb <= 3})
+		if _relic_total > 0:
+			items.append({"kind": "relic", "count": _relic_left, "done": _relic_left == 0, "tex": null, "urgent": false})
 		if items.is_empty():
 			var s_rem2: int = maxi(0, _target_score - _score)
 			items.append({"kind": "score", "count": s_rem2, "done": s_rem2 == 0, "tex": null, "urgent": false})
@@ -1698,11 +1766,19 @@ func _draw_board() -> void:
 			# Kilau kaca putih lembut di sisi atas tiap sel
 			_board_canvas.draw_line(cell_r.position + Vector2(8, 3), cell_r.position + Vector2(cell_r.size.x - 8, 3), Color(1.0, 1.0, 1.0, 0.72), 2.2, true)
 
-			if bool(_ice[r][c]):
-				# Lapisan dasar es glasier tebal & kontras tinggi terhadap ubin pearl-cream
+			var ice_lv: int = int(_ice[r][c])
+			if ice_lv >= 2:
+				# Es Tebal 2-Lapis (Safir Gelap Kristal Ganda)
+				BoardUi.draw_rounded_box(_board_canvas, cell_r, Color(0.08, 0.34, 0.86, 0.94), Color(0.04, 0.18, 0.58, 0.98), 11, 4)
+				var inner_ice2 := Rect2(cell_r.position + Vector2(5, 5), cell_r.size - Vector2(10, 10))
+				BoardUi.draw_rounded_box(_board_canvas, inner_ice2, Color(0.28, 0.68, 1.0, 0.72), Color(0.92, 0.98, 1.0, 0.98), 8, 3)
+			elif ice_lv == 1:
+				# Es 1-Lapis (Glasier Cyan Cerah)
 				BoardUi.draw_rounded_box(_board_canvas, cell_r, Color(0.14, 0.74, 1.0, 0.86), Color(0.06, 0.44, 0.80, 0.98), 11, 4)
 				var inner_ice := Rect2(cell_r.position + Vector2(4, 4), cell_r.size - Vector2(8, 8))
 				BoardUi.draw_rounded_box(_board_canvas, inner_ice, Color(0.56, 0.92, 1.0, 0.52), Color(0.94, 0.99, 1.0, 0.95), 8, 2)
+			if _relic_total > 0 and r == _bottom_active_row(c):
+				ChallengeArt.draw_relic_exit(_board_canvas, cell_r, _t)
 
 	# 3. Starbursts di belakang kristal
 	_vfx.draw_bursts(_board_canvas, cw, shake, _t)
@@ -1722,6 +1798,10 @@ func _draw_board() -> void:
 			if col_i == -3:
 				var srect := Rect2(br.position.x + float(c) * cw + 3.0 + shake.x, br.position.y + float(r) * ch + 3.0 + shake.y, cw - 6.0, ch - 6.0)
 				ChallengeArt.draw_slime_tile(_board_canvas, srect, _t, r * 11 + c)
+				continue
+			if col_i == -4:
+				var rctr: Vector2 = (_vis_pos[r][c] as Vector2) + shake
+				ChallengeArt.draw_relic_crown(_board_canvas, rctr, cw, _t)
 				continue
 			var sp: int = int(_specials[r][c])
 			var ctr: Vector2 = (_vis_pos[r][c] as Vector2) + shake
@@ -1811,7 +1891,7 @@ func _draw_board() -> void:
 					_board_canvas.draw_line(Vector2(ctr.x - draw_w * 0.35, yy), Vector2(ctr.x + draw_w * 0.35, yy), Color(0.32, 0.94, 1.0, 0.55), 7.0, true)
 					_board_canvas.draw_line(Vector2(ctr.x - draw_w * 0.33, yy), Vector2(ctr.x + draw_w * 0.33, yy), Color(1.0, 1.0, 1.0, 0.96), 3.5, true)
 
-			if bool(_ice[r][c]):
+			if int(_ice[r][c]) > 0:
 				# Lapisan kaca es kristal + sudut beku DI ATAS gem agar es langsung terlihat jelas!
 				var irect := Rect2(br.position.x + float(c) * cw + 2.0 + shake.x, br.position.y + float(r) * ch + 2.0 + shake.y, cw - 4.0, ch - 4.0)
 				BoardUi.draw_rounded_box(_board_canvas, irect, Color(0.42, 0.88, 1.0, 0.22), Color(0.86, 0.98, 1.0, 0.96), 11, 3)
