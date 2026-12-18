@@ -74,6 +74,7 @@ func _build_ui() -> void:
 	add_child(_map)
 	_map.connect("level_tapped", Callable(self, "_on_map_level_tapped"))
 	_map.connect("chapter_changed", Callable(self, "_on_map_chapter_changed"))
+	_map.connect("advance_animation_finished", Callable(self, "_on_advance_animation_finished"))
 
 	# 2. Top Floating HUD Bar (Stars, Chapter/Biome, Coins, SFX)
 	var top_margin := MarginContainer.new()
@@ -338,3 +339,16 @@ func _show_toast(msg: String) -> void:
 		if is_instance_valid(tp):
 			tp.visible = false
 	)
+
+func play_level_advance_animation(from_lv: int, to_lv: int) -> void:
+	_selected_level = maxi(1, to_lv)
+	_refresh_hud()
+	if _map != null and _map.has_method("play_advance_animation"):
+		_map.call("play_advance_animation", from_lv, to_lv)
+
+func _on_advance_animation_finished(to_lv: int) -> void:
+	_selected_level = maxi(1, to_lv)
+	_refresh_hud()
+	await get_tree().create_timer(0.32).timeout
+	if is_inside_tree():
+		_open_level_popup(_selected_level)

@@ -3,6 +3,7 @@ extends Control
 # Logika terpisah di scripts/board/: BoardShapes.gd, MatchEngine.gd, BoardVfx.gd, EndModal.gd.
 
 signal back_to_lobby
+signal level_completed_to_lobby(from_level: int, to_level: int)
 signal replay_level(level_id: int)
 signal next_level(level_id: int)
 
@@ -56,6 +57,9 @@ var _tex_blocker: Texture2D = null
 var _vfx: BoardVfx = BoardVfx.new()
 var _busy: bool = false
 var _game_ended: bool = false
+var _bonus_active: bool = false
+var _skip_bonus: bool = false
+var _skip_lbl: Label = null
 var _hammer_mode: bool = false
 var _hammer_stock: int = 2
 var _shuffle_stock: int = 2
@@ -115,9 +119,9 @@ func _build_ui() -> void:
 	root.add_theme_constant_override("separation", 12)
 	margin.add_child(root)
 
-	# 1. Top Bright Modern Esports Glass HUD Bar
+	# 1. Top Bright Candy-Esports HUD Bar (Target Besar & Jelas)
 	var hud_card := PanelContainer.new()
-	hud_card.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.97, 0.99, 1.0, 0.95), Color(0.28, 0.80, 1.0), 28, 3, 12.0, 10.0, 6))
+	hud_card.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(1.0, 0.95, 0.98, 0.96), Color(1.0, 0.56, 0.78), 28, 3, 12.0, 10.0, 7))
 	root.add_child(hud_card)
 
 	var hud_row := HBoxContainer.new()
@@ -125,31 +129,31 @@ func _build_ui() -> void:
 	hud_row.add_theme_constant_override("separation", 10)
 	hud_card.add_child(hud_row)
 
-	var back_b := BoardUi.esports_3d_btn("◀", Color(0.98, 0.22, 0.54), Color(1.0, 0.78, 0.88), 18, Vector2(52, 54), 24)
+	var back_b := BoardUi.esports_3d_btn("◀", Color(0.98, 0.22, 0.54), Color(1.0, 0.80, 0.90), 20, Vector2(52, 64), 22)
 	back_b.pressed.connect(func():
 		Sfx.play("click")
 		back_to_lobby.emit()
 	)
 	hud_row.add_child(back_b)
 
-	# Badge MOVES cerah & menonjol (gaya esports-casual)
+	# Badge MOVES besar & kontras tinggi
 	var mv_card := PanelContainer.new()
-	mv_card.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.98, 0.18, 0.50), Color(1.0, 0.86, 0.92), 20, 2, 12.0, 4.0, 5))
-	mv_card.custom_minimum_size = Vector2(78, 0)
+	mv_card.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.96, 0.16, 0.48), Color(1.0, 0.88, 0.94), 22, 3, 12.0, 6.0, 6))
+	mv_card.custom_minimum_size = Vector2(88, 76)
 	hud_row.add_child(mv_card)
 
 	var mv_vb := VBoxContainer.new()
 	mv_vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	mv_vb.add_theme_constant_override("separation", -4)
 	mv_card.add_child(mv_vb)
-	mv_vb.add_child(BoardUi.make_label("MOVES", 10, Color(1.0, 0.92, 0.96), HORIZONTAL_ALIGNMENT_CENTER))
-	_moves_lbl = BoardUi.make_label("22", 34, Color(1.0, 1.0, 1.0), HORIZONTAL_ALIGNMENT_CENTER, Color(0.54, 0.04, 0.24), 4)
+	mv_vb.add_child(BoardUi.make_label("MOVES", 11, Color(1.0, 0.92, 0.96), HORIZONTAL_ALIGNMENT_CENTER))
+	_moves_lbl = BoardUi.make_label("22", 40, Color(1.0, 1.0, 1.0), HORIZONTAL_ALIGNMENT_CENTER, Color(0.52, 0.04, 0.22), 5)
 	mv_vb.add_child(_moves_lbl)
 
 	var mid_vb := VBoxContainer.new()
 	mid_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	mid_vb.add_theme_constant_override("separation", 7)
+	mid_vb.add_theme_constant_override("separation", 8)
 	hud_row.add_child(mid_vb)
 
 	var star_row := HBoxContainer.new()
@@ -158,41 +162,43 @@ func _build_ui() -> void:
 	mid_vb.add_child(star_row)
 
 	_bar_track = Panel.new()
-	_bar_track.custom_minimum_size = Vector2(180, 16)
+	_bar_track.custom_minimum_size = Vector2(180, 18)
 	_bar_track.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_bar_track.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.84, 0.90, 0.98), Color(0.54, 0.84, 1.0), 8, 2, 0.0, 0.0, 2))
+	_bar_track.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.92, 0.84, 0.90), Color(1.0, 0.62, 0.80), 9, 2, 0.0, 0.0, 2))
 	star_row.add_child(_bar_track)
 
 	_bar_fill = ColorRect.new()
-	_bar_fill.color = Color(0.14, 0.80, 1.0)
+	_bar_fill.color = Color(1.0, 0.72, 0.14)
 	_bar_fill.position = Vector2(2, 2)
-	_bar_fill.size = Vector2(0, 12)
+	_bar_fill.size = Vector2(0, 14)
 	_bar_track.add_child(_bar_fill)
 
 	_star_lbls.clear()
 	for s in range(3):
-		var sl := BoardUi.make_label("★", 20, Color(0.76, 0.82, 0.90), HORIZONTAL_ALIGNMENT_CENTER, Color(0.32, 0.40, 0.56, 0.65), 2)
+		var sl := BoardUi.make_label("★", 24, Color(0.78, 0.74, 0.82), HORIZONTAL_ALIGNMENT_CENTER, Color(0.36, 0.22, 0.34, 0.75), 3)
 		star_row.add_child(sl)
 		_star_lbls.append(sl)
 
+	# Kartu TARGET besar & sangat jelas (ikon besar + angka tebal)
 	var target_pill := PanelContainer.new()
-	target_pill.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.14, 0.44, 0.88, 0.96), Color(0.56, 0.92, 1.0), 18, 2, 12.0, 5.0, 3))
+	target_pill.custom_minimum_size = Vector2(0, 58)
+	target_pill.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(1.0, 0.99, 0.96, 0.99), Color(0.96, 0.50, 0.74), 22, 3, 14.0, 6.0, 5))
 	mid_vb.add_child(target_pill)
 
 	var t_row := HBoxContainer.new()
 	t_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	t_row.add_theme_constant_override("separation", 10)
+	t_row.add_theme_constant_override("separation", 12)
 	target_pill.add_child(t_row)
 
 	_obj_box = HBoxContainer.new()
 	_obj_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_obj_box.add_theme_constant_override("separation", 8)
+	_obj_box.add_theme_constant_override("separation", 12)
 	t_row.add_child(_obj_box)
 
-	_score_lbl = BoardUi.make_label("0/7000", 14, Color(1.0, 0.94, 0.48), HORIZONTAL_ALIGNMENT_RIGHT, Color(0.06, 0.16, 0.38), 2)
+	_score_lbl = BoardUi.make_label("0/7000", 16, Color(0.86, 0.16, 0.48), HORIZONTAL_ALIGNMENT_RIGHT, Color(1.0, 1.0, 1.0), 3)
 	t_row.add_child(_score_lbl)
 
-	var retry_b := BoardUi.esports_3d_btn("↻", Color(0.10, 0.68, 1.0), Color(0.76, 0.95, 1.0), 20, Vector2(52, 54), 24)
+	var retry_b := BoardUi.esports_3d_btn("↻", Color(0.10, 0.68, 1.0), Color(0.76, 0.95, 1.0), 22, Vector2(52, 64), 22)
 	retry_b.pressed.connect(func():
 		Sfx.play("click")
 		replay_level.emit(int(_lv.get("id", 1)))
@@ -250,6 +256,11 @@ func start_level(lv_def: Dictionary) -> void:
 	_score = 0
 	_busy = false
 	_game_ended = false
+	_bonus_active = false
+	_skip_bonus = false
+	if _skip_lbl != null and is_instance_valid(_skip_lbl):
+		_skip_lbl.queue_free()
+		_skip_lbl = null
 	_hammer_mode = false
 	_hammer_stock = 2
 	_shuffle_stock = 2
@@ -495,6 +506,10 @@ func _screen_to_cell(pos: Vector2) -> Vector2i:
 	return Vector2i(r, c)
 
 func _on_board_input(event: InputEvent) -> void:
+	if _bonus_active:
+		if (event is InputEventMouseButton and (event as InputEventMouseButton).pressed) or (event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed):
+			_skip_bonus = true
+		return
 	if _busy or _game_ended:
 		return
 	if event is InputEventMouseButton:
@@ -552,13 +567,8 @@ func _handle_press(pos: Vector2) -> void:
 			_try_swap(a, cell)
 			return
 		elif _selected == cell:
-			if int(_specials[cell.x][cell.y]) != MatchEngine.SP_NONE:
-				_selected = Vector2i(-1, -1)
-				_moves_left = maxi(0, _moves_left - 1)
-				_moves_made += 1
-				_update_hud()
-				_execute_clear_cells([cell], 0, {})
-				return
+			# Gem spesial (garis/level-up/prism) TIDAK meledak saat di-tap:
+			# garis & level-up harus jadi match-3 dulu, bonus-5 (prism) digeser ke gem target.
 			_selected = Vector2i(-1, -1)
 			return
 
@@ -614,17 +624,35 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 		_moves_made += 1
 		_special_done += 1
 		_update_hud()
-		var tcol: int = int(_grid[b.x][b.y]) if sp_a == MatchEngine.SP_PRISM else int(_grid[a.x][a.y])
+		var prism_pos: Vector2i = a if sp_a == MatchEngine.SP_PRISM else b
+		var other_pos: Vector2i = b if sp_a == MatchEngine.SP_PRISM else a
+		var other_sp: int = sp_b if sp_a == MatchEngine.SP_PRISM else sp_a
+		var p_ctr: Vector2 = _cell_center(prism_pos.x, prism_pos.y)
 		var cells: Array = [a, b]
-		for r in range(_rows):
-			for c in range(_cols):
-				if _is_active(r, c) and int(_grid[r][c]) == tcol:
-					cells.append(Vector2i(r, c))
-		_specials[a.x][a.y] = MatchEngine.SP_NONE
-		_specials[b.x][b.y] = MatchEngine.SP_NONE
+		if sp_a == MatchEngine.SP_PRISM and sp_b == MatchEngine.SP_PRISM:
+			for r in range(_rows):
+				for c in range(_cols):
+					if _is_active(r, c) and int(_grid[r][c]) >= 0:
+						cells.append(Vector2i(r, c))
+			_specials[a.x][a.y] = MatchEngine.SP_NONE
+			_specials[b.x][b.y] = MatchEngine.SP_NONE
+			_vfx.show_callout("SUPER PRISM NOVA!", Color(1.0, 0.22, 0.62))
+		else:
+			var tcol: int = int(_grid[other_pos.x][other_pos.y])
+			var gcol_p: Color = EsportsTheme.GEM_COLORS[clampi(tcol, 0, EsportsTheme.GEM_COLORS.size() - 1)] as Color
+			for r in range(_rows):
+				for c in range(_cols):
+					if _is_active(r, c) and int(_grid[r][c]) == tcol:
+						var cp_t := Vector2i(r, c)
+						if not cells.has(cp_t):
+							cells.append(cp_t)
+						_vfx.add_flying(p_ctr, _cell_center(r, c), gcol_p)
+			_specials[prism_pos.x][prism_pos.y] = MatchEngine.SP_NONE
+			if other_sp == MatchEngine.SP_NONE:
+				_specials[other_pos.x][other_pos.y] = MatchEngine.SP_NONE
+			_vfx.show_callout("PRISM BURST!", Color(1.0, 0.25, 0.58))
 		Sfx.play("rainbow")
 		_vfx.add_shake(9.0)
-		_vfx.show_callout("PRISM BURST!", Color(1.0, 0.25, 0.58))
 		await _execute_clear_cells(cells, 0, {})
 		return
 
@@ -963,24 +991,8 @@ func _check_end_state() -> void:
 		return
 	if _objectives_met():
 		_game_ended = true
-		var bonus: int = _moves_left * 150
-		_score += bonus
-		_moves_left = 0
-		_update_hud()
-		var stars: int = 3 if _score >= int(_star_thresholds[2]) else (2 if _score >= int(_star_thresholds[1]) else 1)
-		var reward_coins: int = SaveData.record_level_clear(int(_lv.get("id", 1)), _score, stars, LevelCatalog.get_level_count())
-		Sfx.play("victory", -1.5)
-		var br: Rect2 = _board_rect()
-		_vfx.show_callout("KILARA RUSH!", Color(1.0, 0.24, 0.58), 1.8)
-		_vfx.spawn_confetti(br, 56)
-		for i in range(8):
-			var fp := Vector2(br.position.x + randf_range(0.12, 0.88) * br.size.x, br.position.y + randf_range(0.12, 0.85) * br.size.y)
-			_vfx.spawn_particles(fp, EsportsTheme.GEM_COLORS[i % EsportsTheme.GEM_COLORS.size()] as Color, 16)
-			_vfx.add_burst(fp, Color(1.0, 0.92, 0.35), 0.7)
-		EndModal.show_modal(_modal_layer, _lv, true, _score, _target_score, stars, bonus, reward_coins, LevelCatalog.get_level_count(),
-			func(nid: int): next_level.emit(nid),
-			func(rid: int): replay_level.emit(rid),
-			func(): back_to_lobby.emit())
+		_busy = true
+		_play_victory_bonus_finale()
 	elif _bomb_exploded or _moves_left <= 0:
 		_game_ended = true
 		Sfx.play("lose", -2.0)
@@ -988,6 +1000,185 @@ func _check_end_state() -> void:
 			func(nid: int): next_level.emit(nid),
 			func(rid: int): replay_level.emit(rid),
 			func(): back_to_lobby.emit())
+
+func _play_victory_bonus_finale() -> void:
+	_bonus_active = true
+	_skip_bonus = false
+	var br: Rect2 = _board_rect()
+	var bonus_total: int = 0
+
+	# Label bawah "Ketuk untuk melewati" (gaya Candy Crush finale)
+	_skip_lbl = BoardUi.make_label("Ketuk layar untuk melewati", 18, Color(1.0, 1.0, 1.0), HORIZONTAL_ALIGNMENT_CENTER, Color(0.16, 0.08, 0.30), 4)
+	_skip_lbl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_skip_lbl.offset_top = -112
+	_skip_lbl.offset_bottom = -78
+	_skip_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_skip_lbl.z_index = 35
+	add_child(_skip_lbl)
+
+	# Fase 1: Banner Menakjubkan! Level Selesai! + konfeti
+	Sfx.play("victory", -2.0)
+	_vfx.show_callout("MENAKJUBKAN! LEVEL SELESAI!", Color(1.0, 0.24, 0.58), 1.35)
+	_vfx.spawn_confetti(br, 64)
+	for i in range(6):
+		var fp := Vector2(br.position.x + randf_range(0.14, 0.86) * br.size.x, br.position.y + randf_range(0.14, 0.82) * br.size.y)
+		_vfx.spawn_particles(fp, EsportsTheme.GEM_COLORS[i % EsportsTheme.GEM_COLORS.size()] as Color, 14)
+		_vfx.add_burst(fp, Color(1.0, 0.92, 0.35), 0.55)
+
+	if not _skip_bonus:
+		await get_tree().create_timer(0.85).timeout
+	if not is_inside_tree():
+		return
+
+	# Fase 2: Konversi sisa langkah menjadi Gem Garis / Pulse Bonus (KILARA RUSH!)
+	if _moves_left > 0:
+		_vfx.show_callout("KILARA RUSH! BONUS +%d LANGKAH!" % _moves_left, Color(1.0, 0.62, 0.08), 1.4)
+		var mv_origin := Vector2(br.position.x + 86.0, maxf(18.0, br.position.y - 68.0))
+		while _moves_left > 0 and not _skip_bonus:
+			var cands: Array = []
+			for r in range(_rows):
+				for c in range(_cols):
+					if _is_active(r, c) and int(_grid[r][c]) >= 0 and int(_specials[r][c]) == MatchEngine.SP_NONE and not bool(_locked[r][c]):
+						cands.append(Vector2i(r, c))
+			_moves_left = maxi(0, _moves_left - 1)
+			bonus_total += 220
+			_score += 220
+			_update_hud()
+			if not cands.is_empty():
+				var pick: Vector2i = cands[randi() % cands.size()] as Vector2i
+				_specials[pick.x][pick.y] = MatchEngine.SP_NOVA if (randi() % 3 != 0) else MatchEngine.SP_PULSE
+				_vis_scale[pick.x][pick.y] = Vector2(1.48, 1.48)
+				var cp_p: Vector2 = _cell_center(pick.x, pick.y)
+				_vfx.add_flying(mv_origin, cp_p, Color(1.0, 0.86, 0.24))
+				_vfx.add_burst(cp_p, Color(1.0, 0.90, 0.36), 0.35)
+				Sfx.play("chime", -5.0)
+			await get_tree().create_timer(0.11).timeout
+			if not is_inside_tree():
+				return
+
+	# Jika user mengetuk skip saat masih ada sisa langkah
+	if _moves_left > 0:
+		var rem_b: int = _moves_left * 300
+		bonus_total += rem_b
+		_score += rem_b
+		_moves_left = 0
+		_update_hud()
+
+	# Fase 3: Ledakkan semua Gem Spesial di papan secara beruntun!
+	var waves: int = 0
+	while not _skip_bonus and waves < 6:
+		var sp_cells: Array = []
+		for r in range(_rows):
+			for c in range(_cols):
+				if _is_active(r, c) and int(_specials[r][c]) != MatchEngine.SP_NONE:
+					sp_cells.append(Vector2i(r, c))
+		if sp_cells.is_empty():
+			break
+		waves += 1
+		sp_cells.shuffle()
+		var batch: Array = sp_cells.slice(0, mini(3, sp_cells.size()))
+		bonus_total += await _bonus_detonate_wave(batch)
+		if not is_inside_tree():
+			return
+
+	# Hitung sisa special yang belum sempat meledak jika di-skip
+	for r in range(_rows):
+		for c in range(_cols):
+			if _is_active(r, c) and int(_specials[r][c]) != MatchEngine.SP_NONE:
+				_specials[r][c] = MatchEngine.SP_NONE
+				bonus_total += 250
+				_score += 250
+	_update_hud()
+
+	_bonus_active = false
+	if _skip_lbl != null and is_instance_valid(_skip_lbl):
+		_skip_lbl.queue_free()
+		_skip_lbl = null
+
+	var cur_id: int = int(_lv.get("id", 1))
+	var max_lv: int = LevelCatalog.get_level_count()
+	var next_id: int = mini(cur_id + 1, max_lv)
+	var stars: int = 3 if _score >= int(_star_thresholds[2]) else (2 if _score >= int(_star_thresholds[1]) else 1)
+	var reward_coins: int = SaveData.record_level_clear(cur_id, _score, stars, max_lv)
+	Sfx.play("victory", -1.0)
+	_vfx.spawn_confetti(br, 52)
+	EndModal.show_modal(_modal_layer, _lv, true, _score, _target_score, stars, bonus_total, reward_coins, max_lv,
+		func(nid: int): level_completed_to_lobby.emit(cur_id, nid),
+		func(rid: int): replay_level.emit(rid),
+		func(): level_completed_to_lobby.emit(cur_id, next_id))
+
+func _bonus_detonate_wave(batch: Array) -> int:
+	var to_clear: Dictionary = {}
+	var queue: Array = []
+	for p_v in batch:
+		var p: Vector2i = p_v as Vector2i
+		if _is_active(p.x, p.y) and not to_clear.has(p):
+			to_clear[p] = true
+			queue.append(p)
+	var br: Rect2 = _board_rect()
+	while not queue.is_empty():
+		var cur: Vector2i = queue.pop_front() as Vector2i
+		var sp: int = int(_specials[cur.x][cur.y])
+		if sp == MatchEngine.SP_NONE:
+			continue
+		_specials[cur.x][cur.y] = MatchEngine.SP_NONE
+		var ci: int = clampi(int(_grid[cur.x][cur.y]), 0, EsportsTheme.GEM_COLORS.size() - 1)
+		var lcol: Color = EsportsTheme.GEM_COLORS[ci] as Color
+		if sp == MatchEngine.SP_NOVA:
+			var cp_n: Vector2 = _cell_center(cur.x, cur.y)
+			_vfx.add_laser(Vector2(br.position.x, cp_n.y), Vector2(br.end.x, cp_n.y), lcol)
+			_vfx.add_laser(Vector2(cp_n.x, br.position.y), Vector2(cp_n.x, br.end.y), lcol)
+			for cc in range(_cols):
+				var np := Vector2i(cur.x, cc)
+				if _is_active(np.x, np.y) and not to_clear.has(np):
+					to_clear[np] = true
+					queue.append(np)
+			for rr in range(_rows):
+				var np2 := Vector2i(rr, cur.y)
+				if _is_active(np2.x, np2.y) and not to_clear.has(np2):
+					to_clear[np2] = true
+					queue.append(np2)
+		elif sp == MatchEngine.SP_PULSE:
+			for dr in range(-2, 3):
+				for dc in range(-2, 3):
+					if absi(dr) + absi(dc) <= 2:
+						var np3 := Vector2i(cur.x + dr, cur.y + dc)
+						if _is_active(np3.x, np3.y) and not to_clear.has(np3):
+							to_clear[np3] = true
+							queue.append(np3)
+		elif sp == MatchEngine.SP_PRISM:
+			var bc: int = MatchEngine.most_common_color(_grid, _mask, _rows, _cols)
+			for rr in range(_rows):
+				for cc in range(_cols):
+					if _is_active(rr, cc) and int(_grid[rr][cc]) == bc:
+						var np4 := Vector2i(rr, cc)
+						if not to_clear.has(np4):
+							to_clear[np4] = true
+							queue.append(np4)
+	var cleared: Array = to_clear.keys()
+	var pos_sum: Vector2 = Vector2.ZERO
+	for p_v in cleared:
+		var p: Vector2i = p_v as Vector2i
+		var cp: Vector2 = _cell_center(p.x, p.y)
+		pos_sum += cp
+		var ci2: int = clampi(int(_grid[p.x][p.y]), 0, EsportsTheme.GEM_COLORS.size() - 1)
+		var gcol: Color = EsportsTheme.GEM_COLORS[ci2] as Color
+		_vfx.spawn_particles(cp, gcol, 4)
+		_vfx.add_burst(cp, gcol, 0.35)
+		_grid[p.x][p.y] = -1
+		_specials[p.x][p.y] = MatchEngine.SP_NONE
+	var gained: int = cleared.size() * 85
+	_score += gained
+	_vfx.add_popup(pos_sum / float(maxi(1, cleared.size())), "+%d BONUS!" % gained, Color(1.0, 0.94, 0.28))
+	_vfx.add_shake(5.0)
+	Sfx.play("laser", -3.0)
+	_update_hud()
+	await get_tree().create_timer(0.20).timeout
+	if not is_inside_tree():
+		return gained
+	_apply_gravity_and_refill()
+	await get_tree().create_timer(0.24).timeout
+	return gained
 
 func _on_booster_hammer() -> void:
 	if _busy or _game_ended or _hammer_stock <= 0:
@@ -1055,38 +1246,57 @@ func _update_hud() -> void:
 	if _obj_box != null:
 		for ch in _obj_box.get_children():
 			ch.queue_free()
+		var has_special_obj: bool = false
 		for ci in _collect_targets.keys():
+			has_special_obj = true
 			var need: int = int(_collect_targets[ci])
 			var rem: int = maxi(0, need - int(_collect_done.get(ci, 0)))
 			var hb := HBoxContainer.new()
-			hb.add_theme_constant_override("separation", 4)
+			hb.alignment = BoxContainer.ALIGNMENT_CENTER
+			hb.add_theme_constant_override("separation", 5)
 			_obj_box.add_child(hb)
 			if int(ci) < _tex_gems.size() and _tex_gems[int(ci)] != null:
 				var tr := TextureRect.new()
 				tr.texture = _tex_gems[int(ci)] as Texture2D
-				tr.custom_minimum_size = Vector2(24, 24)
+				tr.custom_minimum_size = Vector2(38, 38)
 				tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				hb.add_child(tr)
-			hb.add_child(EsportsTheme.make_label("✓" if rem == 0 else str(rem), 16, Color(0.75, 1.0, 0.78) if rem == 0 else Color(1, 1, 1)))
+			var c_col: Color = Color(0.12, 0.72, 0.30) if rem == 0 else Color(0.14, 0.22, 0.42)
+			hb.add_child(BoardUi.make_label("✓" if rem == 0 else str(rem), 26, c_col, HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 3))
 		if _ice_total > 0:
-			_obj_box.add_child(EsportsTheme.make_label("❄ %d" % _ice_left if _ice_left > 0 else "❄ ✓", 15, Color(0.82, 0.98, 1.0)))
+			has_special_obj = true
+			var ic_col: Color = Color(0.12, 0.72, 0.30) if _ice_left == 0 else Color(0.08, 0.48, 0.82)
+			_obj_box.add_child(BoardUi.make_label("❄ %d" % _ice_left if _ice_left > 0 else "❄ ✓", 24, ic_col, HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 3))
 		if _blocker_total > 0:
-			_obj_box.add_child(EsportsTheme.make_label("🌀 %d" % _blocker_left if _blocker_left > 0 else "🌀 ✓", 15, Color(0.95, 0.92, 1.0)))
+			has_special_obj = true
+			var bl_col: Color = Color(0.12, 0.72, 0.30) if _blocker_left == 0 else Color(0.28, 0.22, 0.46)
+			_obj_box.add_child(BoardUi.make_label("🌀 %d" % _blocker_left if _blocker_left > 0 else "🌀 ✓", 24, bl_col, HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 3))
 		if _special_target > 0:
+			has_special_obj = true
 			var s_rem: int = maxi(0, _special_target - _special_done)
-			_obj_box.add_child(EsportsTheme.make_label("⚡ %d" % s_rem if s_rem > 0 else "⚡ ✓", 15, Color(1.0, 0.96, 0.62)))
+			var sp_col: Color = Color(0.12, 0.72, 0.30) if s_rem == 0 else Color(0.90, 0.46, 0.04)
+			_obj_box.add_child(BoardUi.make_label("⚡ %d" % s_rem if s_rem > 0 else "⚡ ✓", 24, sp_col, HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 3))
 		if _lock_total > 0:
-			_obj_box.add_child(BoardUi.make_label("⛓ %d" % _lock_left if _lock_left > 0 else "⛓ ✓", 14, Color(0.76, 0.96, 1.0)))
+			has_special_obj = true
+			var lk_col: Color = Color(0.12, 0.72, 0.30) if _lock_left == 0 else Color(0.10, 0.48, 0.78)
+			_obj_box.add_child(BoardUi.make_label("⛓ %d" % _lock_left if _lock_left > 0 else "⛓ ✓", 22, lk_col, HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 3))
 		if _slime_total > 0:
-			_obj_box.add_child(BoardUi.make_label("🍯 %d" % _slime_left if _slime_left > 0 else "🍯 ✓", 14, Color(1.0, 0.72, 0.92)))
+			has_special_obj = true
+			var sl_col: Color = Color(0.12, 0.72, 0.30) if _slime_left == 0 else Color(0.82, 0.14, 0.56)
+			_obj_box.add_child(BoardUi.make_label("🍯 %d" % _slime_left if _slime_left > 0 else "🍯 ✓", 22, sl_col, HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 3))
 		var min_bomb: int = 999
 		for rr in range(_rows):
 			for cc in range(_cols):
 				if _is_active(rr, cc) and int(_bombs[rr][cc]) > 0:
 					min_bomb = mini(min_bomb, int(_bombs[rr][cc]))
 		if min_bomb < 999:
-			_obj_box.add_child(BoardUi.make_label("💣 %d" % min_bomb, 14, Color(1.0, 0.36, 0.36) if min_bomb <= 3 else Color(1.0, 0.90, 0.42)))
+			has_special_obj = true
+			_obj_box.add_child(BoardUi.make_label("💣 %d" % min_bomb, 22, Color(0.94, 0.12, 0.18) if min_bomb <= 3 else Color(0.84, 0.48, 0.04), HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 3))
+		if not has_special_obj:
+			_obj_box.add_child(BoardUi.make_label("🎯 TARGET", 16, Color(0.24, 0.36, 0.62), HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 2))
+		if _score_lbl != null:
+			_score_lbl.add_theme_font_size_override("font_size", 22 if not has_special_obj else 16)
 
 func _draw_board() -> void:
 	if _board_canvas == null or _grid.is_empty():

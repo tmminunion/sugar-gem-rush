@@ -4,6 +4,7 @@ extends Control
 
 signal level_tapped(level_id: int)
 signal chapter_changed(chapter_info: Dictionary)
+signal advance_animation_finished(to_level: int)
 
 const SagaBiomes = preload("res://scripts/saga/SagaBiomes.gd")
 const SagaProps = preload("res://scripts/saga/SagaPropsRenderer.gd")
@@ -34,6 +35,13 @@ var _focus_tween: Tween = null
 var _floating_pin_rect: Rect2 = Rect2()
 var _floating_pin_visible: bool = false
 var _visible_node_hits: Array = []
+var _walk_active: bool = false
+var _walk_level_f: float = 1.0
+var _walk_from: int = 1
+var _walk_to: int = 1
+var _walk_prog: float = 0.0
+var _walk_burst_t: float = 0.0
+var _walk_burst_lv: int = -1
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -61,6 +69,41 @@ func focus_level(level_id: int, animate: bool = true) -> void:
 		return
 	_focus_tween = create_tween()
 	_focus_tween.tween_property(self, "scroll_y", target_y, 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+func play_advance_animation(from_lv: int, to_lv: int) -> void:
+	var f_lv: int = maxi(1, from_lv)
+	var t_lv: int = maxi(f_lv + 1, to_lv)
+	_vel_y = 0.0
+	if _focus_tween != null and is_instance_valid(_focus_tween):
+		_focus_tween.kill()
+	_walk_active = true
+	_walk_from = f_lv
+	_walk_to = t_lv
+	_walk_level_f = float(f_lv)
+	_walk_prog = 0.0
+	_walk_burst_t = 0.0
+	_walk_burst_lv = t_lv
+	scroll_y = maxf(MIN_SCROLL_Y, _world_y_for_level(f_lv))
+	_emit_chapter_if_changed()
+	queue_redraw()
+	var target_scroll: float = maxf(MIN_SCROLL_Y, _world_y_for_level(t_lv))
+	_focus_tween = create_tween()
+	_focus_tween.set_parallel(true)
+	_focus_tween.tween_property(self, "scroll_y", target_scroll, 1.20).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_focus_tween.tween_method(func(p: float):
+		_walk_prog = p
+		_walk_level_f = lerpf(float(_walk_from), float(_walk_to), p)
+		queue_redraw()
+	, 0.0, 1.0, 1.20).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_focus_tween.finished.connect(func():
+		_walk_active = false
+		_selected_level = t_lv
+		_walk_burst_t = 1.0
+		Sfx.play("star", -2.0)
+		_emit_chapter_if_changed()
+		queue_redraw()
+		advance_animation_finished.emit(t_lv)
+	)
 
 func scroll_by_chapters(delta_chapters: int) -> void:
 	var cur_ch: int = maxi(0, int(floor((scroll_y + STEP_Y * 0.5) / CHAPTER_H)))
@@ -154,6 +197,8 @@ func _path_x_at_world_y(wy: float) -> float:
 
 func _process(delta: float) -> void:
 	_anim_time += delta
+	if _walk_burst_t > 0.0:
+		_walk_burst_t = maxf(0.0, _walk_burst_t - delta * 1.4)
 	if not _dragging:
 		if absf(_vel_y) > 2.0:
 			scroll_y += _vel_y * delta
@@ -347,6 +392,18 @@ func _draw() -> void:
 	draw_rect(Rect2(0.0, hy - 8.0, w, 34.0), Color(0.95, 0.96, 1.0, 0.24), true)
 	draw_rect(Rect2(0.0, hy + 24.0, w, 24.0), Color(0.95, 0.96, 1.0, 0.10), true)
 
+	if _walk_active:
+		_draw_walking_avatar()
+	elif _walk_burst_t > 0.0 and _walk_burst_lv > 0:
+		var b_wy: float = _world_y_for_level(_walk_burst_lv)
+		var b_sc: float = _depth_scale(b_wy)
+		var b_pos := Vector2(_path_x_at_world_y(b_wy), _world_to_screen_y(b_wy))
+		var rad_b: float = (36.0 + (1.0 - _walk_burst_t) * 62.0) * b_sc
+		draw_arc(b_pos, rad_b, 0.0, TAU, 36, Color(1.0, 0.88, 0.24, _walk_burst_t * 0.92), maxf(2.0, 6.0 * b_sc), true)
+		for si in range(8):
+			var ang: float = float(si) * (TAU / 8.0) + (1.0 - _walk_burst_t) * 1.2
+			var sp_p: Vector2 = b_pos + Vector2(cos(ang), sin(ang)) * rad_b
+			draw_circle(sp_p, maxf(2.0, 5.5 * b_sc * _walk_burst_t), Color(1.0, 0.96, 0.56, _walk_burst_t))
 	_draw_floating_avatar_pin(unlocked, w, h)
 
 func _draw_planet_sky_and_horizon(w: float, _h: float, hy: float) -> void:
@@ -503,9 +560,10 @@ func _draw_level_node(lv: int, pos: Vector2, unlocked: int, sc: float) -> void:
 		var afsz: int = clampi(int(round((32.0 if lv < 1000 else 24.0) * sc)), 14, 36)
 		draw_string(font, Vector2(pos.x - 52.0 * sc, pos.y + float(afsz) * 0.38 + 2.0 * sc), str(lv), HORIZONTAL_ALIGNMENT_CENTER, 104.0 * sc, afsz, Color(0.42, 0.04, 0.24, 0.65))
 		draw_string(font, Vector2(pos.x - 52.0 * sc, pos.y + float(afsz) * 0.36), str(lv), HORIZONTAL_ALIGNMENT_CENTER, 104.0 * sc, afsz, Color(1, 1, 1))
-		var bob: float = sin(_anim_time * 3.4) * 5.5 * sc
-		var av_side: float = -1.0 if pos.x > size.x * 0.5 else 1.0
-		_draw_avatar_badge(Vector2(pos.x + av_side * 80.0 * sc, pos.y - 8.0 * sc + bob), 30.0 * sc, true)
+		if not _walk_active:
+			var bob: float = sin(_anim_time * 3.4) * 5.5 * sc
+			var av_side: float = -1.0 if pos.x > size.x * 0.5 else 1.0
+			_draw_avatar_badge(Vector2(pos.x + av_side * 80.0 * sc, pos.y - 8.0 * sc + bob), 30.0 * sc, true)
 	elif is_cleared:
 		var crown_y: float = -41.0
 		var crown := PackedVector2Array([
@@ -637,3 +695,19 @@ func _draw_floating_avatar_pin(unlocked: int, w: float, h: float) -> void:
 	draw_circle(Vector2(pin_x, pin_y), 35.0, Color(1.0, 0.98, 1.0))
 	_draw_avatar_badge(Vector2(pin_x, pin_y), 28.0, false)
 	_floating_pin_rect = Rect2(pin_x - 44.0, pin_y - 44.0, 88.0, 88.0)
+
+func _draw_walking_avatar() -> void:
+	var cur_wy: float = (_walk_level_f - 1.0) * STEP_Y
+	var sc: float = _depth_scale(cur_wy)
+	var wx: float = _path_x_at_world_y(cur_wy)
+	var wy_s: float = _world_to_screen_y(cur_wy)
+	var hop: float = absf(sin(_walk_prog * PI * 4.0)) * 22.0 * sc
+	# Jejak kilau emas di sepanjang jalan di belakang maskot Kila
+	for k in range(1, 5):
+		var trail_lv: float = maxf(float(_walk_from), _walk_level_f - float(k) * 0.14)
+		var t_wy: float = (trail_lv - 1.0) * STEP_Y
+		var t_sc: float = _depth_scale(t_wy)
+		var tp := Vector2(_path_x_at_world_y(t_wy), _world_to_screen_y(t_wy))
+		var alpha: float = (1.0 - float(k) * 0.22) * 0.72
+		draw_circle(tp, maxf(3.0, (11.0 - float(k) * 1.8) * t_sc), Color(1.0, 0.90, 0.34, alpha))
+	_draw_avatar_badge(Vector2(wx, wy_s - 14.0 * sc - hop), 30.0 * sc, false)

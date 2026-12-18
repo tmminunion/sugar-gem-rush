@@ -55,6 +55,9 @@ func _on_splash_finished() -> void:
 	_show_lobby()
 
 func _show_lobby() -> void:
+	_show_lobby_after_clear(-1, -1)
+
+func _show_lobby_after_clear(from_lv: int, to_lv: int) -> void:
 	_clear_screen()
 	var lobby: Control = MainLobbyScript.new()
 	_screen_host.add_child(lobby)
@@ -63,6 +66,8 @@ func _show_lobby() -> void:
 	lobby.modulate.a = 0.0
 	var tw := create_tween()
 	tw.tween_property(lobby, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if from_lv > 0 and to_lv > from_lv and lobby.has_method("play_level_advance_animation"):
+		lobby.call_deferred("play_level_advance_animation", from_lv, to_lv)
 
 func _launch_level(level_id: int) -> void:
 	if _is_transitioning:
@@ -83,6 +88,7 @@ func _launch_level(level_id: int) -> void:
 	_screen_host.add_child(board)
 	_active_screen = board
 	board.connect("back_to_lobby", Callable(self, "_show_lobby"))
+	board.connect("level_completed_to_lobby", Callable(self, "_show_lobby_after_clear"))
 	board.connect("replay_level", Callable(self, "_launch_level"))
 	board.connect("next_level", Callable(self, "_launch_level"))
 	board.call("start_level", lv_def)

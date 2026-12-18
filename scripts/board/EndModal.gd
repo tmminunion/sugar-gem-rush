@@ -50,6 +50,9 @@ static func show_modal(layer: Control, lv: Dictionary, won: bool, score: int, ta
 	card.custom_minimum_size = Vector2(540, 0)
 	card.add_theme_stylebox_override("panel", sweet_box(Color(1.0, 0.95, 0.98, 0.98), Color(1.0, 0.56, 0.78) if won else Color(0.55, 0.68, 0.86), 30, 4, 28.0, 26.0))
 	cc.add_child(card)
+	card.modulate.a = 0.0
+	var tw_in := dim.create_tween()
+	tw_in.tween_property(card, "modulate:a", 1.0, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -76,7 +79,7 @@ static func show_modal(layer: Control, lv: Dictionary, won: bool, score: int, ta
 	vb.add_child(btn_row)
 
 	if won and cur_id < max_levels:
-		var nb := sweet_btn("NEXT LEVEL ▶", Color(0.18, 0.78, 0.38), Color(0.84, 1.0, 0.88), 18, Vector2(200, 56))
+		var nb := sweet_btn("LANJUT KE PETA ▶", Color(0.16, 0.78, 0.38), Color(0.84, 1.0, 0.88), 18, Vector2(228, 58))
 		nb.pressed.connect(func():
 			Sfx.play("click")
 			on_next.call(cur_id + 1)
