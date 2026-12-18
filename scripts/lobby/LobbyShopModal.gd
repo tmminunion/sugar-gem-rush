@@ -220,7 +220,7 @@ func _build_modal() -> void:
 	for t_v in tabs:
 		var td: Dictionary = t_v as Dictionary
 		var tid: String = String(td["id"])
-		var btn := CandyModal.glossy_pill_btn(String(td["label"]), td["col"] as Color, Color(1, 1, 1, 0.9), 15, Vector2(168, 44))
+		var btn := CandyModal.glossy_pill_btn(String(td["label"]), td["col"] as Color, Color(1, 1, 1, 0.9), 17, Vector2(174, 54))
 		btn.pressed.connect(func():
 			Sfx.play("click")
 			_active_tab = tid
@@ -307,7 +307,7 @@ func _build_daily_tab() -> void:
 		var next_st: int = (SaveData.daily_streak % 7) + 1
 		var next_coins: int = 120 + next_st * 25
 		cvb.add_child(BoardUi.make_label("Hari ke-%d: Gratis +%d Koin & +1 Skill Acak!" % [next_st, next_coins], 16, Color(0.44, 0.24, 0.56), HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 2))
-		var claim_btn := CandyModal.glossy_pill_btn("BUKA PETI GRATIS!", Color(0.14, 0.76, 0.38), Color(0.82, 1.0, 0.88), 22, Vector2(320, 60))
+		var claim_btn := CandyModal.glossy_pill_btn("BUKA PETI GRATIS!", Color(0.14, 0.76, 0.38), Color(0.82, 1.0, 0.88), 26, Vector2(420, 80))
 		claim_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		claim_btn.pressed.connect(func():
 			var res: Dictionary = SaveData.claim_daily_chest()
@@ -363,7 +363,7 @@ func _build_shop_tab() -> void:
 		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ivb.add_child(ds)
 
-		var buy_btn := CandyModal.glossy_pill_btn("BELI · %d KOIN" % cost, acc if SaveData.coins >= cost else Color(0.62, 0.60, 0.70), Color(1, 1, 1, 0.88), 14, Vector2(180, 38))
+		var buy_btn := CandyModal.glossy_pill_btn("BELI · %d KOIN" % cost, acc if SaveData.coins >= cost else Color(0.62, 0.60, 0.70), Color(1, 1, 1, 0.88), 16, Vector2(198, 50))
 		buy_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		buy_btn.pressed.connect(func():
 			if SaveData.buy_skill_pack(sid, qty, cost):
@@ -423,7 +423,7 @@ func _build_skins_tab() -> void:
 
 		var b_txt: String = "DIPAKAI" if equipped else ("PAKAI" if unlocked else "BUKA · %d KOIN" % price)
 		var b_col: Color = Color(0.16, 0.76, 0.42) if equipped else (aura.darkened(0.08) if unlocked else (Color(0.94, 0.28, 0.62) if SaveData.coins >= price else Color(0.62, 0.60, 0.70)))
-		var btn := CandyModal.glossy_pill_btn(b_txt, b_col, Color(1, 1, 1, 0.90), 14, Vector2(180, 40))
+		var btn := CandyModal.glossy_pill_btn(b_txt, b_col, Color(1, 1, 1, 0.90), 16, Vector2(198, 50))
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.pressed.connect(func():
 			var res: Dictionary = SaveData.unlock_or_equip_skin(sid)

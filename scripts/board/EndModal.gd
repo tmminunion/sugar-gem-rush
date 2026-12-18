@@ -127,7 +127,7 @@ static func show_modal(layer: Control, lv: Dictionary, won: bool, score: int, ta
 
 	# 5. Tombol Aksi Utama (100% di dalam bingkai kristal)
 	if won and cur_id < max_levels:
-		var nb := CandyModal.glossy_pill_btn("LANJUT KE PETA", Color(0.54, 0.22, 0.92), Color(0.92, 0.78, 1.0), 24, Vector2(360, 68))
+		var nb := CandyModal.glossy_pill_btn("LANJUT KE PETA", Color(0.54, 0.22, 0.92), Color(0.92, 0.78, 1.0), 30, Vector2(460, 88))
 		nb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		nb.pressed.connect(func():
 			Sfx.play("click")
@@ -135,7 +135,7 @@ static func show_modal(layer: Control, lv: Dictionary, won: bool, score: int, ta
 		)
 		vb.add_child(nb)
 	else:
-		var tb := CandyModal.glossy_pill_btn("COBA LAGI", Color(0.94, 0.22, 0.54), Color(1.0, 0.82, 0.92), 24, Vector2(340, 68))
+		var tb := CandyModal.glossy_pill_btn("COBA LAGI", Color(0.94, 0.22, 0.54), Color(1.0, 0.82, 0.92), 30, Vector2(460, 88))
 		tb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		tb.pressed.connect(func():
 			Sfx.play("click")
@@ -150,14 +150,14 @@ static func show_modal(layer: Control, lv: Dictionary, won: bool, score: int, ta
 	vb.add_child(sec_row)
 
 	if won:
-		var rb := CandyModal.glossy_pill_btn("ULANGI", Color(0.14, 0.66, 0.96), Color(0.80, 0.95, 1.0), 18, Vector2(180, 54))
+		var rb := CandyModal.glossy_pill_btn("ULANGI", Color(0.14, 0.66, 0.96), Color(0.80, 0.95, 1.0), 21, Vector2(218, 68))
 		rb.pressed.connect(func():
 			Sfx.play("click")
 			on_replay.call(cur_id)
 		)
 		sec_row.add_child(rb)
 
-	var lb := CandyModal.glossy_pill_btn("KEMBALI KE LOBI", Color(0.52, 0.54, 0.72), Color(0.88, 0.90, 0.98), 18, Vector2(214, 54))
+	var lb := CandyModal.glossy_pill_btn("KEMBALI KE LOBI", Color(0.52, 0.54, 0.72), Color(0.88, 0.90, 0.98), 21, Vector2(252, 68))
 	lb.pressed.connect(func():
 		Sfx.play("click")
 		on_lobby.call()

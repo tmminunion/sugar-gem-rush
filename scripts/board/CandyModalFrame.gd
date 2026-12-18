@@ -174,7 +174,7 @@ class CrystalCardBg extends Control:
 		outer_sb.bg_color = accent_primary
 		outer_sb.border_color = Color(1.0, 1.0, 1.0, 0.92)
 		outer_sb.set_border_width_all(3)
-		outer_sb.set_corner_radius_all(32)
+		outer_sb.set_corner_radius_all(clampi(int(min_sz.y * 0.5), 24, 46))
 		draw_style_box(outer_sb, Rect2(Vector2.ZERO, Vector2(w, h)))
 
 		# Lapisan rim cahaya pastel bagian dalam bezel
@@ -298,9 +298,9 @@ static func glossy_pill_btn(txt: String, bg: Color, border: Color, fsz: int = 24
 static func make_close_btn(on_close: Callable) -> Button:
 	var cb := Button.new()
 	cb.text = "X"
-	cb.custom_minimum_size = Vector2(50, 50)
+	cb.custom_minimum_size = Vector2(62, 62)
 	cb.focus_mode = Control.FOCUS_NONE
-	cb.add_theme_font_size_override("font_size", 22)
+	cb.add_theme_font_size_override("font_size", 26)
 	cb.add_theme_color_override("font_color", Color(1, 1, 1))
 	cb.add_theme_color_override("font_outline_color", Color(0.46, 0.06, 0.20))
 	cb.add_theme_constant_override("outline_size", 4)
@@ -308,7 +308,7 @@ static func make_close_btn(on_close: Callable) -> Button:
 	sb.bg_color = Color(0.92, 0.22, 0.42)
 	sb.border_color = Color(1.0, 0.94, 0.98)
 	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(25)
+	sb.set_corner_radius_all(31)
 	sb.shadow_color = Color(0.24, 0.06, 0.20, 0.40)
 	sb.shadow_size = 6
 	sb.shadow_offset = Vector2(0, 3)
@@ -370,10 +370,10 @@ static func create_hanging_modal(parent_dim: Control, width_px: float, accent_pr
 
 	var close_btn: Button = make_close_btn(on_close)
 	close_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	close_btn.offset_left = -38.0
-	close_btn.offset_right = 12.0
-	close_btn.offset_top = -12.0
-	close_btn.offset_bottom = 38.0
+	close_btn.offset_left = -44.0
+	close_btn.offset_right = 18.0
+	close_btn.offset_top = -18.0
+	close_btn.offset_bottom = 44.0
 	close_holder.add_child(close_btn)
 
 	# Animasi pop-in elastis TANPA mengubah position.y (agar CenterContainer selalu dead-center!)

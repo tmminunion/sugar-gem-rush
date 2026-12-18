@@ -8,6 +8,7 @@ const CandyModal = preload("res://scripts/board/CandyModalFrame.gd")
 const BoardUi = preload("res://scripts/board/BoardUiTheme.gd")
 const HudMission = preload("res://scripts/board/HudMissionWidget.gd")
 const LobbyShopModalScript = preload("res://scripts/lobby/LobbyShopModal.gd")
+const LOGO_KILARA_TEX: Texture2D = preload("res://assets/logo_kilara.png")
 
 var _selected_level: int = 1
 var _map: Control = null
@@ -130,15 +131,22 @@ func _build_ui() -> void:
 	_stars_lbl = BoardUi.make_label("★ 0", 17, Color(0.42, 0.18, 0.02), HORIZONTAL_ALIGNMENT_CENTER, Color(1.0, 0.96, 0.78), 2)
 	star_pill.add_child(_stars_lbl)
 
-	# Logo Ikonik Modern KILARA (PNG transparan 3D kristal)
+	# Logo Ikonik Modern KILARA (PNG transparan 3D kristal via preload + buffer fallback)
 	var logo_wrap := CenterContainer.new()
 	logo_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	logo_wrap.custom_minimum_size = Vector2(236, 112)
 	hero_bar.add_child(logo_wrap)
 
-	if ResourceLoader.exists("res://assets/logo_kilara.png"):
+	var logo_tex: Texture2D = LOGO_KILARA_TEX
+	if logo_tex == null and FileAccess.file_exists("res://assets/logo_kilara.png"):
+		var l_img := Image.new()
+		if l_img.load_png_from_buffer(FileAccess.get_file_as_bytes("res://assets/logo_kilara.png")) == OK:
+			logo_tex = ImageTexture.create_from_image(l_img)
+
+	if logo_tex != null:
 		_logo_rect = TextureRect.new()
-		_logo_rect.texture = load("res://assets/logo_kilara.png") as Texture2D
-		_logo_rect.custom_minimum_size = Vector2(216, 102)
+		_logo_rect.texture = logo_tex
+		_logo_rect.custom_minimum_size = Vector2(236, 112)
 		_logo_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_logo_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		_logo_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -341,7 +349,7 @@ func _build_level_popup() -> void:
 	spc.custom_minimum_size = Vector2(0, 8)
 	vb.add_child(spc)
 
-	_pop_play_btn = CandyModal.glossy_pill_btn("MAIN LEVEL 01", Color(0.54, 0.22, 0.92), Color(0.92, 0.78, 1.0), 26, Vector2(340, 70))
+	_pop_play_btn = CandyModal.glossy_pill_btn("MAIN LEVEL 01", Color(0.54, 0.22, 0.92), Color(0.92, 0.78, 1.0), 32, Vector2(460, 90))
 	_pop_play_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_pop_play_btn.pressed.connect(func():
 		Sfx.play("click")
