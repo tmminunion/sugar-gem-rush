@@ -48,14 +48,14 @@ class MissionTile extends Control:
 	var urgent: bool = false
 	var compact: bool = false
 
-	func setup(p_kind: String, p_count: int, p_done: bool, p_tex: Texture2D = null, p_compact: bool = false, p_urgent: bool = false) -> void:
+	func setup(p_kind: String, p_count: int, p_done: bool, p_tex: Texture2D = null, p_compact: bool = false, p_urgent: bool = false, p_size_px: float = 0.0) -> void:
 		kind = p_kind
 		count = p_count
 		done = p_done
 		tex = p_tex
 		compact = p_compact
 		urgent = p_urgent
-		var dim: float = 64.0 if compact else 78.0
+		var dim: float = p_size_px if p_size_px > 10.0 else (64.0 if compact else 78.0)
 		custom_minimum_size = Vector2(dim, dim)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		queue_redraw()

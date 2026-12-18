@@ -293,7 +293,7 @@ func start_level(lv_def: Dictionary) -> void:
 	_slime_total = maxi(0, int(_lv.get("slime_count", 0)))
 	_slime_left = 0
 	_bomb_total = maxi(0, int(_lv.get("bomb_count", 0)))
-	_bomb_timer_init = clampi(int(_lv.get("bomb_timer", 10)), 6, 15)
+	_bomb_timer_init = clampi(int(_lv.get("bomb_timer", 12)), 10, 16)
 	_bomb_exploded = false
 	_slime_cleared_this_turn = false
 
@@ -886,7 +886,7 @@ func _challenge_turn_tick() -> void:
 					_bomb_exploded = true
 					_vfx.add_shake(14.0)
 					_vfx.spawn_particles(_cell_center(r, c), Color(1.0, 0.20, 0.14), 22)
-					_vfx.show_callout("💣 BOMB EXPLODED!", Color(1.0, 0.14, 0.20))
+					_vfx.show_callout("BOM MELEDAK!", Color(1.0, 0.16, 0.18))
 
 	# 2. Spreading Sugar Slime (menyebar 1 petak jika turn ini tidak menghancurkan slime)
 	if not _bomb_exploded and _slime_left > 0 and not _slime_cleared_this_turn:
@@ -907,7 +907,7 @@ func _challenge_turn_tick() -> void:
 			_grid[pick.x][pick.y] = -3
 			_slime_left += 1
 			_vfx.spawn_particles(_cell_center(pick.x, pick.y), Color(0.84, 0.20, 0.66), 10)
-			_vfx.show_callout("🍯 SLIME SPREAD!", Color(0.92, 0.24, 0.68))
+			_vfx.show_callout("SLIME MENYEBAR!", Color(0.92, 0.24, 0.68))
 	_slime_cleared_this_turn = false
 
 func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictionary) -> void:
@@ -1218,10 +1218,12 @@ func _check_end_state() -> void:
 	elif _bomb_exploded or _moves_left <= 0:
 		_game_ended = true
 		Sfx.play("lose", -2.0)
+		var reason: String = "bomb" if _bomb_exploded else "moves"
 		EndModal.show_modal(_modal_layer, _lv, false, _score, _target_score, 0, 0, 0, LevelCatalog.get_level_count(),
 			func(nid: int): next_level.emit(nid),
 			func(rid: int): replay_level.emit(rid),
-			func(): back_to_lobby.emit())
+			func(): back_to_lobby.emit(),
+			reason)
 
 func _play_victory_bonus_finale() -> void:
 	_bonus_active = true
@@ -1558,12 +1560,14 @@ func _update_hud() -> void:
 		if items.is_empty():
 			var s_rem2: int = maxi(0, _target_score - _score)
 			items.append({"kind": "score", "count": s_rem2, "done": s_rem2 == 0, "tex": null, "urgent": false})
-		var is_compact: bool = items.size() >= 5
-		_obj_box.add_theme_constant_override("separation", 4 if is_compact else 10)
+		var cnt_it: int = items.size()
+		var is_compact: bool = cnt_it >= 5
+		var tile_px: float = 78.0 if cnt_it <= 3 else (68.0 if cnt_it == 4 else (58.0 if cnt_it == 5 else (50.0 if cnt_it == 6 else 44.0)))
+		_obj_box.add_theme_constant_override("separation", 3 if cnt_it >= 6 else (5 if cnt_it == 5 else 10))
 		for it_v in items:
 			var it: Dictionary = it_v as Dictionary
 			var tile := HudMission.MissionTile.new()
-			tile.setup(String(it["kind"]), int(it["count"]), bool(it["done"]), it["tex"] as Texture2D, is_compact, bool(it["urgent"]))
+			tile.setup(String(it["kind"]), int(it["count"]), bool(it["done"]), it["tex"] as Texture2D, is_compact, bool(it["urgent"]), tile_px)
 			_obj_box.add_child(tile)
 
 func _draw_board() -> void:

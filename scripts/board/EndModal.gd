@@ -24,7 +24,7 @@ static func sweet_box(bg: Color, border: Color, rad: int = 22, bw: int = 2, ph: 
 static func sweet_btn(txt: String, bg: Color, border: Color, fsz: int = 18, min_sz: Vector2 = Vector2(160, 56)) -> Button:
 	return CandyModal.glossy_pill_btn(txt, bg, border, fsz, min_sz)
 
-static func show_modal(layer: Control, lv: Dictionary, won: bool, score: int, target_score: int, stars: int, move_bonus: int, reward_coins: int, max_levels: int, on_next: Callable, on_replay: Callable, on_lobby: Callable) -> void:
+static func show_modal(layer: Control, lv: Dictionary, won: bool, score: int, target_score: int, stars: int, move_bonus: int, reward_coins: int, max_levels: int, on_next: Callable, on_replay: Callable, on_lobby: Callable, lose_reason: String = "moves") -> void:
 	if layer == null:
 		return
 	for ch in layer.get_children():
@@ -54,6 +54,8 @@ static func show_modal(layer: Control, lv: Dictionary, won: bool, score: int, ta
 	var title_3d := CandyModal.AnimeTitle.new()
 	if won:
 		title_3d.setup("LEVEL SELESAI!", 40, Color(1.0, 0.30, 0.64), Color(0.34, 0.05, 0.24), Color(0.76, 0.12, 0.42), 5.5, 7)
+	elif lose_reason == "bomb":
+		title_3d.setup("BOM MELEDAK!", 40, Color(1.0, 0.32, 0.20), Color(0.42, 0.06, 0.06), Color(0.80, 0.14, 0.08), 5.5, 7)
 	else:
 		title_3d.setup("LANGKAH HABIS!", 38, Color(0.34, 0.66, 1.0), Color(0.08, 0.18, 0.44), Color(0.16, 0.36, 0.78), 5.5, 7)
 	vb.add_child(title_3d)
@@ -77,8 +79,10 @@ static func show_modal(layer: Control, lv: Dictionary, won: bool, score: int, ta
 		msg_vb.alignment = BoxContainer.ALIGNMENT_CENTER
 		msg_vb.add_theme_constant_override("separation", 4)
 		hero_box.add_child(msg_vb)
-		msg_vb.add_child(BoardUi.make_label("Sedikit lagi berhasil!", 23, Color(0.32, 0.18, 0.48), HORIZONTAL_ALIGNMENT_LEFT, Color(1, 1, 1), 3))
-		msg_vb.add_child(BoardUi.make_label("Coba lagi dan raih 3 bintang!", 15, Color(0.44, 0.34, 0.56), HORIZONTAL_ALIGNMENT_LEFT, Color(1, 1, 1), 2))
+		var l_head: String = "Bom kristal meledak!" if lose_reason == "bomb" else "Sedikit lagi berhasil!"
+		var l_sub: String = "Cocokkan gem bom sebelum angka 0!" if lose_reason == "bomb" else "Coba lagi dan raih 3 bintang!"
+		msg_vb.add_child(BoardUi.make_label(l_head, 23, Color(0.32, 0.18, 0.48), HORIZONTAL_ALIGNMENT_LEFT, Color(1, 1, 1), 3))
+		msg_vb.add_child(BoardUi.make_label(l_sub, 15, Color(0.44, 0.34, 0.56), HORIZONTAL_ALIGNMENT_LEFT, Color(1, 1, 1), 2))
 
 	# 4. Kartu Statistik Skor & Hadiah (frosted crystal card dengan margin lega)
 	var stat_card := PanelContainer.new()
