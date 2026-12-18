@@ -174,7 +174,7 @@ class CrystalCardBg extends Control:
 		outer_sb.bg_color = accent_primary
 		outer_sb.border_color = Color(1.0, 1.0, 1.0, 0.92)
 		outer_sb.set_border_width_all(3)
-		outer_sb.set_corner_radius_all(clampi(int(min_sz.y * 0.5), 24, 46))
+		outer_sb.set_corner_radius_all(32)
 		draw_style_box(outer_sb, Rect2(Vector2.ZERO, Vector2(w, h)))
 
 		# Lapisan rim cahaya pastel bagian dalam bezel
