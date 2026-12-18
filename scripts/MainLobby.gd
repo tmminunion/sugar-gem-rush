@@ -1,5 +1,5 @@
 extends Control
-# MainLobby.gd — Lobi Utama Saga Map Vertikal Infinity Loop (gaya Candy Crush) untuk Sugar Gem Rush.
+# MainLobby.gd — Lobi Utama Planet Kilara Infinity Loop.
 
 signal play_level_requested(level_id: int)
 
@@ -108,8 +108,8 @@ func _build_ui() -> void:
 	title_vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	title_vb.add_theme_constant_override("separation", 0)
 	hdr.add_child(title_vb)
-	title_vb.add_child(_make_label("SUGAR GEM RUSH", 19, Color(0.86, 0.14, 0.44), HORIZONTAL_ALIGNMENT_CENTER))
-	_chapter_lbl = _make_label("CH 1 · BERRY MEADOW", 12, Color(0.20, 0.46, 0.72), HORIZONTAL_ALIGNMENT_CENTER)
+	title_vb.add_child(_make_label("KILARA", 21, Color(0.86, 0.14, 0.44), HORIZONTAL_ALIGNMENT_CENTER))
+	_chapter_lbl = _make_label("CH 1 · TAMAN KUARSA", 12, Color(0.20, 0.46, 0.72), HORIZONTAL_ALIGNMENT_CENTER)
 	title_vb.add_child(_chapter_lbl)
 
 	var coin_pill := PanelContainer.new()
@@ -229,7 +229,7 @@ func _build_level_popup() -> void:
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			gem_row.add_child(tr)
 
-	_pop_sub = _make_label("CHAPTER 1 · BERRY MEADOW", 14, Color(0.24, 0.52, 0.78), HORIZONTAL_ALIGNMENT_CENTER)
+	_pop_sub = _make_label("CHAPTER 1 · TAMAN KUARSA", 14, Color(0.24, 0.52, 0.78), HORIZONTAL_ALIGNMENT_CENTER)
 	vb.add_child(_pop_sub)
 
 	_pop_title = _make_label("LEVEL 01 · BERRY GARDEN", 26, Color(0.84, 0.14, 0.44), HORIZONTAL_ALIGNMENT_CENTER)
@@ -272,7 +272,7 @@ func _refresh_hud() -> void:
 
 func _on_map_chapter_changed(ch: Dictionary) -> void:
 	if _chapter_lbl != null:
-		_chapter_lbl.text = "CH %d · %s" % [int(ch.get("chapter", 1)), String(ch.get("title", "BERRY MEADOW"))]
+		_chapter_lbl.text = "CH %d · %s" % [int(ch.get("chapter", 1)), String(ch.get("title", "TAMAN KUARSA"))]
 
 func _on_map_level_tapped(level_id: int) -> void:
 	var unlocked: int = maxi(1, SaveData.unlocked_level)
@@ -289,8 +289,8 @@ func _open_level_popup(level_id: int) -> void:
 	var stars: int = SaveData.get_stars(level_id)
 	var best: int = SaveData.get_best_score(level_id)
 
-	_pop_sub.text = "CHAPTER %d · %s" % [int(ch.get("chapter", 1)), String(ch.get("title", "BERRY MEADOW"))]
-	_pop_title.text = "LEVEL %02d · %s" % [level_id, String(lv.get("name", "SUGAR STAGE"))]
+	_pop_sub.text = "CHAPTER %d · %s" % [int(ch.get("chapter", 1)), String(ch.get("title", "TAMAN KUARSA"))]
+	_pop_title.text = "LEVEL %02d · %s" % [level_id, String(lv.get("name", "KILARA STAGE"))]
 	var star_str: String = ""
 	for i in range(3):
 		star_str += "★" if i < stars else "☆"

@@ -58,7 +58,7 @@ static func show_modal(layer: Control, lv: Dictionary, won: bool, score: int, ta
 
 	var cur_id: int = int(lv.get("id", 1))
 	vb.add_child(EsportsTheme.make_label("LEVEL %02d  ·  %s" % [cur_id, String(lv.get("name", ""))], 15, Color(0.24, 0.52, 0.78), HORIZONTAL_ALIGNMENT_CENTER))
-	vb.add_child(EsportsTheme.make_label("SWEET VICTORY! 🎉" if won else "OUT OF MOVES!", 34, Color(0.88, 0.14, 0.44) if won else Color(0.32, 0.38, 0.56), HORIZONTAL_ALIGNMENT_CENTER))
+	vb.add_child(EsportsTheme.make_label("KILARA VICTORY! ✨" if won else "OUT OF MOVES!", 34, Color(0.88, 0.14, 0.44) if won else Color(0.32, 0.38, 0.56), HORIZONTAL_ALIGNMENT_CENTER))
 
 	if won:
 		var st_s: String = ""

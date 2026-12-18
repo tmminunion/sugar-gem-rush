@@ -9,8 +9,8 @@ const CHAPTER_SIZE: int = 10
 const MAX_INFINITE_LEVELS: int = 999999
 
 const ENDLESS_TIERS: Array[String] = [
-	"SWEET",
-	"DELUXE",
+	"CRYSTAL",
+	"PRISM",
 	"ROYAL",
 	"MASTER",
 	"LEGEND",
@@ -19,16 +19,16 @@ const ENDLESS_TIERS: Array[String] = [
 ]
 
 const ENDLESS_SUBTITLES: Array[String] = [
-	"GARDEN",
-	"SPLASH",
-	"CASCADE",
-	"FROST",
-	"CARNIVAL",
-	"TOWER",
-	"GLACIER",
-	"ORCHARD",
-	"CROWN",
-	"SUMMIT",
+	"KILAU",
+	"PRISMA",
+	"CAHAYA",
+	"KRISTAL",
+	"KARNIVAL",
+	"MENARA",
+	"SAFIR",
+	"LEMBAH",
+	"MAHKOTA",
+	"PUNCAK",
 ]
 
 var _levels: Array = []
@@ -99,8 +99,8 @@ func get_level(level_id: int) -> Dictionary:
 	if all_lv.is_empty():
 		return {
 			"id": lv_num,
-			"name": "SUGAR SPARK",
-			"tier": "SWEET",
+			"name": "KILAU PERTAMA",
+			"tier": "CRYSTAL",
 			"shape": "rect",
 			"rows": 7,
 			"cols": 7,
@@ -151,7 +151,7 @@ func get_level(level_id: int) -> Dictionary:
 		new_collect[str(c0)] = clampi(20 + loop_tier * 4, 18, 40)
 
 	tpl["id"] = lv_num
-	tpl["name"] = "%s %s" % [String(ch.get("biome_name", "SUGAR")).split(" ")[0], ENDLESS_SUBTITLES[sub_idx]]
+	tpl["name"] = "%s %s" % [String(ch.get("biome_name", "KILARA")).split(" ")[0], ENDLESS_SUBTITLES[sub_idx]]
 	tpl["tier"] = ENDLESS_TIERS[tier_idx]
 	tpl["colors"] = colors
 	tpl["moves"] = moves

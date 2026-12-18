@@ -1,5 +1,5 @@
 extends Control
-# Main.gd — Entry point & router layar Sugar Gem Rush (Splash -> Lobby -> Gameplay) dengan transisi smooth 0%->100%.
+# Main.gd — Entry point & router layar Kilara (Splash -> Lobby -> Gameplay) dengan transisi smooth 0%->100%.
 
 const StartupSplashScript = preload("res://scripts/StartupSplash.gd")
 const MainLobbyScript = preload("res://scripts/MainLobby.gd")
@@ -126,7 +126,7 @@ func _create_loading_overlay(lv_def: Dictionary) -> Control:
 
 	var tier_s: String = String(lv_def.get("tier", "ROOKIE"))
 	vb.add_child(EsportsTheme.make_label("Level %d  ·  %s" % [int(lv_def.get("id", 1)), tier_s.capitalize()], 16, Color(0.36, 0.38, 0.58), HORIZONTAL_ALIGNMENT_CENTER))
-	vb.add_child(EsportsTheme.make_label(String(lv_def.get("name", "Sweet Start")), 32, Color(0.95, 0.24, 0.55), HORIZONTAL_ALIGNMENT_CENTER))
+	vb.add_child(EsportsTheme.make_label(String(lv_def.get("name", "Kilara Stage")), 32, Color(0.95, 0.24, 0.55), HORIZONTAL_ALIGNMENT_CENTER))
 
 	var track := Panel.new()
 	track.custom_minimum_size = Vector2(460, 14)

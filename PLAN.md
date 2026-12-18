@@ -1,6 +1,6 @@
-# PLAN — Sugar Gem Rush (Bright Crystal Glass 9:16 Puzzle)
+# PLAN — Kilara (Bright Crystal Glass 9:16 Puzzle)
 
-Panduan arsitektur, arah visual, dan roadmap pengembangan **Sugar Gem Rush** (`id.nufat.sugargemrush`) di **Godot 4.5** (`720×1280` 9:16 Portrait) dengan identitas orisinal **Kristal Kaca Bening 3D** (*Nova Cross, Pulse Wave, Comet Strike, Prism Burst*) serta UI cerah, bersih, dan *juicy* 60 FPS di Android.
+Panduan arsitektur, arah visual, dan roadmap pengembangan **Kilara** (`id.nufat.kilara`, sebelumnya purwarupa *Sugar Gem Rush*) di **Godot 4.5** (`720×1280` 9:16 Portrait) dengan identitas 100% orisinil **Planet Kristal & Maskot Kila** (*Nova Cross, Pulse Wave, Comet Strike, Prism Burst*) serta UI cerah, bersih, dan *juicy* 60 FPS di Android.
 
 ---
 
@@ -51,13 +51,12 @@ Panduan arsitektur, arah visual, dan roadmap pengembangan **Sugar Gem Rush** (`i
      2. Masuk fase **"CRYSTAL RUSH!"**: setiap sisa moves diubah satu per satu menjadi **Nova Cross** di sel acak papan (dengan *skip* `"Ketuk untuk melewati"`), lalu semua meledak beruntun dengan laser warna-warni menambah bonus skor besar!
      3. Setelah selesai, tampilkan **Victory Modal Cerah** dengan mahkota + animasi 1–3 bintang emas muncul berurutan (`★ → ★ → ★`) + hadiah koin.
 
-### B. Curved Planet Saga World Map — Infinity Loop (`v1.0.7`)
-- Buat modul terpisah **`scripts/lobby/SagaWorldMap.gd`** yang menggantikan grid statis di `MainLobby.gd` menjadi **Peta Dunia Melengkung Seperti Permukaan Bumi (*Curved Planet Horizon*)**:
-  - **Proyeksi Kurva Bumi:** Setiap koordinat jarak jalan `z` dipetakan ke sudut kurva $\theta = (z - \text{scroll}) / R$ sehingga jalanan berliku, jembatan, pohon kristal, lampu pastel, dan node level muncul melengkung dari balik cakrawala, membesar secara perspektif saat turun ke tengah layar, lalu menggulung mulus ke bawah dengan momentum *flick* touch.
-  - **Infinity Loop 4 Bioma Orisinal:** *Crystal Meadow* (Mint-Pink) → *Sapphire Glacier* (Biru Es) → *Topaz Valley* (Emas Hangat) → *Amethyst Cloud* (Ungu Pastel) berulang terus menerus tanpa batas (`modulo`), lengkap dengan jembatan pemisah antar-bioma.
-  - **Node Level + Floating Locator Pin:** Node level selesai bermahkota + 1–3 bintang emas; level aktif berdenyut dengan badge `!`; tersedia tombol *Floating Locator Pin* di bawah untuk meluncur mulus kembali ke posisi level aktif bila user sedang scroll jauh.
-  - **Pre-Level Popup & Bottom Nav:** Ketuk node level membuka **Popup Kartu Level** cerah (tujuan/target level + tombol besar **`MAIN!`**), dilengkapi Top Pill Bar (Stars, Avatar, Coins, Settings) dan Bottom Nav Bar (Peta, Misi, Koleksi, Shop).
-- Tambah **BGM Ceria Prosedural / Loop Ringan** + toggle terpisah `BGM` & `SFX` di modal Settings.
+### B. Curved Planet Lobby — Infinity Loop & Paper Standee Pop-Up (`v1.1.0` — Implemented)
+- **`scripts/SagaMapCanvas.gd` + `scripts/saga/SagaBiomes.gd` + `scripts/saga/SagaPropsRenderer.gd`**: Peta Dunia **Planet Kilara** melengkung seperti permukaan bumi (*Curved Planet Horizon*):
+  - **Proyeksi Kurva Bumi:** Koordinat jalan `wy` dipetakan ke sudut kurva $\theta = (wy - \text{scroll}) / R$ sehingga jalanan S-curve, jembatan, rumah kertas, pohon kristal, menara kincir, dan node level melengkung keluar dari cakrawala atas dan membesar saat mendekati kamera.
+  - **Paper Standee Pop-Up ("Kertas Berdiri"):** Setiap landmark & prop pendamping memiliki pivot engsel di dasar tanah (`Vector2.ZERO`) dan bingkai cutout kertas putih; saat muncul dari cakrawala atas, prop terbuka berdiri elastis (`stand_y: 0.04 → 1.18 → 1.0`), condong dinamis mengikuti kecepatan scroll (`_smooth_vel`) & angin, serta memproyeksikan bayangan alas lipatan kertas.
+  - **Bulatan Level Besar & Maskot Kila:** Node level diperbesar (`46px` aktif, `39px` selesai bermahkota + 3 bintang, `32px` terkunci) dengan rim 3D glossy; avatar level aktif & *Floating Locator Pin* menampilkan maskot kristal orisinil **Kila**.
+  - **Infinity Loop 6 Bioma Orisinil Kilara:** *Taman Kuarsa* → *Kota Kristal* → *Teluk Safir* → *Lembah Topaz* → *Ngarai Rubi* → *Puncak Aurora* berulang tanpa batas dengan jembatan antar-bioma.
 
 
 ---

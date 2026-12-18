@@ -4,8 +4,8 @@ extends RefCounted
 
 const PALETTES: Array = [
 	{
-		"id": "berry_meadow",
-		"name": "BERRY MEADOW",
+		"id": "taman_kuarsa",
+		"name": "TAMAN KUARSA",
 		"ground_a": Color(0.84, 0.94, 1.00),
 		"ground_b": Color(0.95, 0.90, 0.99),
 		"hill": Color(0.75, 0.89, 0.99),
@@ -17,8 +17,8 @@ const PALETTES: Array = [
 		"particle": Color(1.00, 0.86, 0.94, 0.65),
 	},
 	{
-		"id": "candy_factory",
-		"name": "CANDY FACTORY",
+		"id": "kota_kristal",
+		"name": "KOTA KRISTAL",
 		"ground_a": Color(0.98, 0.84, 0.93),
 		"ground_b": Color(0.94, 0.78, 0.95),
 		"hill": Color(0.91, 0.71, 0.89),
@@ -30,8 +30,8 @@ const PALETTES: Array = [
 		"particle": Color(0.98, 0.74, 0.98, 0.65),
 	},
 	{
-		"id": "mint_glacier",
-		"name": "MINT GLACIER",
+		"id": "teluk_safir",
+		"name": "TELUK SAFIR",
 		"ground_a": Color(0.76, 0.96, 0.95),
 		"ground_b": Color(0.64, 0.90, 0.96),
 		"hill": Color(0.50, 0.84, 0.91),
@@ -43,8 +43,8 @@ const PALETTES: Array = [
 		"particle": Color(1.00, 1.00, 1.00, 0.82),
 	},
 	{
-		"id": "citrus_valley",
-		"name": "CITRUS VALLEY",
+		"id": "lembah_topaz",
+		"name": "LEMBAH TOPAZ",
 		"ground_a": Color(0.98, 0.88, 0.44),
 		"ground_b": Color(0.96, 0.78, 0.32),
 		"hill": Color(0.88, 0.68, 0.20),
@@ -56,8 +56,8 @@ const PALETTES: Array = [
 		"particle": Color(1.00, 0.96, 0.68, 0.78),
 	},
 	{
-		"id": "choco_volcano",
-		"name": "CHOCO VOLCANO",
+		"id": "ngarai_rubi",
+		"name": "NGARAI RUBI",
 		"ground_a": Color(0.52, 0.34, 0.28),
 		"ground_b": Color(0.38, 0.22, 0.20),
 		"hill": Color(0.30, 0.16, 0.14),
@@ -69,8 +69,8 @@ const PALETTES: Array = [
 		"particle": Color(1.00, 0.72, 0.30, 0.80),
 	},
 	{
-		"id": "aurora_crystal",
-		"name": "AURORA CRYSTAL",
+		"id": "puncak_aurora",
+		"name": "PUNCAK AURORA",
 		"ground_a": Color(0.24, 0.22, 0.48),
 		"ground_b": Color(0.14, 0.18, 0.38),
 		"hill": Color(0.18, 0.32, 0.52),
@@ -92,5 +92,5 @@ static func get_palette(chapter_idx: int) -> Dictionary:
 static func get_biome_names() -> Array[String]:
 	var names: Array[String] = []
 	for p in PALETTES:
-		names.append(String((p as Dictionary).get("name", "BERRY MEADOW")))
+		names.append(String((p as Dictionary).get("name", "TAMAN KUARSA")))
 	return names

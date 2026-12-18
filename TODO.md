@@ -1,7 +1,7 @@
-# TODO — Sugar Gem Rush
+# TODO — Kilara (Original 3D Crystal Puzzle)
 
-> **Status:** Versi **`1.0.6` (in-progress)** — Infinite Saga Map (6 Biome Berulang + Jembatan + Partikel), 16 Variasi Arena, 3 Tantangan Baru (*Crystal Lock, Spreading Slime, Countdown Bomb*), Sprite 3D SDF Glossy, & Bright Esports Glass HUD sudah terpasang.
-> **Fokus Berikutnya:** **Phase 4 — Living Board, Grid Besar Bersih, Animasi Lebih Slow & Audio Estetik (`v1.0.7`)**.
+> **Status:** Versi **`1.1.0`** — Rebrand penuh 100% orisinil ke **Kilara** (`id.nufat.kilara`, ikon aplikasi baru, maskot **Kila**, splash, 6 bioma Kilara, 20 level & CI APK), **Curved Planet Infinity Loop Lobby** dengan **Bulatan Level Lebih Besar** dan efek **Paper Standee Pop-Up ("kertas berdiri")** hidup saat discroll, 16 Variasi Arena, 3 Tantangan (*Crystal Lock, Spreading Slime, Countdown Bomb*), Sprite 3D SDF Glossy, & Bright Glass HUD.
+> **Fokus Berikutnya:** **BGM Prosedural (`scripts/BgmManager.gd`) & Phase 4 — Ekspansi Booster Shop / Daily Reward**.
 
 ---
 
@@ -54,6 +54,17 @@
   - **Combo Pop Pentatonis:** Nada marimba/kaca lembut naik tangga nada pentatonis (`C5 → D5 → E5 → G5 → A5 → C6 → D6 → E6`) agar tiap cascade terdengar merdu dan memuaskan.
   - **Swap Whoosh & Soft Landing Thud:** Bunyi geser udara halus & bunyi mendarat empuk (*soft wooden/jelly tap*).
   - **Target Collect Chime & Warm Victory Fanfare:** Arpeggio harpa lembut saat target masuk HUD + chord kemenangan hangat.
+
+---
+
+## Phase 3.5: Rebrand Orisinil **Kilara** & Living Pop-Up Planet Lobby (`v1.1.0`) (Done)
+- [x] **Rebrand 100% Orisinil & Aman Hak Cipta (`Kilara` / `id.nufat.kilara`):**
+  - Ikon aplikasi full-bleed baru `assets/icon_512.png` (maskot kristal **Kila** cyan-magenta bermahkota emas).
+  - Pembaruan `project.godot`, `export_presets.cfg`, `.github/workflows/build-apk.yml` (`Kilara-v1.1.0-debug.apk`), `StartupSplash.gd`, `MainLobby.gd`, `Main.gd`, `EndModal.gd`, `GameBoard.gd` (`KILARA RUSH!`), `LevelCatalog.gd`, `data/levels.json`, dan 6 bioma (`TAMAN KUARSA`, `KOTA KRISTAL`, `TELUK SAFIR`, `LEMBAH TOPAZ`, `NGARAI RUBI`, `PUNCAK AURORA`).
+- [x] **Upgrade Lobby Planet Kilara (`scripts/SagaMapCanvas.gd`, `scripts/saga/SagaPropsRenderer.gd`):**
+  - **Bulatan Level Lebih Besar & Glossy:** Active `46px`, Cleared `39px`, Locked `32px` dengan rim 3D tebal, kilau kaca, dan font angka tajam.
+  - **Efek Kertas Berdiri Pop-Up (*Paper Standee*) Saat Di-scroll:** Seluruh rumah, pohon, menara, kincir, lentera, dan kristal berbingkai cutout kertas putih, rebah rata di cakrawala atas lalu melenting berdiri (`back-ease-out` `0.04 → 1.18 → 1.0`), condong responsif terhadap kecepatan scroll + angin lembut, dan bayangan alas lipatan kertas di permukaan bumi.
+  - **Maskot Orisinil Kila:** Mengganti pin avatar pada level aktif & floating pin menjadi maskot berlian **Kila** bermahkota emas.
 
 ---
 

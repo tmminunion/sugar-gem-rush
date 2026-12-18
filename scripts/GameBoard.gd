@@ -1,5 +1,5 @@
 extends Control
-# GameBoard.gd — Thin Orchestrator Modular untuk Sugar Gem Rush.
+# GameBoard.gd — Thin Orchestrator Modular untuk Kilara.
 # Logika terpisah di scripts/board/: BoardShapes.gd, MatchEngine.gd, BoardVfx.gd, EndModal.gd.
 
 signal back_to_lobby
@@ -971,7 +971,7 @@ func _check_end_state() -> void:
 		var reward_coins: int = SaveData.record_level_clear(int(_lv.get("id", 1)), _score, stars, LevelCatalog.get_level_count())
 		Sfx.play("victory", -1.5)
 		var br: Rect2 = _board_rect()
-		_vfx.show_callout("SUGAR RUSH!", Color(1.0, 0.24, 0.58), 1.8)
+		_vfx.show_callout("KILARA RUSH!", Color(1.0, 0.24, 0.58), 1.8)
 		_vfx.spawn_confetti(br, 56)
 		for i in range(8):
 			var fp := Vector2(br.position.x + randf_range(0.12, 0.88) * br.size.x, br.position.y + randf_range(0.12, 0.85) * br.size.y)

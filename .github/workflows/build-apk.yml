@@ -1,4 +1,4 @@
-name: Build Sugar Gem Rush Android APK
+name: Build Kilara Android APK
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: build-sugar-gem-rush-${{ github.ref }}
+  group: build-kilara-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -91,25 +91,25 @@ jobs:
         run: |
           GODOT="/tmp/godot-bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64"
           VER_NAME=$(sed -n 's/^config\/version="\([0-9.]*\)"/\1/p' project.godot | head -1)
-          VER_NAME="${VER_NAME:-1.0.6}"
+          VER_NAME="${VER_NAME:-1.1.0}"
           BUILD_CODE=$((100 + ${{ github.run_number }}))
           sed -i "s/^version\/code=.*/version\/code=${BUILD_CODE}/" export_presets.cfg
           sed -i "s/^version\/name=.*/version\/name=\"${VER_NAME}\"/" export_presets.cfg
           grep -E "^version/" export_presets.cfg
-          OUT_APK="build/SugarGemRush-v${VER_NAME}-debug.apk"
+          OUT_APK="build/Kilara-v${VER_NAME}-debug.apk"
           "$GODOT" --headless --path . --import || true
           set -o pipefail
           "$GODOT" --headless --verbose --path . --export-debug "Android" "$OUT_APK" 2>&1 | tee /tmp/export.log
           ls -lh "$OUT_APK"
           echo "apk_path=${OUT_APK}" >> "$GITHUB_OUTPUT"
-          echo "apk_name=SugarGemRush-v${VER_NAME}-debug.apk" >> "$GITHUB_OUTPUT"
+          echo "apk_name=Kilara-v${VER_NAME}-debug.apk" >> "$GITHUB_OUTPUT"
           echo "version_name=${VER_NAME}" >> "$GITHUB_OUTPUT"
           echo "build_code=${BUILD_CODE}" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SugarGemRush-v${{ steps.export.outputs.version_name }}-b${{ steps.export.outputs.build_code }}-apk
+          name: Kilara-v${{ steps.export.outputs.version_name }}-b${{ steps.export.outputs.build_code }}-apk
           path: ${{ steps.export.outputs.apk_path }}
           retention-days: 14
 
@@ -117,9 +117,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.export.outputs.version_name }}
-          name: Sugar Gem Rush v${{ steps.export.outputs.version_name }} (build ${{ steps.export.outputs.build_code }})
+          name: Kilara v${{ steps.export.outputs.version_name }} (build ${{ steps.export.outputs.build_code }})
           body: |
-            Build otomatis Android APK (9:16 Esports Portrait) untuk **Sugar Gem Rush**.
+            Build otomatis Android APK (9:16 Crystal Portrait) untuk **Kilara** (`id.nufat.kilara`).
             - Signed dengan persistent keystore (bisa langsung **Update/Timpa** tanpa uninstall)
             - Build Code: `${{ steps.export.outputs.build_code }}`
           files: ${{ steps.export.outputs.apk_path }}
@@ -145,9 +145,9 @@ jobs:
           APK_URL="https://github.com/${{ github.repository }}/releases/download/${ENC_TAG}/${APK_NAME}"
           if [ "$JOB_STATUS" = "success" ] && [ -f "$APK_PATH" ]; then
             APK_MB=$(awk "BEGIN {printf \"%.2f\", $(wc -c < "$APK_PATH")/1048576}")
-            MSG=$(printf "💎 Sugar Gem Rush %s (b%s) berhasil dibuild!\n📝 %s\n📱 APK: %s (%s MB)\n⬇️ Direct APK: %s\n📥 Release: %s" "$RELEASE_TAG" "$BUILD_CODE" "$FIRST_LINE" "$APK_NAME" "$APK_MB" "$APK_URL" "$RELEASE_URL")
+            MSG=$(printf "💎 Kilara %s (b%s) berhasil dibuild!\n📝 %s\n📱 APK: %s (%s MB)\n⬇️ Direct APK: %s\n📥 Release: %s" "$RELEASE_TAG" "$BUILD_CODE" "$FIRST_LINE" "$APK_NAME" "$APK_MB" "$APK_URL" "$RELEASE_URL")
           else
-            MSG=$(printf "❌ Build Sugar Gem Rush %s GAGAL (status: %s).\n📝 %s\n🔎 Log: %s" "$RELEASE_TAG" "$JOB_STATUS" "$FIRST_LINE" "$RUN_URL")
+            MSG=$(printf "❌ Build Kilara %s GAGAL (status: %s).\n📝 %s\n🔎 Log: %s" "$RELEASE_TAG" "$JOB_STATUS" "$FIRST_LINE" "$RUN_URL")
           fi
           curl -4 -sS --retry 3 --retry-delay 2 --max-time 20 -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${CHAT_ID}" \

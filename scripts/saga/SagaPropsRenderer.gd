@@ -1,84 +1,154 @@
 extends RefCounted
-# SagaPropsRenderer.gd — Renderer dekorasi landmark, jembatan transisi, & partikel hidup untuk 6 biome Saga Map.
+# SagaPropsRenderer.gd — Renderer dekorasi Paper Standee Pop-Up ("kertas berdiri") orisinil Kilara untuk 6 bioma Planet Kilara.
+# CATATAN PENTING: Semua prop digambar dengan pivot/engsel dasar tepat di Vector2.ZERO (garis tanah) dan menjulang ke atas (y < 0),
+# sehingga transformasi pop-up standee (scale_y 0.05 -> 1.15 -> 1.0 + shear/sway) melipat & berdiri natural dari permukaan planet!
 
-static func draw_biome_prop(canvas: CanvasItem, biome_idx: int, slot_i: int, ch_idx: int, pos_main: Vector2, pos_alt: Vector2, use_left: bool, anim_time: float) -> void:
+const PAPER_EDGE := Color(1.0, 0.99, 1.0, 0.96)
+const PAPER_SHADE := Color(0.84, 0.88, 0.96, 0.95)
+
+static func draw_ground_shadow(canvas: CanvasItem, pos: Vector2, half_w: float, sc: float, stand_y: float) -> void:
+	# Bayangan lipatan kertas lembut menempel di permukaan planet (digambar sebelum transformasi berdiri)
+	var rw: float = maxf(6.0, half_w * sc)
+	var rh: float = maxf(3.0, rw * (0.28 + 0.12 * clampf(stand_y, 0.0, 1.2)))
+	var pts := PackedVector2Array()
+	var segs: int = 16
+	for i in range(segs):
+		var a: float = float(i) * TAU / float(segs)
+		pts.append(pos + Vector2(cos(a) * rw, sin(a) * rh + 2.0 * sc))
+	canvas.draw_colored_polygon(pts, Color(0.14, 0.18, 0.34, 0.17 * clampf(stand_y + 0.25, 0.0, 1.0)))
+	# Garis engsel lipatan kertas tipis
+	canvas.draw_line(pos + Vector2(-rw * 0.55, 0.5 * sc), pos + Vector2(rw * 0.55, 0.5 * sc), Color(1.0, 1.0, 1.0, 0.42), maxf(1.0, 2.0 * sc), true)
+
+static func draw_main_prop(canvas: CanvasItem, biome_idx: int, slot_i: int, ch_idx: int, use_left: bool, anim_time: float) -> void:
+	var kind: int = posmod(slot_i, 3)
 	if biome_idx == 0:
-		# Berry Meadow
-		if slot_i % 2 == 0:
-			draw_candy_house(canvas, pos_main, Color(1.0, 0.86, 0.60), Color(1.0, 0.46, 0.72))
+		# Taman Kuarsa: Rumah Kertas Kilara & Pohon Kristal Rimbun
+		if kind == 0:
+			draw_kilara_house(canvas, Color(1.0, 0.92, 0.78), Color(0.96, 0.40, 0.68), Color(0.32, 0.86, 0.96))
+		elif kind == 1:
+			draw_crystal_tree(canvas, Color(0.34, 0.86, 0.64), Color(0.98, 0.58, 0.82), anim_time + float(slot_i))
 		else:
-			draw_lollipop_tree(canvas, pos_main, Color(1.0, 0.54, 0.78), Color(1.0, 0.90, 0.44))
-		draw_lamp_post(canvas, pos_alt, Color(1.0, 0.48, 0.76))
+			draw_crystal_tree(canvas, Color(0.98, 0.52, 0.76), Color(1.0, 0.86, 0.44), anim_time + float(slot_i) * 1.4)
 	elif biome_idx == 1:
-		# Candy Factory
-		if slot_i % 2 == 0:
-			draw_factory_tower(canvas, pos_main, anim_time)
+		# Kota Kristal: Menara Kincir Prisma & Gerbang Cahaya
+		if kind == 0:
+			draw_prism_tower(canvas, Color(0.36, 0.76, 0.96), Color(0.96, 0.44, 0.74), anim_time)
+		elif kind == 1:
+			draw_kilara_house(canvas, Color(0.92, 0.96, 1.0), Color(0.46, 0.58, 0.98), Color(1.0, 0.68, 0.88))
 		else:
-			draw_candy_cane(canvas, pos_main, 1.0 if use_left else -1.0)
-		draw_lamp_post(canvas, pos_alt, Color(0.28, 0.80, 0.96))
+			draw_prism_arch(canvas, 1.0 if use_left else -1.0, Color(0.30, 0.86, 0.98), Color(0.96, 0.42, 0.78))
 	elif biome_idx == 2:
-		# Mint Glacier
-		var pop_cols: Array[Color] = [
-			Color(1.0, 0.52, 0.14),
-			Color(0.54, 0.86, 0.22),
-			Color(0.56, 0.34, 0.88),
-			Color(0.98, 0.26, 0.44),
+		# Teluk Safir: Obelisk Safir & Pohon Es Kristal
+		var cols: Array[Color] = [
+			Color(0.24, 0.82, 0.98),
+			Color(0.38, 0.66, 0.98),
+			Color(0.30, 0.92, 0.84),
+			Color(0.68, 0.54, 0.98),
 		]
-		draw_popsicle(canvas, pos_main, pop_cols[(ch_idx + slot_i) % pop_cols.size()], -0.14 if use_left else 0.14)
-		draw_ice_crystal(canvas, pos_alt)
+		if kind == 0:
+			draw_sapphire_obelisk(canvas, cols[(ch_idx + slot_i) % cols.size()], anim_time)
+		elif kind == 1:
+			draw_crystal_tree(canvas, Color(0.46, 0.88, 0.98), Color(0.76, 0.96, 1.0), anim_time + float(slot_i))
+		else:
+			draw_kilara_house(canvas, Color(0.88, 0.97, 1.0), Color(0.22, 0.68, 0.96), Color(0.60, 0.96, 1.0))
 	elif biome_idx == 3:
-		# Citrus Valley
-		if slot_i % 2 == 0:
-			draw_candy_house(canvas, pos_main, Color(1.0, 0.76, 0.34), Color(0.98, 0.46, 0.52))
+		# Lembah Topaz: Kincir Topaz, Rumah Emas & Pohon Sitrus Emas
+		if kind == 0:
+			draw_topaz_windmill(canvas, anim_time)
+		elif kind == 1:
+			draw_kilara_house(canvas, Color(1.0, 0.90, 0.64), Color(0.98, 0.54, 0.30), Color(1.0, 0.86, 0.34))
 		else:
-			draw_citrus_wheel(canvas, pos_main, anim_time)
-		draw_ice_crystal(canvas, pos_alt)
+			draw_crystal_tree(canvas, Color(1.0, 0.76, 0.24), Color(0.98, 0.56, 0.34), anim_time + float(slot_i))
 	elif biome_idx == 4:
-		# Choco Volcano
-		if slot_i % 2 == 0:
-			draw_choco_volcano(canvas, pos_main, anim_time)
+		# Ngarai Rubi: Puncak Rubi, Tumpukan Permata & Menara Api
+		if kind == 0:
+			draw_ruby_peak(canvas, anim_time)
+		elif kind == 1:
+			draw_gem_cairn(canvas, Color(1.0, 0.38, 0.48), Color(1.0, 0.72, 0.24))
 		else:
-			draw_marshmallow_stack(canvas, pos_main)
-		draw_lamp_post(canvas, pos_alt, Color(1.0, 0.54, 0.16))
+			draw_crystal_tree(canvas, Color(0.96, 0.34, 0.46), Color(1.0, 0.66, 0.28), anim_time + float(slot_i))
 	else:
-		# Aurora Crystal
-		if slot_i % 2 == 0:
-			draw_aurora_spire(canvas, pos_main, Color(0.32, 0.96, 0.84), anim_time)
+		# Puncak Aurora: Menara Kristal Aurora & Pohon Bintang
+		if kind == 0:
+			draw_aurora_spire(canvas, Color(0.32, 0.96, 0.86), anim_time)
+		elif kind == 1:
+			draw_aurora_spire(canvas, Color(0.88, 0.46, 1.00), anim_time + 1.3)
 		else:
-			draw_aurora_spire(canvas, pos_main, Color(0.92, 0.44, 1.00), anim_time + 1.2)
-		draw_lamp_post(canvas, pos_alt, Color(0.40, 0.96, 0.92))
+			draw_crystal_tree(canvas, Color(0.44, 0.90, 0.96), Color(0.88, 0.52, 1.0), anim_time + float(slot_i))
 
-	if slot_i % 2 == 1:
-		var drift: float = sin(anim_time * 0.55 + float(slot_i + ch_idx)) * 16.0
-		var cloud_alpha: float = 0.35 if biome_idx >= 4 else 0.72
-		draw_cloud(canvas, Vector2(pos_alt.x + drift, pos_main.y - 42.0), 0.78, cloud_alpha)
+static func draw_side_prop(canvas: CanvasItem, biome_idx: int, slot_i: int, ch_idx: int, anim_time: float) -> void:
+	var alt_kind: int = posmod(slot_i + ch_idx, 3)
+	if biome_idx == 0:
+		if alt_kind == 0:
+			draw_mini_tree(canvas, Color(0.42, 0.88, 0.62), Color(1.0, 0.66, 0.84))
+		elif alt_kind == 1:
+			draw_lamp_post(canvas, Color(1.0, 0.50, 0.80), anim_time)
+		else:
+			draw_crystal_bush(canvas, Color(0.38, 0.86, 0.66), Color(1.0, 0.82, 0.34))
+	elif biome_idx == 1:
+		if alt_kind == 0:
+			draw_lamp_post(canvas, Color(0.32, 0.84, 0.98), anim_time)
+		elif alt_kind == 1:
+			draw_mini_tree(canvas, Color(0.54, 0.78, 0.98), Color(0.96, 0.60, 0.88))
+		else:
+			draw_ice_crystal(canvas, Color(0.76, 0.90, 1.0))
+	elif biome_idx == 2:
+		if alt_kind == 0:
+			draw_ice_crystal(canvas, Color(0.68, 0.95, 1.0))
+		elif alt_kind == 1:
+			draw_mini_tree(canvas, Color(0.48, 0.86, 0.98), Color(0.86, 0.97, 1.0))
+		else:
+			draw_lamp_post(canvas, Color(0.44, 0.94, 1.0), anim_time)
+	elif biome_idx == 3:
+		if alt_kind == 0:
+			draw_mini_tree(canvas, Color(0.98, 0.74, 0.24), Color(1.0, 0.92, 0.56))
+		elif alt_kind == 1:
+			draw_crystal_bush(canvas, Color(0.98, 0.68, 0.22), Color(1.0, 0.44, 0.52))
+		else:
+			draw_lamp_post(canvas, Color(1.0, 0.78, 0.28), anim_time)
+	elif biome_idx == 4:
+		if alt_kind == 0:
+			draw_lamp_post(canvas, Color(1.0, 0.52, 0.22), anim_time)
+		elif alt_kind == 1:
+			draw_ice_crystal(canvas, Color(1.0, 0.56, 0.42))
+		else:
+			draw_crystal_bush(canvas, Color(0.94, 0.36, 0.42), Color(1.0, 0.76, 0.26))
+	else:
+		if alt_kind == 0:
+			draw_lamp_post(canvas, Color(0.40, 0.98, 0.92), anim_time)
+		elif alt_kind == 1:
+			draw_ice_crystal(canvas, Color(0.82, 0.62, 1.0))
+		else:
+			draw_mini_tree(canvas, Color(0.36, 0.92, 0.88), Color(0.90, 0.56, 1.0))
 
 static func draw_ambient_particles(canvas: CanvasItem, ch_idx: int, biome_idx: int, particle_col: Color, wy_bot: float, chapter_h: float, w: float, anim_time: float, world_to_screen_y: Callable) -> void:
-	for i in range(8):
+	for i in range(9):
 		var seed_f: float = float(ch_idx * 17 + i * 31)
 		var base_wy: float = wy_bot + fposmod(seed_f * 97.0 + anim_time * (26.0 if biome_idx != 2 else -28.0), chapter_h)
 		var sy: float = float(world_to_screen_y.call(base_wy))
-		var sx: float = fposmod(seed_f * 131.0, maxf(120.0, w - 60.0)) + 30.0 + sin(anim_time * 1.4 + seed_f) * 14.0
+		var sx: float = fposmod(seed_f * 131.0, maxf(120.0, w - 60.0)) + 30.0 + sin(anim_time * 1.4 + seed_f) * 16.0
 		var pulse: float = 0.55 + 0.45 * sin(anim_time * 3.1 + seed_f)
-		var rad: float = (4.0 if biome_idx == 2 else 3.2) + pulse * 2.4
+		var rad: float = (4.2 if biome_idx == 2 else 3.4) + pulse * 2.4
 		var c := Color(particle_col.r, particle_col.g, particle_col.b, particle_col.a * pulse)
 		canvas.draw_circle(Vector2(sx, sy), rad, c)
-		if biome_idx >= 4:
-			canvas.draw_circle(Vector2(sx, sy), rad * 2.1, Color(c.r, c.g, c.b, c.a * 0.25))
+		if biome_idx >= 4 or (i % 3 == 0):
+			canvas.draw_circle(Vector2(sx, sy), rad * 2.1, Color(c.r, c.g, c.b, c.a * 0.24))
 
 static func draw_chapter_bridge(canvas: CanvasItem, sx: float, sy: float, accent_c: Color) -> void:
-	var bw: float = 136.0
-	var bh: float = 82.0
-	canvas.draw_rect(Rect2(sx - bw * 0.5 + 6.0, sy - bh * 0.5 + 10.0, bw, bh), Color(0.10, 0.22, 0.36, 0.28), true)
-	canvas.draw_rect(Rect2(sx - bw * 0.5 - 6.0, sy - bh * 0.5, 10.0, bh), Color(0.46, 0.24, 0.10), true)
-	canvas.draw_rect(Rect2(sx + bw * 0.5 - 4.0, sy - bh * 0.5, 10.0, bh), Color(0.46, 0.24, 0.10), true)
+	var bw: float = 152.0
+	var bh: float = 84.0
+	canvas.draw_rect(Rect2(sx - bw * 0.5 + 6.0, sy - bh * 0.5 + 10.0, bw, bh), Color(0.10, 0.22, 0.36, 0.26), true)
+	# Pinggiran kertas putih jembatan
+	canvas.draw_rect(Rect2(sx - bw * 0.5 - 10.0, sy - bh * 0.5 - 4.0, bw + 20.0, bh + 8.0), PAPER_EDGE, true)
+	canvas.draw_rect(Rect2(sx - bw * 0.5 - 6.0, sy - bh * 0.5, 11.0, bh), Color(0.46, 0.28, 0.16), true)
+	canvas.draw_rect(Rect2(sx + bw * 0.5 - 5.0, sy - bh * 0.5, 11.0, bh), Color(0.46, 0.28, 0.16), true)
 	var planks: int = 5
 	var ph: float = bh / float(planks)
 	for i in range(planks):
 		var py: float = sy - bh * 0.5 + float(i) * ph
-		var pc: Color = Color(0.74, 0.44, 0.20) if (i % 2 == 0) else Color(0.66, 0.38, 0.16)
+		var pc: Color = Color(0.80, 0.54, 0.30) if (i % 2 == 0) else Color(0.72, 0.46, 0.24)
 		canvas.draw_rect(Rect2(sx - bw * 0.5, py + 2.0, bw, ph - 4.0), pc, true)
-		canvas.draw_rect(Rect2(sx - bw * 0.5, py + 2.0, bw, ph - 4.0), Color(0.42, 0.22, 0.08), false, 2.0)
+		canvas.draw_rect(Rect2(sx - bw * 0.5, py + 2.0, bw, ph - 4.0), Color(0.46, 0.26, 0.12), false, 2.0)
 	var posts: Array[Vector2] = [
 		Vector2(sx - bw * 0.5, sy - bh * 0.5),
 		Vector2(sx + bw * 0.5, sy - bh * 0.5),
@@ -86,125 +156,293 @@ static func draw_chapter_bridge(canvas: CanvasItem, sx: float, sy: float, accent
 		Vector2(sx + bw * 0.5, sy + bh * 0.5),
 	]
 	for p in posts:
-		canvas.draw_circle(p, 7.5, Color(0.54, 0.28, 0.12))
-		canvas.draw_circle(p + Vector2(-2, -2), 3.0, Color(0.92, 0.72, 0.48))
-	canvas.draw_circle(Vector2(sx - bw * 0.72, sy), 9.0, accent_c)
-	canvas.draw_circle(Vector2(sx + bw * 0.72, sy), 9.0, accent_c.lightened(0.2))
+		canvas.draw_circle(p, 9.0, PAPER_EDGE)
+		canvas.draw_circle(p, 6.8, accent_c)
+		canvas.draw_circle(p + Vector2(-2, -2), 2.5, Color(1, 1, 1, 0.85))
+	canvas.draw_circle(Vector2(sx - bw * 0.72, sy), 11.0, PAPER_EDGE)
+	canvas.draw_circle(Vector2(sx - bw * 0.72, sy), 8.2, accent_c)
+	canvas.draw_circle(Vector2(sx + bw * 0.72, sy), 11.0, PAPER_EDGE)
+	canvas.draw_circle(Vector2(sx + bw * 0.72, sy), 8.2, accent_c.lightened(0.2))
 
-static func draw_candy_house(canvas: CanvasItem, pos: Vector2, wall_c: Color, roof_c: Color) -> void:
-	canvas.draw_circle(pos + Vector2(0, 28), 42.0, Color(0.18, 0.24, 0.42, 0.14))
-	canvas.draw_rect(Rect2(pos.x - 32.0, pos.y - 8.0, 64.0, 40.0), wall_c, true)
-	canvas.draw_rect(Rect2(pos.x - 32.0, pos.y - 8.0, 64.0, 40.0), Color(1, 1, 1, 0.75), false, 2.5)
+# --- PAPER STANDEE LANDMARKS (Base pivot = Vector2.ZERO, berdiri ke y < 0) ---
+
+static func draw_kilara_house(canvas: CanvasItem, wall_c: Color, roof_c: Color, gem_c: Color) -> void:
+	# 1. Siluet cutout kertas putih tebal (paper standee backing)
+	canvas.draw_rect(Rect2(-39.0, -51.0, 78.0, 52.0), PAPER_EDGE, true)
+	var roof_bg := PackedVector2Array([
+		Vector2(-52.0, -45.0),
+		Vector2(0.0, -96.0),
+		Vector2(52.0, -45.0),
+	])
+	canvas.draw_colored_polygon(roof_bg, PAPER_EDGE)
+	# Cerobong kertas
+	canvas.draw_rect(Rect2(16.0, -86.0, 17.0, 32.0), PAPER_EDGE, true)
+	canvas.draw_rect(Rect2(19.0, -83.0, 11.0, 26.0), roof_c.darkened(0.18), true)
+	# 2. Dinding rumah
+	canvas.draw_rect(Rect2(-34.0, -46.0, 68.0, 46.0), wall_c, true)
+	# Sisi bayangan kertas kanan untuk kesan lipatan 3D
+	canvas.draw_rect(Rect2(12.0, -46.0, 22.0, 46.0), wall_c.darkened(0.08), true)
+	# 3. Atap prisma cerah
 	var roof := PackedVector2Array([
-		Vector2(pos.x - 42.0, pos.y - 6.0),
-		Vector2(pos.x, pos.y - 44.0),
-		Vector2(pos.x + 42.0, pos.y - 6.0),
+		Vector2(-45.0, -45.0),
+		Vector2(0.0, -89.0),
+		Vector2(45.0, -45.0),
 	])
 	canvas.draw_colored_polygon(roof, roof_c)
+	var roof_hi := PackedVector2Array([
+		Vector2(-45.0, -45.0),
+		Vector2(0.0, -89.0),
+		Vector2(-4.0, -45.0),
+	])
+	canvas.draw_colored_polygon(roof_hi, Color(1.0, 1.0, 1.0, 0.18))
+	# Renda tepi atap
 	for k in range(-2, 3):
-		canvas.draw_circle(Vector2(pos.x + float(k) * 14.0, pos.y - 6.0), 8.5, Color(1.0, 0.98, 0.94))
-	canvas.draw_rect(Rect2(pos.x - 10.0, pos.y + 8.0, 20.0, 24.0), Color(0.62, 0.32, 0.18), true)
-	canvas.draw_circle(Vector2(pos.x, pos.y - 20.0), 8.0, Color(0.76, 0.95, 1.0))
+		canvas.draw_circle(Vector2(float(k) * 15.0, -45.0), 8.0, Color(1.0, 0.99, 0.97))
+	# 4. Pintu melengkung & jendela kristal menyala
+	canvas.draw_rect(Rect2(-11.0, -25.0, 22.0, 25.0), Color(0.48, 0.28, 0.42), true)
+	canvas.draw_circle(Vector2(0.0, -25.0), 11.0, Color(0.48, 0.28, 0.42))
+	canvas.draw_circle(Vector2(5.0, -13.0), 2.5, Color(1.0, 0.88, 0.36))
+	# Jendela loteng kristal
+	canvas.draw_circle(Vector2(0.0, -64.0), 10.5, PAPER_EDGE)
+	canvas.draw_circle(Vector2(0.0, -64.0), 8.0, gem_c)
+	canvas.draw_circle(Vector2(-2.5, -66.5), 3.0, Color(1, 1, 1, 0.78))
+	# Jendela samping kiri-kanan
+	canvas.draw_rect(Rect2(-28.0, -34.0, 11.0, 12.0), gem_c.lightened(0.25), true)
+	canvas.draw_rect(Rect2(17.0, -34.0, 11.0, 12.0), gem_c.lightened(0.25), true)
 
-static func draw_lollipop_tree(canvas: CanvasItem, pos: Vector2, c1: Color, c2: Color) -> void:
-	canvas.draw_circle(pos + Vector2(0, 34), 28.0, Color(0.18, 0.24, 0.42, 0.14))
-	canvas.draw_rect(Rect2(pos.x - 6.0, pos.y - 4.0, 12.0, 38.0), Color(0.78, 0.50, 0.32), true)
-	canvas.draw_circle(pos + Vector2(-18, -14), 22.0, c1)
-	canvas.draw_circle(pos + Vector2(18, -12), 20.0, c2)
-	canvas.draw_circle(pos + Vector2(0, -28), 26.0, c1.lightened(0.16))
-	canvas.draw_circle(pos + Vector2(-7, -36), 8.0, Color(1, 1, 1, 0.48))
+static func draw_crystal_tree(canvas: CanvasItem, c1: Color, c2: Color, phase: float) -> void:
+	var sway_top: float = sin(phase * 2.4) * 3.0
+	# Cutout kertas putih (batang + mahkota)
+	canvas.draw_rect(Rect2(-12.0, -40.0, 24.0, 41.0), PAPER_EDGE, true)
+	canvas.draw_circle(Vector2(-22.0 + sway_top * 0.5, -52.0), 27.0, PAPER_EDGE)
+	canvas.draw_circle(Vector2(22.0 + sway_top * 0.5, -50.0), 25.0, PAPER_EDGE)
+	canvas.draw_circle(Vector2(sway_top, -74.0), 31.0, PAPER_EDGE)
+	# Batang kayu hangat
+	canvas.draw_rect(Rect2(-7.5, -40.0, 15.0, 40.0), Color(0.72, 0.46, 0.30), true)
+	canvas.draw_rect(Rect2(0.0, -40.0, 7.5, 40.0), Color(0.58, 0.36, 0.22), true)
+	# Daun berlapis ala pop-up paper craft
+	canvas.draw_circle(Vector2(-22.0 + sway_top * 0.5, -52.0), 22.0, c1)
+	canvas.draw_circle(Vector2(22.0 + sway_top * 0.5, -50.0), 20.0, c2)
+	canvas.draw_circle(Vector2(sway_top, -74.0), 26.0, c1.lightened(0.14))
+	# Faset/kilau kristal di daun
+	canvas.draw_circle(Vector2(-9.0 + sway_top, -83.0), 8.5, Color(1, 1, 1, 0.46))
+	canvas.draw_circle(Vector2(14.0 + sway_top * 0.5, -57.0), 5.0, Color(1, 1, 1, 0.40))
+	# Buah kristal mini berkilau
+	canvas.draw_circle(Vector2(-15.0 + sway_top * 0.6, -54.0), 4.2, Color(1.0, 0.94, 0.52))
+	canvas.draw_circle(Vector2(8.0 + sway_top * 0.8, -68.0), 4.2, Color(1.0, 0.94, 0.52))
 
-static func draw_factory_tower(canvas: CanvasItem, pos: Vector2, anim_time: float) -> void:
-	canvas.draw_circle(pos + Vector2(0, 30), 34.0, Color(0.22, 0.16, 0.36, 0.14))
-	canvas.draw_rect(Rect2(pos.x - 24.0, pos.y - 26.0, 48.0, 56.0), Color(0.28, 0.72, 0.90), true)
-	canvas.draw_rect(Rect2(pos.x - 24.0, pos.y - 26.0, 48.0, 56.0), Color(1, 1, 1, 0.8), false, 2.5)
-	canvas.draw_circle(pos + Vector2(0, -28), 24.0, Color(0.96, 0.42, 0.68))
-	canvas.draw_circle(pos + Vector2(0, -28), 11.0, Color(1.0, 0.92, 0.48))
-	var ang: float = anim_time * 0.9
+static func draw_mini_tree(canvas: CanvasItem, c1: Color, c2: Color) -> void:
+	canvas.draw_rect(Rect2(-8.0, -24.0, 16.0, 25.0), PAPER_EDGE, true)
+	canvas.draw_circle(Vector2(-12.0, -34.0), 17.0, PAPER_EDGE)
+	canvas.draw_circle(Vector2(12.0, -32.0), 16.0, PAPER_EDGE)
+	canvas.draw_circle(Vector2(0.0, -48.0), 20.0, PAPER_EDGE)
+	canvas.draw_rect(Rect2(-4.5, -24.0, 9.0, 24.0), Color(0.70, 0.46, 0.30), true)
+	canvas.draw_circle(Vector2(-12.0, -34.0), 13.0, c1)
+	canvas.draw_circle(Vector2(12.0, -32.0), 12.0, c2)
+	canvas.draw_circle(Vector2(0.0, -48.0), 16.0, c1.lightened(0.16))
+	canvas.draw_circle(Vector2(-5.0, -54.0), 5.5, Color(1, 1, 1, 0.45))
+
+static func draw_crystal_bush(canvas: CanvasItem, leaf_c: Color, bloom_c: Color) -> void:
+	canvas.draw_circle(Vector2(-16.0, -14.0), 17.0, PAPER_EDGE)
+	canvas.draw_circle(Vector2(16.0, -14.0), 17.0, PAPER_EDGE)
+	canvas.draw_circle(Vector2(0.0, -22.0), 21.0, PAPER_EDGE)
+	canvas.draw_circle(Vector2(-16.0, -14.0), 13.0, leaf_c)
+	canvas.draw_circle(Vector2(16.0, -14.0), 13.0, leaf_c.darkened(0.08))
+	canvas.draw_circle(Vector2(0.0, -22.0), 17.0, leaf_c.lightened(0.12))
+	canvas.draw_circle(Vector2(-9.0, -22.0), 4.5, bloom_c)
+	canvas.draw_circle(Vector2(8.0, -26.0), 4.5, bloom_c)
+	canvas.draw_circle(Vector2(1.0, -14.0), 4.0, Color(1, 1, 1, 0.85))
+
+static func draw_prism_tower(canvas: CanvasItem, body_c: Color, dome_c: Color, anim_time: float) -> void:
+	canvas.draw_rect(Rect2(-30.0, -68.0, 60.0, 69.0), PAPER_EDGE, true)
+	canvas.draw_circle(Vector2(0.0, -68.0), 30.0, PAPER_EDGE)
+	canvas.draw_rect(Rect2(-25.0, -64.0, 50.0, 64.0), body_c, true)
+	canvas.draw_rect(Rect2(6.0, -64.0, 19.0, 64.0), body_c.darkened(0.10), true)
+	canvas.draw_circle(Vector2(0.0, -68.0), 25.0, dome_c)
+	canvas.draw_circle(Vector2(-7.0, -76.0), 8.0, Color(1, 1, 1, 0.36))
+	canvas.draw_circle(Vector2(0.0, -68.0), 11.0, Color(1.0, 0.94, 0.56))
+	# Roda prisma berputar hidup
+	var ang: float = anim_time * 1.1
 	for g in range(6):
 		var a: float = ang + float(g) * TAU / 6.0
-		canvas.draw_circle(pos + Vector2(0, 4) + Vector2(cos(a), sin(a)) * 13.0, 4.5, Color(1.0, 0.96, 0.86))
-	canvas.draw_circle(pos + Vector2(0, 4), 10.0, Color(1.0, 0.74, 0.24))
+		canvas.draw_circle(Vector2(0.0, -32.0) + Vector2(cos(a), sin(a)) * 15.0, 5.2, Color(1.0, 0.98, 0.90))
+	canvas.draw_circle(Vector2(0.0, -32.0), 11.0, Color(1.0, 0.78, 0.24))
+	canvas.draw_circle(Vector2(0.0, -32.0), 5.0, Color(1, 1, 1, 0.85))
 
-static func draw_candy_cane(canvas: CanvasItem, pos: Vector2, dir_x: float) -> void:
-	canvas.draw_line(pos + Vector2(0, 30), pos + Vector2(0, -20), Color(1, 1, 1), 12.0, true)
-	canvas.draw_line(pos + Vector2(0, 26), pos + Vector2(0, -16), Color(0.96, 0.22, 0.46), 6.0, true)
-	canvas.draw_arc(pos + Vector2(12.0 * dir_x, -20.0), 12.0, PI if dir_x > 0.0 else 0.0, TAU if dir_x > 0.0 else PI, 14, Color(1, 1, 1), 12.0, true)
-	canvas.draw_arc(pos + Vector2(12.0 * dir_x, -20.0), 12.0, PI if dir_x > 0.0 else 0.0, TAU if dir_x > 0.0 else PI, 14, Color(0.96, 0.22, 0.46), 5.0, true)
+static func draw_prism_arch(canvas: CanvasItem, dir_x: float, c1: Color, c2: Color) -> void:
+	# Lengkungan pilar kristal berpendar (pengganti candy cane)
+	canvas.draw_line(Vector2(0.0, 0.0), Vector2(0.0, -56.0), PAPER_EDGE, 20.0, true)
+	canvas.draw_arc(Vector2(15.0 * dir_x, -56.0), 15.0, PI if dir_x > 0.0 else 0.0, TAU if dir_x > 0.0 else PI, 14, PAPER_EDGE, 20.0, true)
+	canvas.draw_line(Vector2(0.0, -2.0), Vector2(0.0, -56.0), c1, 12.0, true)
+	canvas.draw_line(Vector2(0.0, -4.0), Vector2(0.0, -52.0), c2, 5.0, true)
+	canvas.draw_arc(Vector2(15.0 * dir_x, -56.0), 15.0, PI if dir_x > 0.0 else 0.0, TAU if dir_x > 0.0 else PI, 14, c1, 12.0, true)
+	canvas.draw_arc(Vector2(15.0 * dir_x, -56.0), 15.0, PI if dir_x > 0.0 else 0.0, TAU if dir_x > 0.0 else PI, 14, c2, 5.0, true)
+	# Permata gantung di ujung
+	canvas.draw_circle(Vector2(30.0 * dir_x, -46.0), 8.0, PAPER_EDGE)
+	canvas.draw_circle(Vector2(30.0 * dir_x, -46.0), 5.5, Color(1.0, 0.90, 0.36))
 
-static func draw_popsicle(canvas: CanvasItem, pos: Vector2, col: Color, tilt: float) -> void:
-	canvas.draw_set_transform(pos, tilt, Vector2.ONE)
-	canvas.draw_rect(Rect2(-6.0, 12.0, 12.0, 28.0), Color(0.88, 0.72, 0.48), true)
-	canvas.draw_rect(Rect2(-24.0, -34.0, 48.0, 50.0), col, true)
-	canvas.draw_circle(Vector2(0.0, -34.0), 24.0, col)
-	canvas.draw_rect(Rect2(-14.0, -30.0, 8.0, 34.0), Color(1, 1, 1, 0.34), true)
-	canvas.draw_rect(Rect2(6.0, -28.0, 6.0, 32.0), col.darkened(0.16), true)
-	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-static func draw_ice_crystal(canvas: CanvasItem, pos: Vector2) -> void:
-	var pts := PackedVector2Array([
-		pos + Vector2(0, -20),
-		pos + Vector2(16, -4),
-		pos + Vector2(10, 16),
-		pos + Vector2(-12, 14),
-		pos + Vector2(-16, -6),
+static func draw_sapphire_obelisk(canvas: CanvasItem, col: Color, anim_time: float) -> void:
+	var pulse: float = 0.20 + 0.15 * sin(anim_time * 3.0)
+	canvas.draw_circle(Vector2(0.0, -44.0), 36.0, Color(col.r, col.g, col.b, pulse))
+	var back := PackedVector2Array([
+		Vector2(-24.0, 1.0),
+		Vector2(-29.0, -42.0),
+		Vector2(0.0, -90.0),
+		Vector2(29.0, -42.0),
+		Vector2(24.0, 1.0),
 	])
-	canvas.draw_colored_polygon(pts, Color(0.76, 0.96, 1.0, 0.85))
-	canvas.draw_polyline(pts, Color(1, 1, 1, 0.95), 2.0, true)
+	canvas.draw_colored_polygon(back, PAPER_EDGE)
+	var body := PackedVector2Array([
+		Vector2(-19.0, -2.0),
+		Vector2(-23.0, -42.0),
+		Vector2(0.0, -82.0),
+		Vector2(23.0, -42.0),
+		Vector2(19.0, -2.0),
+	])
+	canvas.draw_colored_polygon(body, col)
+	var facet := PackedVector2Array([
+		Vector2(-19.0, -2.0),
+		Vector2(-23.0, -42.0),
+		Vector2(0.0, -82.0),
+		Vector2(0.0, -2.0),
+	])
+	canvas.draw_colored_polygon(facet, Color(1, 1, 1, 0.24))
+	canvas.draw_line(Vector2(-8.0, -56.0), Vector2(0.0, -74.0), Color(1, 1, 1, 0.85), 3.0, true)
 
-static func draw_citrus_wheel(canvas: CanvasItem, pos: Vector2, anim_time: float) -> void:
-	canvas.draw_circle(pos, 28.0, Color(1.0, 0.56, 0.12))
-	canvas.draw_circle(pos, 23.0, Color(1.0, 0.95, 0.82))
-	canvas.draw_circle(pos, 19.0, Color(1.0, 0.74, 0.16))
-	var ang: float = anim_time * 0.7
+static func draw_ice_crystal(canvas: CanvasItem, col: Color) -> void:
+	var back := PackedVector2Array([
+		Vector2(-18.0, 1.0),
+		Vector2(-23.0, -22.0),
+		Vector2(0.0, -48.0),
+		Vector2(23.0, -22.0),
+		Vector2(18.0, 1.0),
+	])
+	canvas.draw_colored_polygon(back, PAPER_EDGE)
+	var pts := PackedVector2Array([
+		Vector2(-13.0, -2.0),
+		Vector2(-17.0, -22.0),
+		Vector2(0.0, -42.0),
+		Vector2(17.0, -22.0),
+		Vector2(13.0, -2.0),
+	])
+	canvas.draw_colored_polygon(pts, col)
+	var hi := PackedVector2Array([
+		Vector2(-13.0, -2.0),
+		Vector2(-17.0, -22.0),
+		Vector2(0.0, -42.0),
+		Vector2(0.0, -2.0),
+	])
+	canvas.draw_colored_polygon(hi, Color(1, 1, 1, 0.30))
+
+static func draw_topaz_windmill(canvas: CanvasItem, anim_time: float) -> void:
+	# Menara penyangga kertas
+	var tower_bg := PackedVector2Array([
+		Vector2(-24.0, 1.0),
+		Vector2(-15.0, -64.0),
+		Vector2(15.0, -64.0),
+		Vector2(24.0, 1.0),
+	])
+	canvas.draw_colored_polygon(tower_bg, PAPER_EDGE)
+	var tower := PackedVector2Array([
+		Vector2(-19.0, -2.0),
+		Vector2(-11.0, -60.0),
+		Vector2(11.0, -60.0),
+		Vector2(19.0, -2.0),
+	])
+	canvas.draw_colored_polygon(tower, Color(1.0, 0.88, 0.62))
+	canvas.draw_rect(Rect2(-7.0, -22.0, 14.0, 20.0), Color(0.66, 0.38, 0.18), true)
+	# Roda kincir topaz berputar di puncak
+	var hub := Vector2(0.0, -62.0)
+	canvas.draw_circle(hub, 32.0, PAPER_EDGE)
+	canvas.draw_circle(hub, 27.0, Color(1.0, 0.60, 0.14))
+	canvas.draw_circle(hub, 22.0, Color(1.0, 0.96, 0.82))
+	canvas.draw_circle(hub, 18.0, Color(1.0, 0.78, 0.18))
+	var ang: float = anim_time * 1.15
 	for k in range(6):
 		var a: float = ang + float(k) * TAU / 6.0
-		canvas.draw_line(pos, pos + Vector2(cos(a), sin(a)) * 21.0, Color(1.0, 0.96, 0.86), 2.5, true)
-	canvas.draw_circle(pos, 5.0, Color(1.0, 0.96, 0.86))
+		canvas.draw_line(hub, hub + Vector2(cos(a), sin(a)) * 22.0, Color(1.0, 0.97, 0.88), 3.0, true)
+	canvas.draw_circle(hub, 6.0, PAPER_EDGE)
+	canvas.draw_circle(hub, 3.8, Color(0.98, 0.42, 0.24))
 
-static func draw_choco_volcano(canvas: CanvasItem, pos: Vector2, anim_time: float) -> void:
-	var cone := PackedVector2Array([
-		pos + Vector2(-38, 28),
-		pos + Vector2(-12, -26),
-		pos + Vector2(12, -26),
-		pos + Vector2(38, 28),
+static func draw_ruby_peak(canvas: CanvasItem, anim_time: float) -> void:
+	var cone_bg := PackedVector2Array([
+		Vector2(-46.0, 1.0),
+		Vector2(-16.0, -68.0),
+		Vector2(16.0, -68.0),
+		Vector2(46.0, 1.0),
 	])
-	canvas.draw_colored_polygon(cone, Color(0.32, 0.18, 0.14))
-	var lava_p: float = 0.65 + 0.35 * sin(anim_time * 3.8)
-	canvas.draw_circle(pos + Vector2(0, -26), 13.0, Color(1.0, 0.54, 0.14, lava_p))
-	canvas.draw_circle(pos + Vector2(0, -26), 7.5, Color(1.0, 0.88, 0.34))
-	canvas.draw_line(pos + Vector2(-4, -22), pos + Vector2(-12, 16), Color(1.0, 0.56, 0.16), 5.0, true)
-	canvas.draw_line(pos + Vector2(5, -22), pos + Vector2(14, 10), Color(1.0, 0.68, 0.22), 4.0, true)
+	canvas.draw_colored_polygon(cone_bg, PAPER_EDGE)
+	var cone := PackedVector2Array([
+		Vector2(-40.0, -2.0),
+		Vector2(-13.0, -63.0),
+		Vector2(13.0, -63.0),
+		Vector2(40.0, -2.0),
+	])
+	canvas.draw_colored_polygon(cone, Color(0.42, 0.22, 0.30))
+	var lava_p: float = 0.68 + 0.32 * sin(anim_time * 3.8)
+	canvas.draw_circle(Vector2(0.0, -64.0), 17.0, Color(1.0, 0.44, 0.26, lava_p))
+	canvas.draw_circle(Vector2(0.0, -64.0), 9.5, Color(1.0, 0.88, 0.36))
+	canvas.draw_line(Vector2(-4.0, -58.0), Vector2(-14.0, -14.0), Color(1.0, 0.46, 0.26), 5.5, true)
+	canvas.draw_line(Vector2(5.0, -58.0), Vector2(15.0, -20.0), Color(1.0, 0.70, 0.24), 4.5, true)
 
-static func draw_marshmallow_stack(canvas: CanvasItem, pos: Vector2) -> void:
-	canvas.draw_rect(Rect2(pos.x - 20.0, pos.y + 4.0, 40.0, 24.0), Color(1.0, 0.96, 0.94), true)
-	canvas.draw_rect(Rect2(pos.x - 16.0, pos.y - 18.0, 32.0, 22.0), Color(1.0, 0.86, 0.92), true)
-	canvas.draw_circle(pos + Vector2(0, -18), 10.0, Color(0.96, 0.36, 0.44))
+static func draw_gem_cairn(canvas: CanvasItem, c1: Color, c2: Color) -> void:
+	canvas.draw_rect(Rect2(-28.0, -32.0, 56.0, 33.0), PAPER_EDGE, true)
+	canvas.draw_rect(Rect2(-22.0, -58.0, 44.0, 28.0), PAPER_EDGE, true)
+	canvas.draw_circle(Vector2(0.0, -64.0), 16.0, PAPER_EDGE)
+	canvas.draw_rect(Rect2(-23.0, -28.0, 46.0, 26.0), c1, true)
+	canvas.draw_rect(Rect2(-17.0, -53.0, 34.0, 24.0), c2, true)
+	canvas.draw_circle(Vector2(0.0, -64.0), 11.5, c1.lightened(0.22))
+	canvas.draw_circle(Vector2(-3.5, -67.5), 4.0, Color(1, 1, 1, 0.72))
 
-static func draw_aurora_spire(canvas: CanvasItem, pos: Vector2, col: Color, anim_time: float) -> void:
+static func draw_aurora_spire(canvas: CanvasItem, col: Color, anim_time: float) -> void:
 	var glow: float = 0.22 + 0.16 * sin(anim_time * 2.6)
-	canvas.draw_circle(pos + Vector2(0, -10), 34.0, Color(col.r, col.g, col.b, glow))
+	canvas.draw_circle(Vector2(0.0, -48.0), 40.0, Color(col.r, col.g, col.b, glow))
+	var main_bg := PackedVector2Array([
+		Vector2(0.0, -96.0),
+		Vector2(22.0, -44.0),
+		Vector2(16.0, 1.0),
+		Vector2(-16.0, 1.0),
+		Vector2(-22.0, -44.0),
+	])
+	canvas.draw_colored_polygon(main_bg, PAPER_EDGE)
+	var side_bg := PackedVector2Array([
+		Vector2(24.0, -68.0),
+		Vector2(37.0, -32.0),
+		Vector2(28.0, 1.0),
+		Vector2(10.0, 1.0),
+	])
+	canvas.draw_colored_polygon(side_bg, PAPER_EDGE)
 	var main_pts := PackedVector2Array([
-		pos + Vector2(0, -44),
-		pos + Vector2(16, -6),
-		pos + Vector2(10, 26),
-		pos + Vector2(-10, 26),
-		pos + Vector2(-16, -6),
+		Vector2(0.0, -88.0),
+		Vector2(17.0, -44.0),
+		Vector2(11.0, -2.0),
+		Vector2(-11.0, -2.0),
+		Vector2(-17.0, -44.0),
 	])
 	canvas.draw_colored_polygon(main_pts, col)
-	canvas.draw_polyline(main_pts, Color(1, 1, 1, 0.90), 2.2, true)
+	var facet := PackedVector2Array([
+		Vector2(0.0, -88.0),
+		Vector2(-17.0, -44.0),
+		Vector2(-11.0, -2.0),
+		Vector2(0.0, -2.0),
+	])
+	canvas.draw_colored_polygon(facet, Color(1, 1, 1, 0.26))
 	var side_pts := PackedVector2Array([
-		pos + Vector2(20, -22),
-		pos + Vector2(30, 4),
-		pos + Vector2(22, 26),
-		pos + Vector2(10, 24),
+		Vector2(23.0, -61.0),
+		Vector2(32.0, -32.0),
+		Vector2(24.0, -2.0),
+		Vector2(13.0, -2.0),
 	])
 	canvas.draw_colored_polygon(side_pts, col.lightened(0.24))
 
-static func draw_lamp_post(canvas: CanvasItem, pos: Vector2, glow_c: Color) -> void:
-	canvas.draw_line(pos + Vector2(0, 26), pos + Vector2(0, -18), Color(0.36, 0.44, 0.64), 4.5, true)
-	canvas.draw_circle(pos + Vector2(0, -22), 14.0, Color(glow_c.r, glow_c.g, glow_c.b, 0.28))
-	canvas.draw_circle(pos + Vector2(0, -22), 8.0, glow_c.lightened(0.35))
+static func draw_lamp_post(canvas: CanvasItem, glow_c: Color, anim_time: float = 0.0) -> void:
+	var pulse: float = 0.24 + 0.14 * sin(anim_time * 3.4)
+	canvas.draw_line(Vector2(0.0, 0.0), Vector2(0.0, -52.0), PAPER_EDGE, 10.5, true)
+	canvas.draw_circle(Vector2(0.0, -56.0), 13.5, PAPER_EDGE)
+	canvas.draw_line(Vector2(0.0, -1.0), Vector2(0.0, -50.0), Color(0.36, 0.44, 0.64), 5.0, true)
+	canvas.draw_circle(Vector2(0.0, -56.0), 19.0, Color(glow_c.r, glow_c.g, glow_c.b, pulse))
+	canvas.draw_circle(Vector2(0.0, -56.0), 9.2, glow_c.lightened(0.30))
+	canvas.draw_circle(Vector2(-2.5, -58.5), 3.2, Color(1, 1, 1, 0.85))
 
 static func draw_cloud(canvas: CanvasItem, pos: Vector2, sc: float, alpha: float = 0.72) -> void:
 	var c := Color(1.0, 1.0, 1.0, alpha)
