@@ -333,12 +333,12 @@ func draw_foreground(canvas: Control, br: Rect2, tex_comet: Texture2D, shake: Ve
 		var fade_out: float = clampf(callout_timer / 0.32, 0.0, 1.0)
 		var ca: float = minf(fade_in, fade_out)
 		var bounce: float = 1.0 + sin(minf(prog * 4.5, 1.0) * PI) * 0.24
-		var base_fsz: float = 38.0 * bounce
-		var fsz: int = clampi(int(round(base_fsz)), 22, 48)
-		var max_cw: float = maxf(200.0, canvas.size.x - 40.0)
-		while fsz > 22 and font.get_string_size(callout_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x > max_cw:
+		var base_fsz: float = 34.0 * bounce
+		var fsz: int = clampi(int(round(base_fsz)), 20, 42)
+		var max_cw: float = maxf(200.0, canvas.size.x - 48.0)
+		while fsz > 20 and font.get_string_size(callout_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x > max_cw:
 			fsz -= 2
-		var cy: float = clampf(br.position.y - 30.0, 26.0, maxf(26.0, br.position.y - 24.0)) - (1.0 - fade_in) * 16.0
+		var cy: float = clampf(br.position.y * 0.50, 32.0, maxf(32.0, br.position.y - 52.0)) - (1.0 - fade_in) * 14.0
 		var center_c := Vector2(canvas.size.x * 0.5, cy)
 		# Pancaran sinar kilau anime halus di belakang huruf 3D
 		var tw_c: float = font.get_string_size(callout_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x

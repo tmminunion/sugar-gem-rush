@@ -89,7 +89,8 @@ var _moves_lbl: Label = null
 var _score_lbl: Label = null
 var _level_lbl: Label = null
 var _bar_track: Panel = null
-var _bar_fill: ColorRect = null
+var _bar_fill: Panel = null
+var _bar_fill_sb: StyleBoxFlat = null
 var _star_lbls: Array = []
 var _obj_box: HBoxContainer = null
 # Skill dock buttons managed in _skill_btns
@@ -117,12 +118,12 @@ func _build_ui() -> void:
 	var root := VBoxContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.clip_contents = true
-	root.add_theme_constant_override("separation", 6)
+	root.add_theme_constant_override("separation", 12)
 	add_child(root)
 
-	# 1. Top Hero Candy-Esports Mission Banner (2 Baris: Bar Progres + Tray Misi Besar + Maskot Kila)
+	# 1. Top Hero Crystal Mission Banner (Kartu Kaca Kristal Melayang, Lega & Tidak Mepet Arena)
 	var banner_host := Control.new()
-	banner_host.custom_minimum_size = Vector2(0, 188)
+	banner_host.custom_minimum_size = Vector2(0, 204)
 	banner_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root.add_child(banner_host)
 
@@ -132,23 +133,23 @@ func _build_ui() -> void:
 
 	var hud_pad := MarginContainer.new()
 	hud_pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	hud_pad.add_theme_constant_override("margin_left", 14)
-	hud_pad.add_theme_constant_override("margin_right", 14)
-	hud_pad.add_theme_constant_override("margin_top", 20)
-	hud_pad.add_theme_constant_override("margin_bottom", 14)
+	hud_pad.add_theme_constant_override("margin_left", 22)
+	hud_pad.add_theme_constant_override("margin_right", 22)
+	hud_pad.add_theme_constant_override("margin_top", 22)
+	hud_pad.add_theme_constant_override("margin_bottom", 18)
 	banner_host.add_child(hud_pad)
 
 	var hud_vb := VBoxContainer.new()
-	hud_vb.add_theme_constant_override("separation", 8)
+	hud_vb.add_theme_constant_override("separation", 10)
 	hud_pad.add_child(hud_vb)
 
-	# Baris 1: Tombol Kembali, Level, Star Progress Bar, Skor, Tombol Ulang (selalu pas 720px!)
+	# Baris 1: Tombol Kembali, Level, Crystal Progress Bar, Bintang, Skor, Tombol Ulang
 	var top_strip := HBoxContainer.new()
 	top_strip.alignment = BoxContainer.ALIGNMENT_CENTER
 	top_strip.add_theme_constant_override("separation", 8)
 	hud_vb.add_child(top_strip)
 
-	var back_b := BoardUi.esports_3d_btn("◀", Color(0.98, 0.22, 0.54), Color(1.0, 0.84, 0.92), 18, Vector2(44, 40), 18)
+	var back_b := BoardUi.esports_3d_btn("◀", Color(0.96, 0.22, 0.56), Color(1.0, 0.86, 0.94), 17, Vector2(44, 40), 16)
 	back_b.pressed.connect(func():
 		Sfx.play("click")
 		back_to_lobby.emit()
@@ -156,67 +157,81 @@ func _build_ui() -> void:
 	top_strip.add_child(back_b)
 
 	var lv_pill := PanelContainer.new()
-	lv_pill.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(1.0, 1.0, 1.0, 0.92), Color(0.96, 0.52, 0.74), 16, 2, 10.0, 3.0, 2))
+	lv_pill.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(1.0, 0.98, 1.0, 0.96), Color(0.92, 0.54, 0.84), 16, 2, 12.0, 5.0, 3))
 	top_strip.add_child(lv_pill)
-	_level_lbl = BoardUi.make_label("LV 01", 14, Color(0.84, 0.14, 0.46), HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 2)
+	_level_lbl = BoardUi.make_label("LV 01", 14, Color(0.76, 0.14, 0.48), HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 2)
 	lv_pill.add_child(_level_lbl)
 
 	_bar_track = Panel.new()
-	_bar_track.custom_minimum_size = Vector2(120, 18)
+	_bar_track.custom_minimum_size = Vector2(120, 20)
 	_bar_track.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bar_track.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_bar_track.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.56, 0.18, 0.36, 0.85), Color(1.0, 0.78, 0.88), 9, 2, 0.0, 0.0, 2))
+	_bar_track.clip_contents = true
+	_bar_track.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.32, 0.14, 0.44, 0.90), Color(0.90, 0.78, 1.0), 10, 2, 0.0, 0.0, 2))
 	top_strip.add_child(_bar_track)
 
-	_bar_fill = ColorRect.new()
-	_bar_fill.color = Color(1.0, 0.76, 0.14)
+	_bar_fill = Panel.new()
 	_bar_fill.position = Vector2(2, 2)
-	_bar_fill.size = Vector2(0, 14)
+	_bar_fill.size = Vector2(0, 16)
+	_bar_fill_sb = StyleBoxFlat.new()
+	_bar_fill_sb.bg_color = Color(1.0, 0.78, 0.16)
+	_bar_fill_sb.set_corner_radius_all(8)
+	_bar_fill.add_theme_stylebox_override("panel", _bar_fill_sb)
 	_bar_track.add_child(_bar_fill)
+
+	var bar_gloss := ColorRect.new()
+	bar_gloss.color = Color(1.0, 1.0, 1.0, 0.34)
+	bar_gloss.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	bar_gloss.offset_left = 4.0
+	bar_gloss.offset_right = -4.0
+	bar_gloss.offset_top = 2.0
+	bar_gloss.offset_bottom = 6.0
+	bar_gloss.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar_fill.add_child(bar_gloss)
 
 	_star_lbls.clear()
 	for s in range(3):
-		var sl := BoardUi.make_label("★", 24, Color(0.82, 0.66, 0.76), HORIZONTAL_ALIGNMENT_CENTER, Color(0.46, 0.14, 0.30, 0.85), 3)
+		var sl := BoardUi.make_label("★", 22, Color(0.82, 0.70, 0.84), HORIZONTAL_ALIGNMENT_CENTER, Color(0.38, 0.14, 0.44, 0.85), 3)
 		top_strip.add_child(sl)
 		_star_lbls.append(sl)
 
 	var sc_pill := PanelContainer.new()
-	sc_pill.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(1.0, 0.98, 0.94, 0.95), Color(0.98, 0.64, 0.34), 16, 2, 9.0, 3.0, 2))
+	sc_pill.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(1.0, 0.98, 0.93, 0.97), Color(0.96, 0.68, 0.32), 16, 2, 11.0, 5.0, 3))
 	top_strip.add_child(sc_pill)
-	_score_lbl = BoardUi.make_label("0/7000", 13, Color(0.76, 0.24, 0.08), HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 2)
+	_score_lbl = BoardUi.make_label("0/7000", 13, Color(0.68, 0.24, 0.06), HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 2)
 	sc_pill.add_child(_score_lbl)
 
-	var retry_b := BoardUi.esports_3d_btn("↻", Color(0.10, 0.68, 1.0), Color(0.80, 0.96, 1.0), 20, Vector2(44, 40), 18)
+	var retry_b := BoardUi.esports_3d_btn("↻", Color(0.12, 0.68, 1.0), Color(0.82, 0.96, 1.0), 19, Vector2(44, 40), 16)
 	retry_b.pressed.connect(func():
 		Sfx.play("click")
 		replay_level.emit(int(_lv.get("id", 1)))
 	)
 	top_strip.add_child(retry_b)
 
-	# Baris 2: Hero MOVES Besar (kiri) + Kartu MISI Krem Besar (tengah) + Potret Maskot Kila (kanan)
+	# Baris 2: Hero LANGKAH (kiri) + Kartu MISI Kristal Rapi (tengah) + Medali Maskot Kila (kanan)
 	var hero_row := HBoxContainer.new()
 	hero_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	hero_row.add_theme_constant_override("separation", 10)
 	hud_vb.add_child(hero_row)
 
 	var mv_card := PanelContainer.new()
-	mv_card.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.96, 0.18, 0.50), Color(1.0, 0.92, 0.96), 24, 3, 10.0, 4.0, 6))
-	mv_card.custom_minimum_size = Vector2(92, 94)
+	mv_card.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.95, 0.18, 0.52), Color(1.0, 0.92, 0.96), 24, 3, 8.0, 6.0, 5))
+	mv_card.custom_minimum_size = Vector2(98, 100)
 	hero_row.add_child(mv_card)
 
 	var mv_vb := VBoxContainer.new()
 	mv_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	mv_vb.add_theme_constant_override("separation", -6)
+	mv_vb.add_theme_constant_override("separation", -2)
 	mv_card.add_child(mv_vb)
-	mv_vb.add_child(BoardUi.make_label("MOVES", 11, Color(1.0, 0.92, 0.96), HORIZONTAL_ALIGNMENT_CENTER, Color(0.56, 0.04, 0.24), 2))
-	_moves_lbl = BoardUi.make_label("22", 46, Color(1.0, 1.0, 1.0), HORIZONTAL_ALIGNMENT_CENTER, Color(0.54, 0.04, 0.26), 6)
+	mv_vb.add_child(BoardUi.make_label("LANGKAH", 10, Color(1.0, 0.92, 0.96), HORIZONTAL_ALIGNMENT_CENTER, Color(0.56, 0.04, 0.24), 2))
+	_moves_lbl = BoardUi.make_label("22", 40, Color(1.0, 1.0, 1.0), HORIZONTAL_ALIGNMENT_CENTER, Color(0.54, 0.04, 0.26), 5)
 	mv_vb.add_child(_moves_lbl)
 
 	var mission_tray := PanelContainer.new()
 	mission_tray.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mission_tray.clip_contents = true
-	mission_tray.custom_minimum_size = Vector2(0, 94)
-	mission_tray.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.99, 0.98, 1.0, 0.99), Color(0.68, 0.44, 0.94), 24, 3, 8.0, 4.0, 6))
+	mission_tray.custom_minimum_size = Vector2(0, 100)
+	mission_tray.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.99, 0.98, 1.0, 0.98), Color(0.74, 0.56, 0.96), 24, 2, 10.0, 6.0, 4))
 	hero_row.add_child(mission_tray)
 
 	_obj_box = HBoxContainer.new()
@@ -477,11 +492,12 @@ func _board_rect() -> Rect2:
 	var vp_w: float = get_viewport_rect().size.x
 	var avail_w: float = minf(sz.x, vp_w) if vp_w > 100.0 else sz.x
 	var max_cw: float = floorf(maxf(20.0, avail_w - 28.0) / float(maxi(1, _cols)))
-	var max_ch: float = floorf(maxf(20.0, sz.y - 24.0) / float(maxi(1, _rows)))
+	var max_ch: float = floorf(maxf(20.0, sz.y - 54.0) / float(maxi(1, _rows)))
 	var cell: float = minf(max_cw, max_ch)
 	var bw: float = cell * float(_cols)
 	var bh: float = cell * float(_rows)
-	return Rect2((avail_w - bw) * 0.5, (sz.y - bh) * 0.5, bw, bh)
+	var by: float = clampf((sz.y - bh) * 0.5 + 10.0, 28.0, maxf(28.0, sz.y - bh - 12.0))
+	return Rect2((avail_w - bw) * 0.5, by, bw, bh)
 
 func _cell_center(r: int, c: int) -> Vector2:
 	var br: Rect2 = _board_rect()
@@ -1572,7 +1588,8 @@ func _update_hud() -> void:
 		var ratio: float = clampf(float(_score) / float(maxi(1, int(_star_thresholds[2]))), 0.0, 1.0)
 		var max_w: float = maxf(0.0, (_bar_track.size.x if _bar_track.size.x > 10.0 else 180.0) - 4.0)
 		_bar_fill.size.x = max_w * ratio
-		_bar_fill.color = Color(0.24, 0.78, 1.0).lerp(Color(1.0, 0.80, 0.16), ratio)
+		if _bar_fill_sb != null:
+			_bar_fill_sb.bg_color = Color(0.24, 0.78, 1.0).lerp(Color(1.0, 0.80, 0.16), ratio)
 	var cur_stars: int = 0
 	for i in range(mini(3, _star_lbls.size())):
 		var lit: bool = _score >= int(_star_thresholds[i])
@@ -1624,8 +1641,8 @@ func _update_hud() -> void:
 			items.append({"kind": "score", "count": s_rem2, "done": s_rem2 == 0, "tex": null, "urgent": false})
 		var cnt_it: int = items.size()
 		var is_compact: bool = cnt_it >= 5
-		var tile_px: float = 78.0 if cnt_it <= 3 else (68.0 if cnt_it == 4 else (58.0 if cnt_it == 5 else (50.0 if cnt_it == 6 else 44.0)))
-		_obj_box.add_theme_constant_override("separation", 3 if cnt_it >= 6 else (5 if cnt_it == 5 else 10))
+		var tile_px: float = 82.0 if cnt_it <= 3 else (72.0 if cnt_it == 4 else (62.0 if cnt_it == 5 else (54.0 if cnt_it == 6 else 48.0)))
+		_obj_box.add_theme_constant_override("separation", 4 if cnt_it >= 6 else (6 if cnt_it == 5 else 10))
 		for it_v in items:
 			var it: Dictionary = it_v as Dictionary
 			var tile := HudMission.MissionTile.new()

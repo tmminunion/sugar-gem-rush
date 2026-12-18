@@ -1,43 +1,66 @@
 class_name HudMissionWidget
 extends RefCounted
-# HudMissionWidget.gd — Komponen UI Header Misi Besar & Estetik (Candy-Esports) untuk Kilara.
-# Menggambar banner bergaris pastel, ikon misi vektor/tekstur (tanpa emoji rusak di Android), dan medali maskot Kila.
+# HudMissionWidget.gd — Komponen UI Header Misi Kristal Estetik untuk Kilara.
+# Menggambar banner kaca kristal melayang, kartu misi ber-pill rapi (tidak mepet tepi/arena), dan medali maskot Kila.
 
 class BannerBackdrop extends Control:
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		clip_contents = true
+		clip_contents = false
 
 	func _draw() -> void:
 		var w: float = size.x
 		var h: float = size.y
-		if w <= 2.0 or h <= 2.0:
+		if w <= 16.0 or h <= 16.0:
 			return
-		# Latar Kaca Kristal Lavender-Pearl Original Kilara (bukan belang permen)
+		var card_rect := Rect2(Vector2(8.0, 6.0), Vector2(w - 16.0, h - 12.0))
+		# Kartu kaca kristal lavender-mutiara melayang dengan bayangan lembut
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.95, 0.90, 0.99, 0.97)
-		sb.corner_radius_bottom_left = 30
-		sb.corner_radius_bottom_right = 30
-		sb.border_width_bottom = 5
-		sb.border_color = Color(0.64, 0.34, 0.92, 0.95)
-		sb.shadow_color = Color(0.16, 0.08, 0.32, 0.26)
-		sb.shadow_size = 10
-		sb.shadow_offset = Vector2(0, 4)
-		draw_style_box(sb, Rect2(Vector2.ZERO, Vector2(w, h - 4.0)))
+		sb.bg_color = Color(0.96, 0.93, 1.0, 0.96)
+		sb.set_corner_radius_all(28)
+		sb.border_width_left = 2
+		sb.border_width_right = 2
+		sb.border_width_top = 2
+		sb.border_width_bottom = 4
+		sb.border_color = Color(0.72, 0.50, 0.96, 0.92)
+		sb.shadow_color = Color(0.18, 0.08, 0.36, 0.22)
+		sb.shadow_size = 12
+		sb.shadow_offset = Vector2(0, 5)
+		draw_style_box(sb, card_rect)
 
-		# Facet cahaya kristal diagonal halus di kiri & kanan banner
+		# Lapisan dalam berkilau (inner glass rim)
+		var inner_rect := Rect2(card_rect.position + Vector2(3.0, 3.0), card_rect.size - Vector2(6.0, 8.0))
+		var sbi := StyleBoxFlat.new()
+		sbi.bg_color = Color(1.0, 1.0, 1.0, 0.24)
+		sbi.set_corner_radius_all(24)
+		sbi.border_width_top = 2
+		sbi.border_color = Color(1.0, 1.0, 1.0, 0.78)
+		draw_style_box(sbi, inner_rect)
+
+		# Facet cahaya kristal diagonal halus di kiri & kanan
 		var facet_l := PackedVector2Array([
-			Vector2(0.0, 0.0), Vector2(w * 0.28, 0.0), Vector2(w * 0.14, h - 8.0), Vector2(0.0, h - 8.0)
+			Vector2(card_rect.position.x + 18.0, card_rect.position.y + 2.0),
+			Vector2(card_rect.position.x + card_rect.size.x * 0.26, card_rect.position.y + 2.0),
+			Vector2(card_rect.position.x + card_rect.size.x * 0.14, card_rect.end.y - 6.0),
+			Vector2(card_rect.position.x + 18.0, card_rect.end.y - 6.0)
 		])
-		draw_colored_polygon(facet_l, Color(1.0, 1.0, 1.0, 0.30))
+		draw_colored_polygon(facet_l, Color(1.0, 1.0, 1.0, 0.26))
 		var facet_r := PackedVector2Array([
-			Vector2(w * 0.78, 0.0), Vector2(w, 0.0), Vector2(w, h - 8.0), Vector2(w * 0.66, h - 8.0)
+			Vector2(card_rect.end.x - card_rect.size.x * 0.24, card_rect.position.y + 2.0),
+			Vector2(card_rect.end.x - 18.0, card_rect.position.y + 2.0),
+			Vector2(card_rect.end.x - 18.0, card_rect.end.y - 6.0),
+			Vector2(card_rect.end.x - card_rect.size.x * 0.34, card_rect.end.y - 6.0)
 		])
-		draw_colored_polygon(facet_r, Color(0.84, 0.72, 1.0, 0.24))
+		draw_colored_polygon(facet_r, Color(0.84, 0.74, 1.0, 0.20))
 
-		# Kilau lembut di tepi atas & bawah
-		draw_rect(Rect2(0, 0, w, 14.0), Color(1.0, 1.0, 1.0, 0.32), true)
-		draw_line(Vector2(28.0, h - 9.0), Vector2(w - 28.0, h - 9.0), Color(1.0, 1.0, 1.0, 0.62), 2.5, true)
+		# Garis aksen kilau lembut di bagian bawah dalam kartu
+		draw_line(
+			Vector2(card_rect.position.x + 36.0, card_rect.end.y - 7.0),
+			Vector2(card_rect.end.x - 36.0, card_rect.end.y - 7.0),
+			Color(1.0, 0.94, 0.76, 0.65),
+			2.0,
+			true
+		)
 
 
 class MissionTile extends Control:
@@ -55,63 +78,69 @@ class MissionTile extends Control:
 		tex = p_tex
 		compact = p_compact
 		urgent = p_urgent
-		var dim: float = p_size_px if p_size_px > 10.0 else (64.0 if compact else 78.0)
-		custom_minimum_size = Vector2(dim, dim)
+		var tw: float = p_size_px if p_size_px > 10.0 else (62.0 if compact else 78.0)
+		custom_minimum_size = Vector2(tw, 84.0)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		queue_redraw()
 
 	func _draw() -> void:
 		var w: float = size.x
 		var h: float = size.y
-		var ctr := Vector2(w * 0.5, h * 0.48)
-		var r: float = minf(w, h) * 0.42
+		if w <= 8.0 or h <= 8.0:
+			return
+		# Zona atas khusus ikon (64% atas) agar angka di bawahnya rapi & tidak menumpuk
+		var ctr := Vector2(w * 0.5, h * 0.36)
+		var r: float = minf(w * 0.35, h * 0.27)
 
-		# Soft circular aura belakang ikon
-		var bg_tint := Color(0.96, 0.92, 0.96, 0.72)
+		# Aura kaca bulat lembut belakang ikon
+		var bg_tint := Color(0.95, 0.92, 0.99, 0.86)
+		var ring_col := Color(0.82, 0.72, 0.96, 0.70)
 		if done:
-			bg_tint = Color(0.84, 0.98, 0.88, 0.90)
+			bg_tint = Color(0.84, 0.98, 0.90, 0.94)
+			ring_col = Color(0.32, 0.84, 0.52, 0.85)
 		elif urgent:
-			bg_tint = Color(1.0, 0.82, 0.84, 0.92)
-		draw_circle(ctr, r + 3.0, bg_tint)
+			bg_tint = Color(1.0, 0.84, 0.86, 0.94)
+			ring_col = Color(0.96, 0.30, 0.38, 0.88)
+		draw_circle(ctr, r + 4.5, bg_tint)
+		draw_arc(ctr, r + 4.5, 0.0, TAU, 28, ring_col, 1.8, true)
 
 		if (kind == "gem" or kind == "blocker") and tex != null:
-			var isz: float = minf(w, h) * 0.94
+			var isz: float = minf(w * 0.74, h * 0.56)
 			var rect := Rect2(ctr - Vector2(isz * 0.5, isz * 0.5), Vector2(isz, isz))
-			draw_texture_rect(tex, rect, false, Color(1, 1, 1, 0.55 if done else 1.0))
+			draw_texture_rect(tex, rect, false, Color(1, 1, 1, 0.58 if done else 1.0))
 		elif kind == "ice":
-			var b := Rect2(ctr - Vector2(r * 0.88, r * 0.88), Vector2(r * 1.76, r * 1.76))
+			var b := Rect2(ctr - Vector2(r * 0.86, r * 0.86), Vector2(r * 1.72, r * 1.72))
 			var sb := StyleBoxFlat.new()
 			sb.bg_color = Color(0.18, 0.76, 1.0, 0.98)
 			sb.border_color = Color(0.06, 0.42, 0.78, 0.98)
-			sb.set_border_width_all(3)
-			sb.set_corner_radius_all(10)
+			sb.set_border_width_all(2)
+			sb.set_corner_radius_all(9)
 			draw_style_box(sb, b)
 			var bi := Rect2(b.position + Vector2(3, 3), b.size - Vector2(6, 6))
 			var sbi := StyleBoxFlat.new()
 			sbi.bg_color = Color(0.58, 0.92, 1.0, 0.55)
 			sbi.border_color = Color(0.94, 0.99, 1.0, 0.96)
 			sbi.set_border_width_all(2)
-			sbi.set_corner_radius_all(7)
+			sbi.set_corner_radius_all(6)
 			draw_style_box(sbi, bi)
-			# Kristal salju 6-ujung putih tegas di tengah kubus es
-			var sr_i: float = r * 0.48
+			var sr_i: float = r * 0.46
 			for k in range(3):
 				var ang_i: float = float(k) * (PI / 3.0)
 				var dv_i := Vector2(cos(ang_i), sin(ang_i)) * sr_i
-				draw_line(ctr - dv_i, ctr + dv_i, Color(1.0, 1.0, 1.0, 0.96), 2.8, true)
-			draw_circle(ctr, r * 0.16, Color(1.0, 1.0, 1.0, 0.98))
+				draw_line(ctr - dv_i, ctr + dv_i, Color(1.0, 1.0, 1.0, 0.96), 2.5, true)
+			draw_circle(ctr, r * 0.15, Color(1.0, 1.0, 1.0, 0.98))
 		elif kind == "lock":
-			var b2 := Rect2(ctr - Vector2(r * 0.80, r * 0.80), Vector2(r * 1.60, r * 1.60))
+			var b2 := Rect2(ctr - Vector2(r * 0.78, r * 0.78), Vector2(r * 1.56, r * 1.56))
 			var sb2 := StyleBoxFlat.new()
 			sb2.bg_color = Color(0.24, 0.54, 0.82, 0.35)
 			sb2.border_color = Color(0.32, 0.72, 0.96)
-			sb2.set_border_width_all(3)
+			sb2.set_border_width_all(2)
 			sb2.set_corner_radius_all(8)
 			draw_style_box(sb2, b2)
 			for i in range(3):
 				var bx: float = b2.position.x + b2.size.x * (0.26 + float(i) * 0.24)
-				draw_line(Vector2(bx, b2.position.y + 3), Vector2(bx, b2.end.y - 3), Color(0.86, 0.96, 1.0), 3.0, true)
-			draw_circle(b2.end - Vector2(7, 7), 4.5, Color(1.0, 0.82, 0.18))
+				draw_line(Vector2(bx, b2.position.y + 3), Vector2(bx, b2.end.y - 3), Color(0.86, 0.96, 1.0), 2.6, true)
+			draw_circle(b2.end - Vector2(6, 6), 4.0, Color(1.0, 0.82, 0.18))
 		elif kind == "slime":
 			draw_circle(ctr + Vector2(0, 2), r * 0.76, Color(0.86, 0.18, 0.64))
 			draw_circle(ctr + Vector2(-r * 0.28, -r * 0.10), r * 0.44, Color(0.94, 0.28, 0.74))
@@ -124,16 +153,15 @@ class MissionTile extends Control:
 				var rr: float = r * (0.94 if (k % 2 == 0) else 0.40)
 				pts.append(ctr + Vector2(cos(ang), sin(ang)) * rr)
 			draw_colored_polygon(pts, Color(1.0, 0.72, 0.10))
-			draw_polyline(pts, Color(1.0, 0.96, 0.70), 2.2, true)
+			draw_polyline(pts, Color(1.0, 0.96, 0.70), 2.0, true)
 			draw_circle(ctr, r * 0.26, Color(1.0, 0.98, 0.84))
 		elif kind == "bomb":
-			draw_circle(ctr + Vector2(0, 3), r * 0.72, Color(0.22, 0.14, 0.26))
-			draw_arc(ctr + Vector2(0, 3), r * 0.72, 0.0, TAU, 24, Color(1.0, 0.28, 0.30), 2.5, true)
+			draw_circle(ctr + Vector2(0, 2), r * 0.72, Color(0.22, 0.14, 0.26))
+			draw_arc(ctr + Vector2(0, 2), r * 0.72, 0.0, TAU, 24, Color(1.0, 0.28, 0.30), 2.2, true)
 			draw_circle(ctr + Vector2(-r * 0.24, -r * 0.10), r * 0.18, Color(1, 1, 1, 0.55))
-			draw_line(ctr + Vector2(0, -r * 0.52), ctr + Vector2(r * 0.28, -r * 0.88), Color(0.88, 0.66, 0.32), 2.5, true)
-			draw_circle(ctr + Vector2(r * 0.30, -r * 0.90), 4.5, Color(1.0, 0.86, 0.18))
+			draw_line(ctr + Vector2(0, -r * 0.50), ctr + Vector2(r * 0.26, -r * 0.84), Color(0.88, 0.66, 0.32), 2.2, true)
+			draw_circle(ctr + Vector2(r * 0.28, -r * 0.86), 4.0, Color(1.0, 0.86, 0.18))
 		else:
-			# Score target star
 			var spts := PackedVector2Array()
 			for k in range(10):
 				var ang2: float = float(k) * (TAU / 10.0) - PI * 0.5
@@ -142,30 +170,35 @@ class MissionTile extends Control:
 			draw_colored_polygon(spts, Color(1.0, 0.78, 0.12))
 			draw_polyline(spts, Color(1.0, 0.96, 0.74), 2.0, true)
 
-		# Badge pojok kanan bawah: centang hijau vektor jika selesai, atau angka tebal ber-outline
-		var badge_p := Vector2(w - 13.0, h - 12.0)
+		# Kapsul angka / centang rapi di bawah ikon (jauh dari tepi bawah tray & arena)
+		var pill_h: float = 22.0
+		var pill_w: float = clampf(w - 8.0, 34.0, 56.0)
+		var pill_ctr := Vector2(w * 0.5, h - 14.0)
+		var pill_rect := Rect2(pill_ctr - Vector2(pill_w * 0.5, pill_h * 0.5), Vector2(pill_w, pill_h))
+		var psb := StyleBoxFlat.new()
+		psb.set_corner_radius_all(11)
+		psb.set_border_width_all(2)
 		if done:
-			draw_circle(badge_p, 11.5, Color(1.0, 1.0, 1.0))
-			draw_circle(badge_p, 9.5, Color(0.14, 0.78, 0.34))
+			psb.bg_color = Color(0.14, 0.78, 0.42, 0.98)
+			psb.border_color = Color(0.88, 1.0, 0.92, 0.96)
+			draw_style_box(psb, pill_rect)
 			var chk := PackedVector2Array([
-				badge_p + Vector2(-4.8, 0.2),
-				badge_p + Vector2(-1.2, 4.0),
-				badge_p + Vector2(5.2, -3.6),
+				pill_ctr + Vector2(-5.0, 0.2),
+				pill_ctr + Vector2(-1.4, 3.8),
+				pill_ctr + Vector2(5.4, -3.6),
 			])
-			draw_polyline(chk, Color(1.0, 1.0, 1.0), 3.0, true)
+			draw_polyline(chk, Color(1.0, 1.0, 1.0), 2.8, true)
 		else:
+			psb.bg_color = Color(0.84, 0.14, 0.26, 0.98) if urgent else Color(0.32, 0.16, 0.54, 0.96)
+			psb.border_color = Color(1.0, 0.84, 0.86, 0.96) if urgent else Color(0.86, 0.74, 1.0, 0.95)
+			draw_style_box(psb, pill_rect)
 			var txt: String = str(count)
-			var fsz: int = 23 if compact else 26
+			var fsz: int = 14 if compact else 15
 			var font: Font = ThemeDB.fallback_font
-			var tx: float = w - 42.0
-			var ty: float = h - 3.0
-			var outline_col := Color(0.18, 0.08, 0.34, 0.98) if not urgent else Color(0.45, 0.04, 0.10, 0.98)
-			var fill_col := Color(1.0, 0.36, 0.42) if urgent else Color(1.0, 0.96, 0.72)
-			# Ekstrusi 3D mini & outline tebal gaya anime agar angka sangat terbaca
-			draw_string_outline(font, Vector2(tx, ty + 2.5), txt, HORIZONTAL_ALIGNMENT_RIGHT, 42.0, fsz, 6, Color(0.12, 0.04, 0.24, 0.75))
-			draw_string_outline(font, Vector2(tx, ty), txt, HORIZONTAL_ALIGNMENT_RIGHT, 42.0, fsz, 6, outline_col)
-			draw_string(font, Vector2(tx, ty - 1.0), txt, HORIZONTAL_ALIGNMENT_RIGHT, 42.0, fsz, Color(1.0, 1.0, 1.0, 0.95))
-			draw_string(font, Vector2(tx, ty), txt, HORIZONTAL_ALIGNMENT_RIGHT, 42.0, fsz, fill_col)
+			var ty: float = pill_ctr.y + float(fsz) * 0.36
+			var fill_col := Color(1.0, 0.96, 0.96) if urgent else Color(1.0, 0.97, 0.84)
+			draw_string_outline(font, Vector2(pill_rect.position.x, ty), txt, HORIZONTAL_ALIGNMENT_CENTER, pill_w, fsz, 3, Color(0.14, 0.04, 0.28, 0.92))
+			draw_string(font, Vector2(pill_rect.position.x, ty), txt, HORIZONTAL_ALIGNMENT_CENTER, pill_w, fsz, fill_col)
 
 
 class KilaPortrait extends Control:
@@ -173,7 +206,7 @@ class KilaPortrait extends Control:
 	var _t: float = 0.0
 
 	func _ready() -> void:
-		custom_minimum_size = Vector2(82, 86)
+		custom_minimum_size = Vector2(86, 94)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _process(delta: float) -> void:
@@ -182,31 +215,29 @@ class KilaPortrait extends Control:
 
 	func _draw() -> void:
 		var ctr := size * 0.5
-		var r: float = minf(size.x, size.y) * 0.44
-		var bob: float = sin(_t * 3.4) * 2.6
-		var sway: float = sin(_t * 2.5) * 0.045
+		var r: float = minf(size.x, size.y) * 0.43
+		var bob: float = sin(_t * 3.4) * 2.4
+		var sway: float = sin(_t * 2.5) * 0.042
 		var skin: Dictionary = SaveData.get_skin_info()
 		var aura_c: Color = skin.get("aura", Color(0.28, 0.88, 1.0))
 		var tint_c: Color = skin.get("tint", Color(1.0, 1.0, 1.0))
 		var sp_c: Color = skin.get("sparkle", Color(1.0, 0.90, 0.30))
 
 		# Bingkai medali emas-kristal berkilau sesuai kostum Kila
-		draw_circle(ctr + Vector2(0, 3.5), r + 3.5, Color(0.18, 0.08, 0.30, 0.26))
+		draw_circle(ctr + Vector2(0, 3.5), r + 3.5, Color(0.18, 0.08, 0.30, 0.22))
 		draw_circle(ctr, r + 3.5, Color(1.0, 1.0, 1.0))
 		draw_circle(ctr, r + 1.0, aura_c)
-		draw_circle(ctr, r - 2.6, Color(0.90, 0.96, 1.0))
+		draw_circle(ctr, r - 2.6, Color(0.92, 0.97, 1.0))
 
-		# Figur Wayang Kertas Kila membal ceria di dalam medali
 		if KILA_TEX != null:
 			var aspect: float = float(KILA_TEX.get_width()) / float(maxi(1, KILA_TEX.get_height()))
-			var ph: float = r * 2.38
+			var ph: float = r * 2.34
 			var pw: float = ph * aspect
-			var foot := Vector2(ctr.x, ctr.y + r * 1.04 + bob)
+			var foot := Vector2(ctr.x, ctr.y + r * 1.02 + bob)
 			var xf := Transform2D(Vector2(1.0, 0.0), Vector2(sway, 1.0), foot)
 			draw_set_transform_matrix(xf)
 			draw_texture_rect(KILA_TEX, Rect2(-pw * 0.5, -ph, pw, ph), false, tint_c)
 			draw_set_transform_matrix(Transform2D.IDENTITY)
-			# Kilau bintang kecil berkedip di sudut medali
 			var pulse: float = 0.5 + 0.5 * sin(_t * 5.0)
 			draw_circle(ctr + Vector2(r * 0.68, -r * 0.66), 3.0 + pulse * 2.0, sp_c)
 			draw_circle(ctr + Vector2(-r * 0.70, -r * 0.52), 2.2 + (1.0 - pulse) * 1.6, Color(1.0, 1.0, 1.0, 0.92))
