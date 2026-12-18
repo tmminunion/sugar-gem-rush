@@ -69,7 +69,7 @@ func _build_ui() -> void:
 	_pct_lbl = EsportsTheme.make_label("0%", 15, Color(0.90, 0.16, 0.50), HORIZONTAL_ALIGNMENT_RIGHT)
 	row.add_child(_pct_lbl)
 
-	var ver_s: String = String(ProjectSettings.get_setting("application/config/version", "1.1.0"))
+	var ver_s: String = String(ProjectSettings.get_setting("application/config/version", "1.0.0"))
 	var foot := EsportsTheme.make_label("KILARA  v%s  ·  nufat.id" % ver_s, 13, Color(0.26, 0.22, 0.44, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
 	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	foot.offset_top = -44.0
