@@ -108,12 +108,9 @@ jobs:
 
           tag = f"play-v{next_ver}+{next_code}"
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"version_name={next_ver}
-")
-              out.write(f"version_code={next_code}
-")
-              out.write(f"release_tag={tag}
-")
+              out.write(f"version_name={next_ver}\n")
+              out.write(f"version_code={next_code}\n")
+              out.write(f"release_tag={tag}\n")
           print(f"Resolved version: v{next_ver} (code {next_code}, tag {tag})")
           PYEOF
 
@@ -164,7 +161,12 @@ jobs:
           yes | "${SDK_DIR}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
 
           if [ ! -f ~/.android/debug.keystore ]; then
-            keytool -genkeypair -v               -keystore ~/.android/debug.keystore               -storepass android -keypass android               -alias androiddebugkey               -keyalg RSA -keysize 2048 -validity 10000               -dname "CN=Android Debug,O=Android,C=US"
+            keytool -genkeypair -v \
+              -keystore ~/.android/debug.keystore \
+              -storepass android -keypass android \
+              -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
           fi
 
           printf '%s' "$KEYSTORE_B64" | base64 -d > "${HOME}/.android/release.keystore"
@@ -188,8 +190,8 @@ jobs:
           cp ~/.config/godot/editor_settings-4.5.tres ~/.config/godot/editor_settings-4.tres
 
           sed -i "s|^version/code=.*|version/code=${{ steps.meta.outputs.version_code }}|" export_presets.cfg
-          sed -i "s|^version/name=.*|version/name="${{ steps.meta.outputs.version_name }}"|" export_presets.cfg
-          sed -i "s|^config/version=.*|config/version="${{ steps.meta.outputs.version_name }}"|" project.godot
+          sed -i "s|^version/name=.*|version/name=\"${{ steps.meta.outputs.version_name }}\"|" export_presets.cfg
+          sed -i "s|^config/version=.*|config/version=\"${{ steps.meta.outputs.version_name }}\"|" project.godot
           sed -i "s|^config/build_code=.*|config/build_code=${{ steps.meta.outputs.version_code }}|" project.godot
 
           python3 - << 'PYEOF'
@@ -227,8 +229,7 @@ jobs:
           fi
           if [ -n "$RAW_NOTES" ]; then
             mkdir -p /tmp/play-whatsnew
-            printf '%s
-' "$RAW_NOTES" > /tmp/play-whatsnew/whatsnew-id
+            printf '%s\n' "$RAW_NOTES" > /tmp/play-whatsnew/whatsnew-id
             echo "has_notes=true" >> "$GITHUB_OUTPUT"
           else
             echo "has_notes=false" >> "$GITHUB_OUTPUT"
@@ -260,8 +261,8 @@ jobs:
         run: |
           git checkout -- export_presets.cfg project.godot
           sed -i "s|^version/code=.*|version/code=${{ steps.meta.outputs.version_code }}|" export_presets.cfg
-          sed -i "s|^version/name=.*|version/name="${{ steps.meta.outputs.version_name }}"|" export_presets.cfg
-          sed -i "s|^config/version=.*|config/version="${{ steps.meta.outputs.version_name }}"|" project.godot
+          sed -i "s|^version/name=.*|version/name=\"${{ steps.meta.outputs.version_name }}\"|" export_presets.cfg
+          sed -i "s|^config/version=.*|config/version=\"${{ steps.meta.outputs.version_name }}\"|" project.godot
           sed -i "s|^config/build_code=.*|config/build_code=${{ steps.meta.outputs.version_code }}|" project.godot
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -303,11 +304,11 @@ jobs:
           if [ -z "$BOT_TOKEN" ] || [ -z "$CHAT_ID" ]; then exit 0; fi
           if [ "$JOB_STATUS" = "cancelled" ]; then exit 0; fi
           if [ "$JOB_STATUS" = "success" ]; then
-            MSG=$(printf "🚀 Kilara v%s (code %s) berhasil dikirim ke Google Play Store!
-🎯 Track: %s (%s)
-🔗 Run: %s" "$VER_NAME" "$VER_CODE" "$TRACK" "$PLAY_STATUS" "$RUN_URL")
+            MSG=$(printf "🚀 Kilara v%s (code %s) berhasil dikirim ke Google Play Store!\n🎯 Track: %s (%s)\n🔗 Run: %s" "$VER_NAME" "$VER_CODE" "$TRACK" "$PLAY_STATUS" "$RUN_URL")
           else
-            MSG=$(printf "❌ Publish Kilara v%s (code %s) ke track %s GAGAL (status: %s).
-🔎 Log: %s" "$VER_NAME" "$VER_CODE" "$TRACK" "$JOB_STATUS" "$RUN_URL")
+            MSG=$(printf "❌ Publish Kilara v%s (code %s) ke track %s GAGAL (status: %s).\n🔎 Log: %s" "$VER_NAME" "$VER_CODE" "$TRACK" "$JOB_STATUS" "$RUN_URL")
           fi
-          curl -4 -sS --retry 3 --retry-delay 2 --max-time 20 -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage"             --data-urlencode "chat_id=${CHAT_ID}"             --data-urlencode "text=${MSG}"             --data-urlencode "disable_web_page_preview=true" > /dev/null
+          curl -4 -sS --retry 3 --retry-delay 2 --max-time 20 -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CHAT_ID}" \
+            --data-urlencode "text=${MSG}" \
+            --data-urlencode "disable_web_page_preview=true" > /dev/null
