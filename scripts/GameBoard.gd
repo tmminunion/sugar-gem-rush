@@ -109,8 +109,10 @@ func _load_textures() -> void:
 		_tex_blocker = load("res://assets/gems/blocker_licorice.png") as Texture2D
 
 func _build_ui() -> void:
+	clip_contents = true
 	var root := VBoxContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.clip_contents = true
 	root.add_theme_constant_override("separation", 6)
 	add_child(root)
 
@@ -208,6 +210,7 @@ func _build_ui() -> void:
 
 	var mission_tray := PanelContainer.new()
 	mission_tray.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mission_tray.clip_contents = true
 	mission_tray.custom_minimum_size = Vector2(0, 78)
 	mission_tray.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(1.0, 0.97, 0.94, 0.99), Color(0.96, 0.58, 0.78), 24, 3, 10.0, 6.0, 6))
 	hero_row.add_child(mission_tray)
@@ -244,17 +247,17 @@ func _build_ui() -> void:
 	b_row.add_theme_constant_override("separation", 10)
 	dock_card.add_child(b_row)
 
-	_hammer_btn = BoardUi.esports_3d_btn("🔨 HAMMER (2)", Color(0.98, 0.20, 0.54), Color(1.0, 0.80, 0.90), 15, Vector2(140, 56), 20)
+	_hammer_btn = BoardUi.esports_3d_btn("HAMMER (2)", Color(0.98, 0.20, 0.54), Color(1.0, 0.80, 0.90), 15, Vector2(72, 54), 20)
 	_hammer_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hammer_btn.pressed.connect(func(): _on_booster_hammer())
 	b_row.add_child(_hammer_btn)
 
-	_shuffle_btn = BoardUi.esports_3d_btn("🔀 SHUFFLE (2)", Color(0.08, 0.68, 1.0), Color(0.78, 0.96, 1.0), 15, Vector2(140, 56), 20)
+	_shuffle_btn = BoardUi.esports_3d_btn("SHUFFLE (2)", Color(0.08, 0.68, 1.0), Color(0.78, 0.96, 1.0), 15, Vector2(72, 54), 20)
 	_shuffle_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_shuffle_btn.pressed.connect(func(): _on_booster_shuffle())
 	b_row.add_child(_shuffle_btn)
 
-	_prism_btn = BoardUi.esports_3d_btn("🌈 PRISM (1)", Color(1.0, 0.68, 0.08), Color(1.0, 0.95, 0.66), 15, Vector2(140, 56), 20)
+	_prism_btn = BoardUi.esports_3d_btn("PRISM (1)", Color(1.0, 0.68, 0.08), Color(1.0, 0.95, 0.66), 15, Vector2(72, 54), 20)
 	_prism_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_prism_btn.pressed.connect(func(): _on_booster_prism())
 	b_row.add_child(_prism_btn)
@@ -459,11 +462,14 @@ func _board_rect() -> Rect2:
 	if _board_canvas == null:
 		return Rect2(0, 0, 640, 640)
 	var sz: Vector2 = _board_canvas.size
-	var side: float = minf(sz.x - 4.0, sz.y - 6.0)
-	var cell: float = floorf(side / float(maxi(_rows, _cols)))
+	var vp_w: float = get_viewport_rect().size.x
+	var avail_w: float = minf(sz.x, vp_w) if vp_w > 100.0 else sz.x
+	var max_cw: float = floorf(maxf(20.0, avail_w - 28.0) / float(maxi(1, _cols)))
+	var max_ch: float = floorf(maxf(20.0, sz.y - 24.0) / float(maxi(1, _rows)))
+	var cell: float = minf(max_cw, max_ch)
 	var bw: float = cell * float(_cols)
 	var bh: float = cell * float(_rows)
-	return Rect2((sz.x - bw) * 0.5, (sz.y - bh) * 0.5, bw, bh)
+	return Rect2((avail_w - bw) * 0.5, (sz.y - bh) * 0.5, bw, bh)
 
 func _cell_center(r: int, c: int) -> Vector2:
 	var br: Rect2 = _board_rect()
@@ -1257,13 +1263,13 @@ func _update_hud() -> void:
 		var lit: bool = _score >= int(_star_thresholds[i])
 		(_star_lbls[i] as Label).add_theme_color_override("font_color", Color(1.0, 0.78, 0.08) if lit else Color(0.80, 0.68, 0.74))
 	if _hammer_btn != null:
-		_hammer_btn.text = "🔨 ACTIVE" if _hammer_mode else "🔨 HAMMER (%d)" % _hammer_stock
+		_hammer_btn.text = "PILIH GEM!" if _hammer_mode else "HAMMER (%d)" % _hammer_stock
 		_hammer_btn.disabled = _hammer_stock <= 0
 	if _shuffle_btn != null:
-		_shuffle_btn.text = "🔀 SHUFFLE (%d)" % _shuffle_stock
+		_shuffle_btn.text = "SHUFFLE (%d)" % _shuffle_stock
 		_shuffle_btn.disabled = _shuffle_stock <= 0
 	if _prism_btn != null:
-		_prism_btn.text = "🌈 PRISM (%d)" % _prism_stock
+		_prism_btn.text = "PRISM (%d)" % _prism_stock
 		_prism_btn.disabled = _prism_stock <= 0
 
 	if _obj_box != null:
@@ -1313,39 +1319,38 @@ func _draw_board() -> void:
 	var shake: Vector2 = _vfx.get_shake_offset()
 	var font: Font = ThemeDB.fallback_font
 
-	# 1. Outer rounded glossy esports glass frame
+	# 1. Outer rounded glossy pearl-cream glass frame (terang & kontras tinggi untuk semua warna gem)
 	for r in range(_rows):
 		for c in range(_cols):
 			if not _is_active(r, c):
 				continue
-			var outer := Rect2(br.position.x + float(c) * cw - 7.0 + shake.x, br.position.y + float(r) * ch - 7.0 + shake.y, cw + 14.0, ch + 14.0)
-			BoardUi.draw_rounded_box(_board_canvas, outer, Color(0.10, 0.28, 0.54, 0.92), Color(0.44, 0.90, 1.0, 0.82), 16, 2, Color(0.06, 0.14, 0.32, 0.34), 8)
+			var outer := Rect2(br.position.x + float(c) * cw - 6.0 + shake.x, br.position.y + float(r) * ch - 6.0 + shake.y, cw + 12.0, ch + 12.0)
+			BoardUi.draw_rounded_box(_board_canvas, outer, Color(0.95, 0.88, 0.94, 0.95), Color(1.0, 1.0, 1.0, 0.96), 16, 2, Color(0.24, 0.14, 0.34, 0.22), 7)
 
-	# 2. Inner rounded translucent sapphire glass tiles + vibrant multiplier chips + frost
+	# 2. Inner rounded bright frosted pearl-ivory glass tiles (tidak biru agar gem biru tidak nyaru!)
 	for r in range(_rows):
 		for c in range(_cols):
 			if not _is_active(r, c):
 				continue
 			var cell_r := Rect2(br.position.x + float(c) * cw + 2.0 + shake.x, br.position.y + float(r) * ch + 2.0 + shake.y, cw - 4.0, ch - 4.0)
 			var hits: int = int(_spot_hits[r][c])
-			var tile_col: Color = Color(0.18, 0.42, 0.68, 0.82) if ((r + c) % 2 == 0) else Color(0.22, 0.48, 0.74, 0.82)
-			var rim_col: Color = Color(0.62, 0.92, 1.0, 0.28)
+			var tile_col: Color = Color(0.98, 0.96, 0.99, 0.92) if ((r + c) % 2 == 0) else Color(0.93, 0.89, 0.95, 0.92)
+			var rim_col: Color = Color(0.84, 0.76, 0.90, 0.65)
 			if hits == 1:
-				tile_col = Color(0.24, 0.58, 0.88, 0.90)
-				rim_col = Color(0.76, 0.96, 1.0, 0.55)
+				tile_col = Color(1.0, 0.97, 0.89, 0.95)
+				rim_col = Color(0.98, 0.84, 0.48, 0.75)
 			elif hits >= 2:
-				tile_col = Color(0.28, 0.62, 0.92, 0.88)
-				rim_col = Color(0.84, 0.98, 1.0, 0.62)
+				tile_col = Color(1.0, 0.94, 0.80, 0.96)
+				rim_col = Color(1.0, 0.76, 0.28, 0.88)
 
 			BoardUi.draw_rounded_box(_board_canvas, cell_r, tile_col, rim_col, 11, 2)
-			# Kilau kaca tipis di sisi atas tiap sel
-			_board_canvas.draw_line(cell_r.position + Vector2(8, 3), cell_r.position + Vector2(cell_r.size.x - 8, 3), Color(1.0, 1.0, 1.0, 0.22), 2.0, true)
-
-
+			# Kilau kaca putih lembut di sisi atas tiap sel
+			_board_canvas.draw_line(cell_r.position + Vector2(8, 3), cell_r.position + Vector2(cell_r.size.x - 8, 3), Color(1.0, 1.0, 1.0, 0.72), 2.2, true)
 
 			if bool(_ice[r][c]):
-				BoardUi.draw_rounded_box(_board_canvas, cell_r, Color(0.72, 0.96, 1.0, 0.42), Color(0.94, 1.0, 1.0, 0.95), 11, 3)
-				_board_canvas.draw_line(cell_r.position + Vector2(8, 7), cell_r.position + Vector2(cell_r.size.x * 0.48, 7), Color(1, 1, 1, 0.88), 3.0, true)
+				BoardUi.draw_rounded_box(_board_canvas, cell_r, Color(0.46, 0.88, 1.0, 0.56), Color(1.0, 1.0, 1.0, 0.98), 11, 3)
+				_board_canvas.draw_line(cell_r.position + Vector2(8, 7), cell_r.position + Vector2(cell_r.size.x * 0.55, 7), Color(1, 1, 1, 0.95), 3.2, true)
+				_board_canvas.draw_line(cell_r.position + Vector2(9, cell_r.size.y * 0.46), cell_r.position + Vector2(cell_r.size.x * 0.42, 10), Color(1, 1, 1, 0.75), 2.4, true)
 
 	# 3. Starbursts di belakang kristal
 	_vfx.draw_bursts(_board_canvas, cw, shake, _t)
