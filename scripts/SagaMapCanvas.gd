@@ -9,13 +9,13 @@ signal advance_animation_finished(to_level: int)
 const SagaBiomes = preload("res://scripts/saga/SagaBiomes.gd")
 const SagaProps = preload("res://scripts/saga/SagaPropsRenderer.gd")
 
-const STEP_Y: float = 166.0
+const STEP_Y: float = 196.0
 const CHAPTER_LEN: int = 10
 const CHAPTER_H: float = STEP_Y * float(CHAPTER_LEN)
-const MIN_SCROLL_Y: float = -120.0
+const MIN_SCROLL_Y: float = -136.0
 const TOP_SAFE_MARGIN: float = 128.0
 const BOTTOM_SAFE_MARGIN: float = 165.0
-const PLANET_RADIUS_WY: float = 640.0
+const PLANET_RADIUS_WY: float = 700.0
 const MAX_HORIZON_RAD: float = 1.44
 const MIN_BOTTOM_RAD: float = -0.82
 
@@ -42,6 +42,16 @@ var _walk_to: int = 1
 var _walk_prog: float = 0.0
 var _walk_burst_t: float = 0.0
 var _walk_burst_lv: int = -1
+var _bold_num_font: FontVariation = null
+
+func _get_bold_num_font() -> Font:
+	if _bold_num_font == null:
+		var fv := FontVariation.new()
+		fv.base_font = ThemeDB.fallback_font
+		fv.variation_embolden = 0.85
+		fv.spacing_glyph = 1
+		_bold_num_font = fv
+	return _bold_num_font
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -506,7 +516,7 @@ func _draw_chapter_banner(ch_idx: int, sy: float, w: float, sc: float) -> void:
 	var pw: float = clampf(tw + 42.0 * sc, 150.0 * sc, w - 56.0)
 	var ph: float = maxf(22.0, 36.0 * sc)
 	var bx: float = (w - pw) * 0.5
-	var by: float = sy + 52.0 * sc
+	var by: float = sy + 68.0 * sc
 	draw_rect(Rect2(bx, by, pw, ph), pal["banner_bg"], true)
 	draw_rect(Rect2(bx, by, pw, ph), Color(1, 1, 1, 0.90), false, maxf(1.4, 2.8 * sc))
 	draw_string(font, Vector2(bx, by + ph * 0.68), label_txt, HORIZONTAL_ALIGNMENT_CENTER, pw, fsz, Color(1, 1, 1))
@@ -522,85 +532,256 @@ func _draw_crystal_ribbon(lv_min: int, lv_max: int, min_wy: float, max_wy: float
 		var sc: float = _depth_scale(wy)
 		var p1 := Vector2(_path_x_at_world_y(wy), _world_to_screen_y(wy))
 		var p2 := Vector2(_path_x_at_world_y(wy2), _world_to_screen_y(wy2))
-		draw_line(p1 + Vector2(0, 5.0 * sc), p2 + Vector2(0, 5.0 * sc), Color(0.18, 0.16, 0.36, 0.22), maxf(5.0, 21.0 * sc), true)
-		draw_line(p1, p2, Color(0.98, 0.99, 1.0), maxf(4.5, 19.0 * sc), true)
+		draw_line(p1 + Vector2(0, 5.5 * sc), p2 + Vector2(0, 5.5 * sc), Color(0.18, 0.16, 0.36, 0.24), maxf(6.0, 26.0 * sc), true)
+		draw_line(p1, p2, Color(0.98, 0.99, 1.0), maxf(5.5, 23.5 * sc), true)
 		var stripe_c: Color = Color(0.32, 0.84, 0.98) if (idx % 2 == 0) else Color(0.96, 0.54, 0.84)
-		draw_line(p1, p2, stripe_c, maxf(2.5, 11.5 * sc), true)
+		draw_line(p1, p2, stripe_c, maxf(3.0, 14.5 * sc), true)
 		wy += seg
 		idx += 1
 
+func _draw_3d_medallion(
+	pos: Vector2,
+	r: float,
+	sc: float,
+	rim_dark: Color,
+	rim_mid: Color,
+	outer_ring: Color,
+	face_dark: Color,
+	face_main: Color,
+	face_bright: Color,
+	bounce_light: Color
+) -> void:
+	# 1. Bayangan jatuh lembut di permukaan planet
+	draw_set_transform(pos + Vector2(0.0, 13.0 * sc), 0.0, Vector2(1.06, 0.86))
+	draw_circle(Vector2.ZERO, r + 5.0 * sc, Color(0.12, 0.10, 0.28, 0.28))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	# 2. Silinder ekstrusi 3D bawah (ketebalan fisik koin/medali)
+	var ring_r: float = r + 5.8 * sc
+	draw_circle(pos + Vector2(0.0, 9.5 * sc), ring_r, rim_dark)
+	draw_circle(pos + Vector2(0.0, 6.2 * sc), ring_r, rim_dark.lerp(rim_mid, 0.52))
+	draw_circle(pos + Vector2(0.0, 3.0 * sc), ring_r, rim_mid)
+
+	# 3. Bingkai glossy luar + alur bevel dalam
+	draw_circle(pos, ring_r, outer_ring)
+	draw_circle(pos, r + 1.8 * sc, rim_dark.lerp(face_dark, 0.45))
+
+	# 4. Kubah 3D bergradasi (bawah gelap -> tengah menyala -> atas terang)
+	draw_circle(pos, r, face_dark)
+	draw_circle(pos + Vector2(0.0, -2.6 * sc), r * 0.93, face_main)
+	draw_circle(pos + Vector2(0.0, -r * 0.16), r * 0.74, face_bright)
+
+	# 5. Pantulan cahaya bawah (rim bounce light khas ilustrasi 3D)
+	draw_arc(pos, r * 0.86, 0.36, PI - 0.36, 26, bounce_light, maxf(2.0, 4.6 * sc), true)
+
+	# 6. Kubah kilau kaca bening (glossy dome) di bagian atas + specular glint
+	draw_set_transform(pos + Vector2(0.0, -r * 0.43), 0.0, Vector2(1.0, 0.52))
+	draw_circle(Vector2.ZERO, r * 0.68, Color(1.0, 1.0, 1.0, 0.30))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_circle(pos + Vector2(-r * 0.34, -r * 0.40), r * 0.17, Color(1.0, 1.0, 1.0, 0.66))
+	draw_circle(pos + Vector2(-r * 0.50, -r * 0.22), r * 0.08, Color(1.0, 1.0, 1.0, 0.52))
+
+func _draw_3d_number(
+	center: Vector2,
+	r: float,
+	sc: float,
+	text: String,
+	face_top: Color,
+	face_main: Color,
+	face_shade: Color,
+	extrude_col: Color,
+	outline_col: Color
+) -> void:
+	var font: Font = _get_bold_num_font()
+	var d_len: int = text.length()
+	var scale_ratio: float = 1.18 if d_len <= 2 else (0.94 if d_len == 3 else 0.76)
+	var fsz: int = clampi(int(round(r * scale_ratio)), 16, 82)
+
+	# Pastikan lebar angka selalu pas lega di dalam bulatan (termasuk 3-4 digit)
+	var max_w: float = r * 1.48
+	var sz: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz)
+	if sz.x > max_w and sz.x > 1.0:
+		fsz = maxi(14, int(floor(float(fsz) * (max_w / sz.x))))
+		sz = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz)
+
+	var ascent: float = font.get_ascent(fsz)
+	var depth_px: float = clampf(r * 0.16, 3.2, 11.0)
+	var steps: int = clampi(int(round(depth_px / 1.4)), 3, 8)
+	var outline_w: int = clampi(int(round(r * 0.145)), 3, 9)
+
+	# Centering visual presisi di tengah bulatan (memperhitungkan cap-height & ketebalan ekstrusi 3D)
+	var front_pos := Vector2(
+		center.x - sz.x * 0.5,
+		center.y + ascent * 0.335 - depth_px * 0.45
+	)
+
+	# 1. Drop shadow lembut di permukaan bulatan
+	var sh_pos := front_pos + Vector2(0.0, depth_px + maxf(2.0, 3.6 * sc))
+	var sh_col := Color(0.08, 0.04, 0.18, 0.36)
+	draw_string_outline(font, sh_pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, outline_w + 2, sh_col)
+	draw_string(font, sh_pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, sh_col)
+
+	# 2. Ekstrusi 3D bertingkat (solid block 3D menonjol ke depan)
+	var deep_ext: Color = extrude_col.darkened(0.32)
+	var deep_out: Color = outline_col.darkened(0.24)
+	for i in range(steps, 0, -1):
+		var frac: float = float(i) / float(steps)
+		var off := Vector2(0.0, depth_px * frac)
+		var p_i := front_pos + off
+		var out_c: Color = outline_col.lerp(deep_out, frac)
+		var ext_c: Color = extrude_col.lerp(deep_ext, frac)
+		draw_string_outline(font, p_i, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, outline_w, out_c)
+		draw_string(font, p_i, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, ext_c)
+
+	# 3. Outline kontras tajam di wajah depan
+	draw_string_outline(font, front_pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, outline_w, outline_col)
+
+	# 4. Sculpted 3-tone 3D bevel: highlight atas putih terang -> bayangan bawah tipis -> wajah utama glossy
+	var bevel_up := Vector2(0.0, -maxf(1.5, 2.7 * sc))
+	var bevel_dn := Vector2(0.0, maxf(1.0, 1.7 * sc))
+	draw_string(font, front_pos + bevel_up, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, face_top)
+	draw_string(font, front_pos + bevel_dn, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, face_shade)
+	draw_string(font, front_pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, face_main)
+
+	# 5. Sentuhan kilau kaca halus di sudut atas-kiri huruf
+	draw_string(font, front_pos + Vector2(-maxf(0.7, 1.1 * sc), -maxf(0.9, 1.5 * sc)), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, Color(1.0, 1.0, 1.0, 0.34))
+
+func _draw_star_5(center: Vector2, outer_r: float, filled: bool) -> void:
+	var inner_r: float = outer_r * 0.48
+	var pts := PackedVector2Array()
+	var sh_pts := PackedVector2Array()
+	var sh_off := Vector2(0.0, maxf(1.4, outer_r * 0.22))
+	for i in range(10):
+		var ang: float = -PI * 0.5 + float(i) * (PI / 5.0)
+		var rr: float = outer_r if (i % 2 == 0) else inner_r
+		var pt := center + Vector2(cos(ang), sin(ang)) * rr
+		pts.append(pt)
+		sh_pts.append(pt + sh_off)
+	var outline_pts := pts.duplicate()
+	outline_pts.append(pts[0])
+	draw_colored_polygon(sh_pts, Color(0.32, 0.18, 0.04, 0.45) if filled else Color(0.22, 0.16, 0.34, 0.35))
+	draw_colored_polygon(pts, Color(1.0, 0.84, 0.14) if filled else Color(0.56, 0.50, 0.68, 0.68))
+	draw_polyline(outline_pts, Color(1.0, 0.98, 0.86) if filled else Color(0.96, 0.94, 1.0, 0.82), maxf(1.3, outer_r * 0.17), true)
+	if filled:
+		draw_circle(center + Vector2(-outer_r * 0.18, -outer_r * 0.20), maxf(1.4, outer_r * 0.22), Color(1.0, 1.0, 1.0, 0.85))
+
 func _draw_level_node(lv: int, pos: Vector2, unlocked: int, sc: float) -> void:
-	var font: Font = ThemeDB.fallback_font
 	var stars: int = SaveData.get_stars(lv)
 	var is_active: bool = (lv == unlocked)
 	var is_cleared: bool = (lv < unlocked or stars > 0)
 	var is_selected: bool = (lv == _selected_level)
 
-	# Bulatan level lebih besar, mantap & mudah disentuh
-	var r: float = (46.0 if is_active else (39.0 if is_cleared else 32.0)) * sc
-	_visible_node_hits.append({"id": lv, "pos": pos, "r": maxf(24.0, r)})
-	# Bayangan jatuh lembut di tanah
-	draw_circle(pos + Vector2(0, 8.5 * sc), r + 3.0 * sc, Color(0.14, 0.14, 0.34, 0.26))
+	# Bulatan level BESAR, 3D mantap & mudah disentuh
+	var r: float = (62.0 if is_active else (54.0 if is_cleared else 46.0)) * sc
+	_visible_node_hits.append({"id": lv, "pos": pos, "r": maxf(30.0, r)})
 
 	if is_selected and not is_active:
-		draw_arc(pos, r + 9.0 * sc, 0.0, TAU, 36, Color(0.16, 0.92, 1.0, 0.95), maxf(2.5, 4.8 * sc), true)
+		draw_arc(pos, r + 11.5 * sc, 0.0, TAU, 40, Color(0.16, 0.94, 1.0, 0.96), maxf(3.0, 5.6 * sc), true)
 
 	if is_active:
 		var pulse: float = 0.5 + 0.5 * sin(_anim_time * 4.2)
-		# Cincin aura berkilau cyan-magenta
-		draw_circle(pos, r + (11.0 + pulse * 8.0) * sc, Color(0.24, 0.88, 1.0, 0.22 + pulse * 0.16))
-		draw_circle(pos, r + (6.0 + pulse * 4.0) * sc, Color(1.0, 0.28, 0.64, 0.26 + pulse * 0.16))
-		# Rim tebal 3D & bingkai putih glossy
-		draw_circle(pos + Vector2(0, 4.5 * sc), r + 5.0 * sc, Color(0.62, 0.08, 0.36))
-		draw_circle(pos, r + 5.2 * sc, Color(1.0, 1.0, 1.0))
-		draw_circle(pos, r, Color(0.94, 0.16, 0.54))
-		# Kilau kaca 3D atas & cahaya dalam
-		draw_circle(pos + Vector2(-10.0, -13.0) * sc, r * 0.44, Color(1.0, 0.68, 0.86, 0.48))
-		draw_circle(pos + Vector2(-14.0, -17.0) * sc, r * 0.16, Color(1.0, 1.0, 1.0, 0.72))
-		var afsz: int = clampi(int(round((32.0 if lv < 1000 else 24.0) * sc)), 14, 36)
-		draw_string(font, Vector2(pos.x - 52.0 * sc, pos.y + float(afsz) * 0.38 + 2.0 * sc), str(lv), HORIZONTAL_ALIGNMENT_CENTER, 104.0 * sc, afsz, Color(0.42, 0.04, 0.24, 0.65))
-		draw_string(font, Vector2(pos.x - 52.0 * sc, pos.y + float(afsz) * 0.36), str(lv), HORIZONTAL_ALIGNMENT_CENTER, 104.0 * sc, afsz, Color(1, 1, 1))
+		# Cincin aura berkilau cyan-magenta + partikel kilau mengorbit
+		draw_circle(pos, r + (15.0 + pulse * 9.0) * sc, Color(0.22, 0.90, 1.0, 0.22 + pulse * 0.16))
+		draw_circle(pos, r + (9.0 + pulse * 5.0) * sc, Color(1.0, 0.26, 0.64, 0.28 + pulse * 0.16))
+		for sp_i in range(4):
+			var sp_ang: float = _anim_time * 1.4 + float(sp_i) * (TAU / 4.0)
+			var sp_p: Vector2 = pos + Vector2(cos(sp_ang), sin(sp_ang)) * (r + 13.0 * sc)
+			draw_circle(sp_p, maxf(2.2, 4.2 * sc), Color(1.0, 0.98, 0.78, 0.85))
+		_draw_3d_medallion(
+			pos, r, sc,
+			Color(0.46, 0.04, 0.26),
+			Color(0.74, 0.10, 0.42),
+			Color(1.0, 1.0, 1.0),
+			Color(0.78, 0.09, 0.44),
+			Color(0.96, 0.18, 0.56),
+			Color(1.0, 0.42, 0.72),
+			Color(1.0, 0.72, 0.88, 0.58)
+		)
+		_draw_3d_number(
+			pos, r, sc, str(lv),
+			Color(1.0, 1.0, 1.0),
+			Color(1.0, 0.95, 0.98),
+			Color(1.0, 0.78, 0.90),
+			Color(0.94, 0.44, 0.72),
+			Color(0.42, 0.03, 0.24)
+		)
 		if not _walk_active:
 			var bob: float = sin(_anim_time * 3.4) * 5.5 * sc
 			var av_side: float = -1.0 if pos.x > size.x * 0.5 else 1.0
-			_draw_avatar_badge(Vector2(pos.x + av_side * 80.0 * sc, pos.y - 8.0 * sc + bob), 30.0 * sc, true)
+			var av_x: float = clampf(pos.x + av_side * (r + 44.0 * sc), 40.0, size.x - 40.0)
+			_draw_avatar_badge(Vector2(av_x, pos.y - 10.0 * sc + bob), 31.0 * sc, true)
 	elif is_cleared:
-		var crown_y: float = -41.0
-		var crown := PackedVector2Array([
-			pos + Vector2(-22.0, crown_y + 8.0) * sc,
-			pos + Vector2(-27.0, crown_y - 13.0) * sc,
-			pos + Vector2(-10.0, crown_y - 3.0) * sc,
-			pos + Vector2(0.0, crown_y - 20.0) * sc,
-			pos + Vector2(10.0, crown_y - 3.0) * sc,
-			pos + Vector2(27.0, crown_y - 13.0) * sc,
-			pos + Vector2(22.0, crown_y + 8.0) * sc,
+		# Mahkota emas 3D berlapis permata di atas medali level selesai
+		var crown_y: float = -56.0
+		var crown_sh := PackedVector2Array([
+			pos + Vector2(-28.0, crown_y + 13.0) * sc,
+			pos + Vector2(-34.0, crown_y - 12.0) * sc,
+			pos + Vector2(-13.0, crown_y - 1.0) * sc,
+			pos + Vector2(0.0, crown_y - 23.0) * sc,
+			pos + Vector2(13.0, crown_y - 1.0) * sc,
+			pos + Vector2(34.0, crown_y - 12.0) * sc,
+			pos + Vector2(28.0, crown_y + 13.0) * sc,
 		])
-		draw_colored_polygon(crown, Color(1.0, 0.78, 0.14))
-		draw_polyline(crown, Color(1.0, 0.97, 0.78), maxf(1.5, 2.4 * sc), true)
-		draw_circle(pos + Vector2(0, 4.0 * sc), r + 4.2 * sc, Color(0.76, 0.44, 0.04))
-		draw_circle(pos, r + 4.2 * sc, Color(1.0, 0.97, 0.84))
-		draw_circle(pos, r, Color(0.98, 0.68, 0.10))
-		draw_circle(pos + Vector2(-9.0, -11.0) * sc, r * 0.44, Color(1.0, 0.96, 0.70, 0.48))
-		draw_circle(pos + Vector2(-13.0, -15.0) * sc, r * 0.15, Color(1.0, 1.0, 1.0, 0.72))
-		var cfsz: int = clampi(int(round((26.0 if lv < 1000 else 20.0) * sc)), 12, 30)
-		draw_string(font, Vector2(pos.x - 46.0 * sc, pos.y + float(cfsz) * 0.38 + 2.0 * sc), str(lv), HORIZONTAL_ALIGNMENT_CENTER, 92.0 * sc, cfsz, Color(0.54, 0.28, 0.02, 0.62))
-		draw_string(font, Vector2(pos.x - 46.0 * sc, pos.y + float(cfsz) * 0.36), str(lv), HORIZONTAL_ALIGNMENT_CENTER, 92.0 * sc, cfsz, Color(1, 1, 1))
+		var crown := PackedVector2Array([
+			pos + Vector2(-28.0, crown_y + 10.0) * sc,
+			pos + Vector2(-34.0, crown_y - 16.0) * sc,
+			pos + Vector2(-13.0, crown_y - 4.0) * sc,
+			pos + Vector2(0.0, crown_y - 26.0) * sc,
+			pos + Vector2(13.0, crown_y - 4.0) * sc,
+			pos + Vector2(34.0, crown_y - 16.0) * sc,
+			pos + Vector2(28.0, crown_y + 10.0) * sc,
+		])
+		draw_colored_polygon(crown_sh, Color(0.68, 0.36, 0.02))
+		draw_colored_polygon(crown, Color(1.0, 0.80, 0.14))
+		draw_polyline(crown, Color(1.0, 0.98, 0.82), maxf(1.8, 2.8 * sc), true)
+		# Permata mini di puncak mahkota
+		draw_circle(pos + Vector2(0.0, crown_y - 25.0) * sc, maxf(2.6, 5.0 * sc), Color(0.24, 0.90, 1.0))
+		draw_circle(pos + Vector2(-33.0, crown_y - 15.0) * sc, maxf(2.0, 3.8 * sc), Color(1.0, 0.36, 0.68))
+		draw_circle(pos + Vector2(33.0, crown_y - 15.0) * sc, maxf(2.0, 3.8 * sc), Color(1.0, 0.36, 0.68))
+
+		_draw_3d_medallion(
+			pos, r, sc,
+			Color(0.60, 0.30, 0.02),
+			Color(0.84, 0.50, 0.06),
+			Color(1.0, 0.97, 0.84),
+			Color(0.86, 0.52, 0.04),
+			Color(0.99, 0.70, 0.12),
+			Color(1.0, 0.86, 0.34),
+			Color(1.0, 0.95, 0.68, 0.62)
+		)
+		_draw_3d_number(
+			pos, r, sc, str(lv),
+			Color(1.0, 1.0, 0.98),
+			Color(1.0, 0.97, 0.84),
+			Color(1.0, 0.84, 0.44),
+			Color(0.88, 0.48, 0.04),
+			Color(0.46, 0.20, 0.01)
+		)
+		# 3 Bintang 5-sudut 3D di bawah bulatan
 		for si in range(3):
-			var sx: float = pos.x + float(si - 1) * 20.0 * sc
-			var sy: float = pos.y + r + 13.0 * sc
+			var sx: float = pos.x + float(si - 1) * 26.0 * sc
+			var sy: float = pos.y + r + (19.0 if si == 1 else 15.5) * sc
 			var filled: bool = (si < stars)
-			draw_circle(Vector2(sx, sy), maxf(3.5, 8.2 * sc), Color(1.0, 1.0, 1.0, 0.90))
-			draw_circle(Vector2(sx, sy), maxf(2.6, 6.4 * sc), Color(1.0, 0.84, 0.14) if filled else Color(0.52, 0.46, 0.64, 0.55))
-			if filled:
-				draw_circle(Vector2(sx - 1.8 * sc, sy - 1.8 * sc), maxf(1.2, 2.3 * sc), Color(1, 1, 1, 0.88))
+			_draw_star_5(Vector2(sx, sy), maxf(5.5, (12.0 if si == 1 else 10.5) * sc), filled)
 	else:
-		draw_circle(pos + Vector2(0, 3.5 * sc), r + 3.2 * sc, Color(0.64, 0.44, 0.78, 0.72))
-		draw_circle(pos, r + 3.4 * sc, Color(0.99, 0.98, 1.0))
-		draw_circle(pos, r, Color(0.84, 0.64, 0.96))
-		draw_circle(pos + Vector2(-7.0, -9.0) * sc, r * 0.42, Color(1, 1, 1, 0.44))
-		draw_circle(pos + Vector2(-10.0, -12.0) * sc, r * 0.14, Color(1, 1, 1, 0.72))
-		var lfsz: int = clampi(int(round((20.0 if lv < 1000 else 15.0) * sc)), 11, 22)
-		draw_string(font, Vector2(pos.x - 40.0 * sc, pos.y + float(lfsz) * 0.36), str(lv), HORIZONTAL_ALIGNMENT_CENTER, 80.0 * sc, lfsz, Color(0.42, 0.22, 0.58, 0.92))
+		_draw_3d_medallion(
+			pos, r, sc,
+			Color(0.44, 0.26, 0.60),
+			Color(0.64, 0.44, 0.80),
+			Color(0.99, 0.98, 1.0),
+			Color(0.68, 0.48, 0.86),
+			Color(0.82, 0.62, 0.96),
+			Color(0.90, 0.76, 1.0),
+			Color(0.96, 0.88, 1.0, 0.58)
+		)
+		_draw_3d_number(
+			pos, r, sc, str(lv),
+			Color(1.0, 1.0, 1.0),
+			Color(0.96, 0.92, 1.0),
+			Color(0.82, 0.72, 0.96),
+			Color(0.56, 0.36, 0.78),
+			Color(0.32, 0.16, 0.50)
+		)
 
 func _draw_avatar_badge(center: Vector2, r: float, show_alert: bool) -> void:
 	# Maskot orisinil "Kila" (roh kristal berlian cyan-magenta bermahkota emas mini)

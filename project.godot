@@ -5,8 +5,8 @@ config_version=5
 [application]
 
 config/name="Kilara"
-config/version="1.1.0"
-config/build_code=8
+config/version="1.1.1"
+config/build_code=9
 config/description="Kilara — Planet Kristal 9:16: teka-teki kristal kaca 3D orisinal dengan peta planet melengkung, kombo Nova/Pulse/Comet/Prism, dan level tak terbatas."
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
