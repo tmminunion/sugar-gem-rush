@@ -1,7 +1,7 @@
 # TODO — Kilara (Original 3D Crystal Puzzle)
 
-> **Status:** Versi **`1.2.0`** — **Living Paper-Craft World + Peti Harian, Toko Skill & Kostum Kila**: Prop ilustrasi wayang kertas (`assets/props/prop_house.png`, `prop_tree.png`, `prop_castle.png`, `prop_windmill.png`) di seluruh 6 bioma Planet Kilara, Karakter Wayang Kertas Kila Besar (`assets/kila_standee.png`) di lobi, Top HUD & layar Victory/Defeat, **Peti Kristal Harian (Streak 7 Hari)**, **Toko Booster 6 Skill** tersambung ke `GameBoard.gd`, & **4 Kostum Aura Kila** (`Klasik`, `Sakura`, `Aurora`, `Ratu Emas`).
-> **Fokus Berikutnya:** **2-Layer Crystal Frost & Ekspansi Biome 7–8**.
+> **Status:** Versi **`1.2.0`** — **Living Paper-Craft World + Play Store Branding & Halaman Web `nufat.id/kilara/`**: Prop ilustrasi wayang kertas (`assets/props/prop_house.png`, `prop_tree.png`, `prop_castle.png`, `prop_windmill.png`) di seluruh 6 bioma Planet Kilara, Karakter Wayang Kertas Kila Besar (`assets/kila_standee.png`), **Peti Kristal Harian (Streak 7 Hari)**, **Toko Booster 6 Skill**, **4 Kostum Aura Kila**, halaman resmi & privasi di `https://nufat.id/kilara/`, serta **Google Play Store Listing & Aset Branding Lengkap** (`id` & `en-US`: Icon `512×512`, Feature Graphic `1024×500`, 5 Phone Screenshots `1080×1920`).
+> **Fokus Berikutnya:** **Build & Upload Release `.aab` bertanda tangan ke Google Play Console (`id.nufat.kilara`)**, lalu **2-Layer Crystal Frost & Ekspansi Biome 7–8**.
 
 ---
 
@@ -74,6 +74,15 @@
   - Peti Kristal Harian 3D dengan streak 7 hari (hadiah koin + 1 skill bonus acak gratis tiap hari).
   - Toko 6 Booster Skill (`hammer`, `nova`, `bomb`, `shuffle`, `prism`, `moves`) tersambung langsung ke stok footer gameplay (kuota gratis level terpakai dulu, baru cadangan toko).
   - 4 Kostum Aura Wayang Kertas Kila (`Klasik`, `Sakura`, `Aurora`, `Ratu Emas`) aktif real-time di peta planet, Floating Pin, Top HUD, & Modal Victory/Defeat (`HudMissionWidget.gd` -> `KilaPortrait`).
+
+## Phase 4.5: Publikasi Google Play Store & Branding (`id.nufat.kilara`) (In Progress)
+- [x] **Halaman Web Resmi & Privasi di `nufat.id` (`~/profilnufat/kilara/`):** Deploy live `https://nufat.id/kilara/`, `https://nufat.id/kilara/privacy/`, dan `https://nufat.id/kilara/delete-data/` (bilingual ID/EN, 100% offline/no-data-collection policy, SEO & `sitemap.xml`).
+- [x] **Generator & Aset Branding Play Store 100% Orisinal (`playstore/build_playstore_assets.py`):**
+  - App Icon full-bleed `playstore/icon_512.png` (`512×512` RGB).
+  - Feature Graphic supersampled `playstore/{id,en}/feature_graphic.png` (`1024×500` RGB) dengan backdrop kristal pastel orisinal (`playstore/src_feature_bg.png`), Kila, logo resmi, prop wayang kertas, & 3 pill fitur.
+  - 5 Phone Screenshots `playstore/{id,en}/phone_1..5.png` (`1080×1920` 9:16): Planet Melengkung, Kombo Laser Nova Cross, 22 Arena & 5 Tantangan + Kila Overdrive, 4 Kostum Kila + Peti 7 Hari + 6 Booster, dan 6 Bioma + 100% Offline/Tanpa Iklan.
+- [x] **Upload Live ke Google Play Console (`id.nufat.kilara`):** Store Listing teks (Title, Short & Full Description) + Icon + Feature Graphic + 5 Phone Screenshots terunggah dan terverifikasi untuk locale `id` dan `en-US`.
+- [ ] **Build & Upload Release `.aab` (`export_presets.cfg` + keystore release):** Konfigurasi export `.aab` bertanda tangan & upload ke track `internal` / `production` Google Play Console (`playstore_upload_aab` & `playstore_release`).
 
 ## Phase 5: Ekspansi Lanjutan (Planned)
 - [ ] **2-Layer Crystal Frost (`frost_hp: 2 → 1 → 0`):** Blok es kristal 2 lapis yang terkikis bertahap.

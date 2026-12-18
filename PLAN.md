@@ -86,3 +86,20 @@ Panduan arsitektur, arah visual, dan roadmap pengembangan **Kilara** (`id.nufat.
 ### 4. Backsound (BGM) & SFX Estetik
 - **`scripts/BgmManager.gd` (Autoload baru):** Synthesizer loop WAV prosedural bergaya *cozy marimba + celesta + soft bass waltz* (sampling 22050/44100 Hz, attack/release lembut, filter low-pass hangat) dengan 2 track: **Lobby Waltz** dan **Gameplay Groove**, plus `bgm_enabled` di `SaveData.gd`.
 - **`scripts/SfxManager.gd`:** Ganti gelombang kasar menjadi nada kristal/marimba harmonis dengan *envelope* lembut — tangga nada pentatonis naik untuk combo (`C5, D5, E5, G5, A5, C6, D6, E6`), *whoosh* halus saat swap, *soft thud* saat jatuh, dan *harp chime* saat target masuk HUD.
+
+---
+
+## 5. Rencana & Aset Publikasi Google Play Store (`id.nufat.kilara`)
+- **Halaman Web Resmi (`~/profilnufat/kilara/`):**
+  - Landing Page: `https://nufat.id/kilara/`
+  - Privacy Policy (Play Console): `https://nufat.id/kilara/privacy/`
+  - Data Safety & Deletion Info: `https://nufat.id/kilara/delete-data/`
+  - Deklarasi Data Safety: 100% offline (tanpa izin `INTERNET`, tanpa SDK iklan/analitik, tanpa login, penyimpanan lokal di `user://sugar_gem_save.cfg`).
+- **Pipeline Aset Branding Play Store (`playstore/` — di luar filter export APK/AAB):**
+  - `playstore/build_playstore_assets.py`: Kompositor Pillow/NumPy 100% aset orisinal dengan *true Porter-Duff alpha compositing* dan ikon vektor bersih (`draw_play_triangle`, `draw_checkmark`, `draw_star5`).
+  - `playstore/icon_512.png`: `512×512` RGB opaque full-bleed (kompatibel mask squircle Google Play).
+  - `playstore/{id,en}/feature_graphic.png`: `1024×500` RGB supersampled 2× di atas backdrop orisinal `playstore/src_feature_bg.png`.
+  - `playstore/{id,en}/phone_1..5.png`: 5 screenshot smartphone `1080×1920` (9:16) per bahasa (`id` & `en-US`) yang mencakup Planet Melengkung, Kombo Laser, 22 Arena & 5 Tantangan, Toko 6 Booster & 4 Kostum Kila, serta 6 Bioma & 100% Offline/Tanpa Iklan.
+- **Status Live Play Console (`id.nufat.kilara`):**
+  - Store Listing & seluruh aset grafis untuk `id` dan `en-US` sudah aktif dan terverifikasi lewat `mcp-termux` (`playstore_listing`).
+  - Langkah berikutnya: export signed Android App Bundle (`.aab`), upload via `playstore_upload_aab`, dan rilis ke track `internal` / `production` + lengkapi kuesioner Data Safety & Content Rating di Play Console.
