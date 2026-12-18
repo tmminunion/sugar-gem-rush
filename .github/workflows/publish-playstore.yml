@@ -269,6 +269,8 @@ jobs:
         if: inputs.bump != 'none'
         run: |
           git checkout -- export_presets.cfg project.godot
+          git fetch origin main
+          git checkout -B main origin/main
           sed -i "s|^version/code=.*|version/code=${{ steps.meta.outputs.version_code }}|" export_presets.cfg
           sed -i "s|^version/name=.*|version/name=\"${{ steps.meta.outputs.version_name }}\"|" export_presets.cfg
           sed -i "s|^config/version=.*|config/version=\"${{ steps.meta.outputs.version_name }}\"|" project.godot
@@ -276,8 +278,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add project.godot export_presets.cfg
-          git commit -m "chore(release): bump Kilara to v${{ steps.meta.outputs.version_name }} (code ${{ steps.meta.outputs.version_code }}) [skip ci]"
-          git pull --rebase origin main && git push origin HEAD:main
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): bump Kilara to v${{ steps.meta.outputs.version_name }} (code ${{ steps.meta.outputs.version_code }}) [skip ci]"
+            git push origin HEAD:main
+          fi
 
       - name: Upload AAB Artifact
         uses: actions/upload-artifact@v4

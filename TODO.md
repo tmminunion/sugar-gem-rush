@@ -1,7 +1,7 @@
 # TODO — Kilara (Original 3D Crystal Puzzle)
 
-> **Status:** Versi **`1.2.0`** — **Living Paper-Craft World + Play Store Branding & Halaman Web `nufat.id/kilara/`**: Prop ilustrasi wayang kertas (`assets/props/prop_house.png`, `prop_tree.png`, `prop_castle.png`, `prop_windmill.png`) di seluruh 6 bioma Planet Kilara, Karakter Wayang Kertas Kila Besar (`assets/kila_standee.png`), **Peti Kristal Harian (Streak 7 Hari)**, **Toko Booster 6 Skill**, **4 Kostum Aura Kila**, halaman resmi & privasi di `https://nufat.id/kilara/`, serta **Google Play Store Listing & Aset Branding Lengkap** (`id` & `en-US`: Icon `512×512`, Feature Graphic `1024×500`, 5 Phone Screenshots `1080×1920`).
-> **Fokus Berikutnya:** **Build & Upload Release `.aab` bertanda tangan ke Google Play Console (`id.nufat.kilara`)**, lalu **2-Layer Crystal Frost & Ekspansi Biome 7–8**.
+> **Status:** Play Store Release **`v1.0.3` (`versionCode 5`)** — **Living Paper-Craft World + Play Store Branding, Web `nufat.id/kilara/` & CI/CD Multi-Track GitHub Actions**: Prop ilustrasi wayang kertas (`assets/props/prop_house.png`, `prop_tree.png`, `prop_castle.png`, `prop_windmill.png`) di seluruh 6 bioma Planet Kilara, Karakter Wayang Kertas Kila Besar (`assets/kila_standee.png`), **Peti Kristal Harian (Streak 7 Hari)**, **Toko Booster 6 Skill**, **4 Kostum Aura Kila**, halaman resmi & privasi di `https://nufat.id/kilara/`, **Google Play Store Listing & Aset Branding Lengkap** (`id` & `en-US`), serta **Signed `.aab` terunggah via GitHub Actions ke `internal`, `alpha`, `beta`, dan `production`**.
+> **Fokus Berikutnya:** Kirim review akhir di Play Console (Data Safety & Content Rating -> Publish dari Draft), lalu **2-Layer Crystal Frost & Ekspansi Biome 7–8**.
 
 ---
 
@@ -75,14 +75,18 @@
   - Toko 6 Booster Skill (`hammer`, `nova`, `bomb`, `shuffle`, `prism`, `moves`) tersambung langsung ke stok footer gameplay (kuota gratis level terpakai dulu, baru cadangan toko).
   - 4 Kostum Aura Wayang Kertas Kila (`Klasik`, `Sakura`, `Aurora`, `Ratu Emas`) aktif real-time di peta planet, Floating Pin, Top HUD, & Modal Victory/Defeat (`HudMissionWidget.gd` -> `KilaPortrait`).
 
-## Phase 4.5: Publikasi Google Play Store & Branding (`id.nufat.kilara`) (In Progress)
+## Phase 4.5: Publikasi Google Play Store, Branding & CI/CD Multi-Track (`id.nufat.kilara`) (Done)
 - [x] **Halaman Web Resmi & Privasi di `nufat.id` (`~/profilnufat/kilara/`):** Deploy live `https://nufat.id/kilara/`, `https://nufat.id/kilara/privacy/`, dan `https://nufat.id/kilara/delete-data/` (bilingual ID/EN, 100% offline/no-data-collection policy, SEO & `sitemap.xml`).
-- [x] **Generator & Aset Branding Play Store 100% Orisinal (`playstore/build_playstore_assets.py`):**
+- [x] **Generator & Aset Branding Play Store 100% Orisinal (`playstore/build_playstore_assets.py` + `playstore/.gdignore`):**
   - App Icon full-bleed `playstore/icon_512.png` (`512×512` RGB).
   - Feature Graphic supersampled `playstore/{id,en}/feature_graphic.png` (`1024×500` RGB) dengan backdrop kristal pastel orisinal (`playstore/src_feature_bg.png`), Kila, logo resmi, prop wayang kertas, & 3 pill fitur.
   - 5 Phone Screenshots `playstore/{id,en}/phone_1..5.png` (`1080×1920` 9:16): Planet Melengkung, Kombo Laser Nova Cross, 22 Arena & 5 Tantangan + Kila Overdrive, 4 Kostum Kila + Peti 7 Hari + 6 Booster, dan 6 Bioma + 100% Offline/Tanpa Iklan.
+  - File `playstore/.gdignore` + `exclude_filter` di `export_presets.cfg` mengecualikan `playstore/*` & `*.mjs` agar export AAB/APK ramping (~28.96 MB) dan bebas error import.
 - [x] **Upload Live ke Google Play Console (`id.nufat.kilara`):** Store Listing teks (Title, Short & Full Description) + Icon + Feature Graphic + 5 Phone Screenshots terunggah dan terverifikasi untuk locale `id` dan `en-US`.
-- [ ] **Build & Upload Release `.aab` (`export_presets.cfg` + keystore release):** Konfigurasi export `.aab` bertanda tangan & upload ke track `internal` / `production` Google Play Console (`playstore_upload_aab` & `playstore_release`).
+- [x] **CI/CD Multi-Track Play Store GitHub Actions (`.github/workflows/publish-playstore.yml`, `tools/playstore_publish.mjs`, `export_presets.cfg`):**
+  - Mendukung upload 1× signed `.aab` ke track satuan (`internal`, `alpha`, `beta`, `production`) maupun **multi-track sekaligus** (`alpha,beta,production` / `internal,alpha,beta,production`) dalam 1 Edit atomik Google Play Developer API v3.
+  - Sinkronisasi otomatis `versionCode` dengan max bundle di Play Console (`--max-code`), release notes bilingual (`id` & `en-US`), auto-fallback `draft` untuk draft app, auto-retry `changesNotSentForReview`, GitHub Release + Artifact AAB, dan notifikasi Telegram.
+  - Terverifikasi live di Play Console (`id.nufat.kilara`): `internal` (`V1.0.0`, code `1`, `completed`), `alpha` (`v1.0.2`, code `4`, `draft` + `1.0.1`, code `2`, `completed`), `beta` (`v1.0.2`, code `4`, `draft`), dan `production` (`v1.0.3`, code `5`, `draft`).
 
 ## Phase 5: Ekspansi Lanjutan (Planned)
 - [ ] **2-Layer Crystal Frost (`frost_hp: 2 → 1 → 0`):** Blok es kristal 2 lapis yang terkikis bertahap.

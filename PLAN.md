@@ -31,6 +31,8 @@ Panduan arsitektur, arah visual, dan roadmap pengembangan **Kilara** (`id.nufat.
 - `scripts/SfxManager.gd`: Synthesizer audio PCM prosedural (combo chime naik nada, laser, bomb, rainbow, star, victory, lose).
 - `scripts/SaveData.gd`: Simpan progres level, bintang, best score, coins, & setting SFX (`user://sugar_gem_save.cfg`).
 - `.github/workflows/build-apk.yml`: CI/CD otomatis cek sintaks GDScript, export Android APK, publish GitHub Release, & kirim notifikasi + link Direct APK ke Telegram.
+- `.github/workflows/build-aab.yml`: CI/CD manual export Signed Android App Bundle (`.aab`) dengan release keystore.
+- `.github/workflows/publish-playstore.yml` + `tools/playstore_publish.mjs`: CI/CD multi-track Google Play Store (`internal`, `alpha`, `beta`, `production`, atau `alpha,beta,production` sekaligus) memakai Google Play Developer API v3 (zero-dependency Node.js), auto-sync `versionCode` dengan Play Console, catatan rilis bilingual (`id` & `en-US`), auto-fallback `draft` & `changesNotSentForReview`, anti-conflict version bump commit, GitHub Release, & notifikasi Telegram.
 
 ---
 
@@ -101,5 +103,10 @@ Panduan arsitektur, arah visual, dan roadmap pengembangan **Kilara** (`id.nufat.
   - `playstore/{id,en}/feature_graphic.png`: `1024×500` RGB supersampled 2× di atas backdrop orisinal `playstore/src_feature_bg.png`.
   - `playstore/{id,en}/phone_1..5.png`: 5 screenshot smartphone `1080×1920` (9:16) per bahasa (`id` & `en-US`) yang mencakup Planet Melengkung, Kombo Laser, 22 Arena & 5 Tantangan, Toko 6 Booster & 4 Kostum Kila, serta 6 Bioma & 100% Offline/Tanpa Iklan.
 - **Status Live Play Console (`id.nufat.kilara`):**
-  - Store Listing & seluruh aset grafis untuk `id` dan `en-US` sudah aktif dan terverifikasi lewat `mcp-termux` (`playstore_listing`).
-  - Langkah berikutnya: export signed Android App Bundle (`.aab`), upload via `playstore_upload_aab`, dan rilis ke track `internal` / `production` + lengkapi kuesioner Data Safety & Content Rating di Play Console.
+  - Store Listing & seluruh aset grafis untuk `id` dan `en-US` aktif dan terverifikasi lewat `mcp-termux` (`playstore_listing`).
+  - Signed Release `.aab` (`~28.96 MB`, `playstore/*` dikecualikan lewat `playstore/.gdignore` & `export_presets.cfg`) telah terunggah melalui GitHub Actions (`publish-playstore.yml` + `tools/playstore_publish.mjs`) ke seluruh track:
+    - `internal`: `V1.0.0` (`versionCode 1`, `completed`)
+    - `alpha`: `v1.0.2 (4)` (`versionCode 4`, `draft` + bilingual release notes) & `1.0.1` (`versionCode 2`, `completed`)
+    - `beta`: `v1.0.2 (4)` (`versionCode 4`, `draft` + bilingual release notes)
+    - `production`: `v1.0.3 (5)` (`versionCode 5`, `draft` + bilingual release notes)
+  - Langkah akhir di dashboard Play Console: selesaikan checklist Data Safety / Content Rating / App Access, lalu kirim review publikasi dari Draft ke Publik (setelah aplikasi lolos review pertama, jalankan `publish-playstore.yml` dengan `play_status: completed` atau `inProgress`).
