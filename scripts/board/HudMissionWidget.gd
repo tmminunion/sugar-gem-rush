@@ -169,10 +169,11 @@ class MissionTile extends Control:
 
 
 class KilaPortrait extends Control:
+	const KILA_TEX: Texture2D = preload("res://assets/kila_standee.png")
 	var _t: float = 0.0
 
 	func _ready() -> void:
-		custom_minimum_size = Vector2(72, 72)
+		custom_minimum_size = Vector2(82, 86)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _process(delta: float) -> void:
@@ -181,58 +182,31 @@ class KilaPortrait extends Control:
 
 	func _draw() -> void:
 		var ctr := size * 0.5
-		var r: float = minf(size.x, size.y) * 0.45
-		var bob: float = sin(_t * 3.0) * 2.2
+		var r: float = minf(size.x, size.y) * 0.44
+		var bob: float = sin(_t * 3.4) * 2.6
+		var sway: float = sin(_t * 2.5) * 0.045
+		var skin: Dictionary = SaveData.get_skin_info()
+		var aura_c: Color = skin.get("aura", Color(0.28, 0.88, 1.0))
+		var tint_c: Color = skin.get("tint", Color(1.0, 1.0, 1.0))
+		var sp_c: Color = skin.get("sparkle", Color(1.0, 0.90, 0.30))
 
-		# Bingkai medali emas-krem lembut (gaya potret karakter Candy Crush)
-		draw_circle(ctr + Vector2(0, 3.0), r + 3.0, Color(0.24, 0.10, 0.30, 0.24))
+		# Bingkai medali emas-kristal berkilau sesuai kostum Kila
+		draw_circle(ctr + Vector2(0, 3.5), r + 3.5, Color(0.18, 0.08, 0.30, 0.26))
 		draw_circle(ctr, r + 3.5, Color(1.0, 1.0, 1.0))
-		draw_circle(ctr, r + 1.0, Color(0.98, 0.78, 0.38))
-		draw_circle(ctr, r - 3.0, Color(0.84, 0.96, 1.0))
+		draw_circle(ctr, r + 1.0, aura_c)
+		draw_circle(ctr, r - 2.6, Color(0.90, 0.96, 1.0))
 
-		# Tubuh kristal Kila (berlian cyan-magenta ceria)
-		var kc := ctr + Vector2(0, 3.0 + bob)
-		var body := PackedVector2Array([
-			kc + Vector2(0, -r * 0.66),
-			kc + Vector2(r * 0.58, -r * 0.08),
-			kc + Vector2(r * 0.42, r * 0.56),
-			kc + Vector2(-r * 0.42, r * 0.56),
-			kc + Vector2(-r * 0.58, -r * 0.08),
-		])
-		draw_colored_polygon(body, Color(0.96, 0.28, 0.60))
-		draw_polyline(body, Color(1.0, 0.88, 0.94), 2.0, true)
-		var facet := PackedVector2Array([
-			kc + Vector2(0, -r * 0.64),
-			kc + Vector2(r * 0.24, -r * 0.08),
-			kc + Vector2(-r * 0.24, -r * 0.08),
-		])
-		draw_colored_polygon(facet, Color(1.0, 0.64, 0.82, 0.62))
-
-		# Mahkota emas mini
-		var cr := PackedVector2Array([
-			kc + Vector2(-10, -r * 0.62),
-			kc + Vector2(-12, -r * 0.88),
-			kc + Vector2(-4, -r * 0.72),
-			kc + Vector2(0, -r * 0.94),
-			kc + Vector2(4, -r * 0.72),
-			kc + Vector2(12, -r * 0.88),
-			kc + Vector2(10, -r * 0.62),
-		])
-		draw_colored_polygon(cr, Color(1.0, 0.82, 0.16))
-		draw_polyline(cr, Color(1.0, 0.98, 0.76), 1.4, true)
-
-		# Mata ceria & pipi merona & senyum
-		var blink: bool = fposmod(_t, 4.2) > 4.05
-		if blink:
-			draw_line(kc + Vector2(-11, -2), kc + Vector2(-5, -2), Color(0.22, 0.06, 0.20), 2.2, true)
-			draw_line(kc + Vector2(5, -2), kc + Vector2(11, -2), Color(0.22, 0.06, 0.20), 2.2, true)
-		else:
-			draw_circle(kc + Vector2(-8, -2), 4.0, Color(1, 1, 1))
-			draw_circle(kc + Vector2(8, -2), 4.0, Color(1, 1, 1))
-			draw_circle(kc + Vector2(-7.3, -2), 2.2, Color(0.18, 0.06, 0.24))
-			draw_circle(kc + Vector2(8.7, -2), 2.2, Color(0.18, 0.06, 0.24))
-			draw_circle(kc + Vector2(-8.8, -3.4), 1.1, Color(1, 1, 1))
-			draw_circle(kc + Vector2(7.2, -3.4), 1.1, Color(1, 1, 1))
-		draw_circle(kc + Vector2(-13, 4), 3.4, Color(1.0, 0.60, 0.76, 0.72))
-		draw_circle(kc + Vector2(13, 4), 3.4, Color(1.0, 0.60, 0.76, 0.72))
-		draw_arc(kc + Vector2(0, 4), 6.5, 0.2, PI - 0.2, 12, Color(1, 1, 1), 2.5, true)
+		# Figur Wayang Kertas Kila membal ceria di dalam medali
+		if KILA_TEX != null:
+			var aspect: float = float(KILA_TEX.get_width()) / float(maxi(1, KILA_TEX.get_height()))
+			var ph: float = r * 2.38
+			var pw: float = ph * aspect
+			var foot := Vector2(ctr.x, ctr.y + r * 1.04 + bob)
+			var xf := Transform2D(Vector2(1.0, 0.0), Vector2(sway, 1.0), foot)
+			draw_set_transform_matrix(xf)
+			draw_texture_rect(KILA_TEX, Rect2(-pw * 0.5, -ph, pw, ph), false, tint_c)
+			draw_set_transform_matrix(Transform2D.IDENTITY)
+			# Kilau bintang kecil berkedip di sudut medali
+			var pulse: float = 0.5 + 0.5 * sin(_t * 5.0)
+			draw_circle(ctr + Vector2(r * 0.68, -r * 0.66), 3.0 + pulse * 2.0, sp_c)
+			draw_circle(ctr + Vector2(-r * 0.70, -r * 0.52), 2.2 + (1.0 - pulse) * 1.6, Color(1.0, 1.0, 1.0, 0.92))

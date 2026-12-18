@@ -64,6 +64,7 @@ var _skip_bonus: bool = false
 var _skip_lbl: Label = null
 var _active_skill: String = ""
 var _skill_stocks: Dictionary = {"hammer": 2, "nova": 1, "bomb": 1, "shuffle": 2, "prism": 1, "moves": 1}
+var _skill_free_left: Dictionary = {"hammer": 2, "nova": 1, "bomb": 1, "shuffle": 2, "prism": 1, "moves": 1}
 var _skill_btns: Dictionary = {}
 
 var _selected: Vector2i = Vector2i(-1, -1)
@@ -261,7 +262,11 @@ func start_level(lv_def: Dictionary) -> void:
 		_skip_lbl.queue_free()
 		_skip_lbl = null
 	_active_skill = ""
-	_skill_stocks = {"hammer": 2, "nova": 1, "bomb": 1, "shuffle": 2, "prism": 1, "moves": 1}
+	_skill_free_left = {"hammer": 2, "nova": 1, "bomb": 1, "shuffle": 2, "prism": 1, "moves": 1}
+	_skill_stocks = {}
+	for sk_k in _skill_free_left.keys():
+		var sk_id: String = String(sk_k)
+		_skill_stocks[sk_id] = int(_skill_free_left[sk_id]) + SaveData.get_bonus_skill(sk_id)
 	_selected = Vector2i(-1, -1)
 	_drag_cell = Vector2i(-1, -1)
 	_idle_time = 0.0
@@ -560,7 +565,7 @@ func _handle_press(pos: Vector2) -> void:
 	if _active_skill != "":
 		var sk: String = _active_skill
 		_active_skill = ""
-		_skill_stocks[sk] = maxi(0, int(_skill_stocks.get(sk, 0)) - 1)
+		_consume_skill_stock(sk)
 		_selected = Vector2i(-1, -1)
 		_update_hud()
 		var br_s: Rect2 = _board_rect()
@@ -1434,13 +1439,21 @@ func _on_skill_pressed(skill_id: String) -> void:
 		_active_skill = ""
 		_on_booster_moves()
 
+func _consume_skill_stock(sk: String) -> void:
+	_skill_stocks[sk] = maxi(0, int(_skill_stocks.get(sk, 0)) - 1)
+	var free_now: int = int(_skill_free_left.get(sk, 0))
+	if free_now > 0:
+		_skill_free_left[sk] = free_now - 1
+	else:
+		SaveData.consume_bonus_skill(sk)
+
 func _on_booster_shuffle() -> void:
 	if _busy or _game_ended or int(_skill_stocks.get("shuffle", 0)) <= 0:
 		Sfx.play("error", -5.0)
 		return
 	_busy = true
 	Sfx.play("chime")
-	_skill_stocks["shuffle"] = maxi(0, int(_skill_stocks["shuffle"]) - 1)
+	_consume_skill_stock("shuffle")
 	for r in range(_rows):
 		for c in range(_cols):
 			if _is_active(r, c) and int(_grid[r][c]) >= 0 and int(_specials[r][c]) == MatchEngine.SP_NONE and not bool(_locked[r][c]):
@@ -1468,7 +1481,7 @@ func _on_booster_prism() -> void:
 	if _busy or _game_ended or int(_skill_stocks.get("prism", 0)) <= 0:
 		Sfx.play("error", -5.0)
 		return
-	_skill_stocks["prism"] = maxi(0, int(_skill_stocks["prism"]) - 1)
+	_consume_skill_stock("prism")
 	_update_hud()
 	var best_col: int = MatchEngine.most_common_color(_grid, _mask, _rows, _cols)
 	var targets: Array = []
@@ -1489,7 +1502,7 @@ func _on_booster_moves() -> void:
 	if _busy or _game_ended or int(_skill_stocks.get("moves", 0)) <= 0:
 		Sfx.play("error", -5.0)
 		return
-	_skill_stocks["moves"] = maxi(0, int(_skill_stocks["moves"]) - 1)
+	_consume_skill_stock("moves")
 	_moves_left += 3
 	Sfx.play("chime")
 	var br: Rect2 = _board_rect()

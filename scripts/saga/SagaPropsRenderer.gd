@@ -6,6 +6,23 @@ extends RefCounted
 const PAPER_EDGE := Color(1.0, 0.99, 1.0, 0.96)
 const PAPER_SHADE := Color(0.84, 0.88, 0.96, 0.95)
 
+const TEX_HOUSE: Texture2D = preload("res://assets/props/prop_house.png")
+const TEX_TREE: Texture2D = preload("res://assets/props/prop_tree.png")
+const TEX_CASTLE: Texture2D = preload("res://assets/props/prop_castle.png")
+const TEX_WINDMILL: Texture2D = preload("res://assets/props/prop_windmill.png")
+
+static func draw_paper_sprite(canvas: CanvasItem, tex: Texture2D, target_h: float, tint: Color = Color(1.0, 1.0, 1.0, 1.0), flip_x: bool = false) -> void:
+	if tex == null or tex.get_height() <= 0:
+		return
+	var aspect: float = float(tex.get_width()) / float(tex.get_height())
+	var w: float = target_h * aspect
+	var rx: float = w * 0.5 if flip_x else -w * 0.5
+	var rw: float = -w if flip_x else w
+	var ry: float = -target_h + 6.0
+	# Bayangan ketebalan kertas tipis di belakang prop
+	canvas.draw_texture_rect(tex, Rect2(rx + (3.0 if not flip_x else -3.0), ry + 2.5, rw, target_h), false, Color(0.14, 0.12, 0.28, 0.18))
+	canvas.draw_texture_rect(tex, Rect2(rx, ry, rw, target_h), false, tint)
+
 static func draw_ground_shadow(canvas: CanvasItem, pos: Vector2, half_w: float, sc: float, stand_y: float) -> void:
 	# Bayangan lipatan kertas lembut menempel di permukaan planet (digambar sebelum transformasi berdiri)
 	var rw: float = maxf(6.0, half_w * sc)
@@ -21,66 +38,62 @@ static func draw_ground_shadow(canvas: CanvasItem, pos: Vector2, half_w: float, 
 
 static func draw_main_prop(canvas: CanvasItem, biome_idx: int, slot_i: int, ch_idx: int, use_left: bool, anim_time: float) -> void:
 	var kind: int = posmod(slot_i, 3)
+	var flip_it: bool = not use_left
 	if biome_idx == 0:
-		# Taman Kuarsa: Rumah Kertas Kilara & Pohon Kristal Rimbun
+		# Taman Kuarsa: Rumah Dongeng Kilara & Pohon Sakura Kristal (Ilustrasi Wayang Kertas)
 		if kind == 0:
-			draw_kilara_house(canvas, Color(1.0, 0.92, 0.78), Color(0.96, 0.40, 0.68), Color(0.32, 0.86, 0.96))
+			draw_paper_sprite(canvas, TEX_HOUSE, 134.0, Color(1.0, 1.0, 1.0), flip_it)
 		elif kind == 1:
-			draw_crystal_tree(canvas, Color(0.34, 0.86, 0.64), Color(0.98, 0.58, 0.82), anim_time + float(slot_i))
+			draw_paper_sprite(canvas, TEX_TREE, 144.0, Color(1.0, 1.0, 1.0), flip_it)
 		else:
-			draw_crystal_tree(canvas, Color(0.98, 0.52, 0.76), Color(1.0, 0.86, 0.44), anim_time + float(slot_i) * 1.4)
+			draw_paper_sprite(canvas, TEX_TREE, 136.0, Color(0.95, 1.0, 0.98), not flip_it)
 	elif biome_idx == 1:
-		# Kota Kristal: Menara Kincir Prisma & Gerbang Cahaya
+		# Kota Kristal: Kastil Prisma, Rumah Kristal & Pohon Kristal
 		if kind == 0:
-			draw_prism_tower(canvas, Color(0.36, 0.76, 0.96), Color(0.96, 0.44, 0.74), anim_time)
+			draw_paper_sprite(canvas, TEX_CASTLE, 162.0, Color(1.0, 1.0, 1.0), flip_it)
 		elif kind == 1:
-			draw_kilara_house(canvas, Color(0.92, 0.96, 1.0), Color(0.46, 0.58, 0.98), Color(1.0, 0.68, 0.88))
+			draw_paper_sprite(canvas, TEX_HOUSE, 132.0, Color(0.93, 0.95, 1.0), flip_it)
 		else:
-			draw_prism_arch(canvas, 1.0 if use_left else -1.0, Color(0.30, 0.86, 0.98), Color(0.96, 0.42, 0.78))
+			draw_paper_sprite(canvas, TEX_TREE, 140.0, Color(0.90, 0.96, 1.0), not flip_it)
 	elif biome_idx == 2:
-		# Teluk Safir: Obelisk Safir & Pohon Es Kristal
-		var cols: Array[Color] = [
-			Color(0.24, 0.82, 0.98),
-			Color(0.38, 0.66, 0.98),
-			Color(0.30, 0.92, 0.84),
-			Color(0.68, 0.54, 0.98),
-		]
+		# Teluk Safir: Kastil Es Safir, Pohon Kristal Es & Rumah Safir
 		if kind == 0:
-			draw_sapphire_obelisk(canvas, cols[(ch_idx + slot_i) % cols.size()], anim_time)
+			draw_paper_sprite(canvas, TEX_CASTLE, 158.0, Color(0.86, 0.98, 1.0), flip_it)
 		elif kind == 1:
-			draw_crystal_tree(canvas, Color(0.46, 0.88, 0.98), Color(0.76, 0.96, 1.0), anim_time + float(slot_i))
+			draw_paper_sprite(canvas, TEX_TREE, 142.0, Color(0.84, 0.97, 1.0), flip_it)
 		else:
-			draw_kilara_house(canvas, Color(0.88, 0.97, 1.0), Color(0.22, 0.68, 0.96), Color(0.60, 0.96, 1.0))
+			draw_paper_sprite(canvas, TEX_HOUSE, 132.0, Color(0.88, 0.96, 1.0), flip_it)
 	elif biome_idx == 3:
-		# Lembah Topaz: Kincir Topaz, Rumah Emas & Pohon Sitrus Emas
+		# Lembah Topaz: Kincir Angin Topaz, Rumah Madu Emas & Pohon Emas
 		if kind == 0:
-			draw_topaz_windmill(canvas, anim_time)
+			draw_paper_sprite(canvas, TEX_WINDMILL, 158.0, Color(1.0, 1.0, 1.0), flip_it)
 		elif kind == 1:
-			draw_kilara_house(canvas, Color(1.0, 0.90, 0.64), Color(0.98, 0.54, 0.30), Color(1.0, 0.86, 0.34))
+			draw_paper_sprite(canvas, TEX_HOUSE, 134.0, Color(1.0, 0.96, 0.88), flip_it)
 		else:
-			draw_crystal_tree(canvas, Color(1.0, 0.76, 0.24), Color(0.98, 0.56, 0.34), anim_time + float(slot_i))
+			draw_paper_sprite(canvas, TEX_TREE, 142.0, Color(1.0, 0.95, 0.84), not flip_it)
 	elif biome_idx == 4:
-		# Ngarai Rubi: Puncak Rubi, Tumpukan Permata & Menara Api
+		# Ngarai Rubi: Kastil Rubi, Puncak Rubi Kristal & Pohon Sakura Rubi
 		if kind == 0:
+			draw_paper_sprite(canvas, TEX_CASTLE, 158.0, Color(1.0, 0.86, 0.90), flip_it)
+		elif kind == 1:
 			draw_ruby_peak(canvas, anim_time)
-		elif kind == 1:
-			draw_gem_cairn(canvas, Color(1.0, 0.38, 0.48), Color(1.0, 0.72, 0.24))
 		else:
-			draw_crystal_tree(canvas, Color(0.96, 0.34, 0.46), Color(1.0, 0.66, 0.28), anim_time + float(slot_i))
+			draw_paper_sprite(canvas, TEX_TREE, 140.0, Color(1.0, 0.86, 0.90), flip_it)
 	else:
-		# Puncak Aurora: Menara Kristal Aurora & Pohon Bintang
+		# Puncak Aurora: Kastil Aurora, Menara Aurora Bercahaya & Pohon Aurora
 		if kind == 0:
-			draw_aurora_spire(canvas, Color(0.32, 0.96, 0.86), anim_time)
+			draw_paper_sprite(canvas, TEX_CASTLE, 164.0, Color(0.92, 0.96, 1.0), flip_it)
 		elif kind == 1:
-			draw_aurora_spire(canvas, Color(0.88, 0.46, 1.00), anim_time + 1.3)
+			draw_aurora_spire(canvas, Color(0.32, 0.96, 0.86), anim_time + float(ch_idx))
 		else:
-			draw_crystal_tree(canvas, Color(0.44, 0.90, 0.96), Color(0.88, 0.52, 1.0), anim_time + float(slot_i))
+			draw_paper_sprite(canvas, TEX_TREE, 142.0, Color(0.88, 0.95, 1.0), not flip_it)
 
 static func draw_side_prop(canvas: CanvasItem, biome_idx: int, slot_i: int, ch_idx: int, anim_time: float) -> void:
 	var alt_kind: int = posmod(slot_i + ch_idx, 3)
+	var flip_s: bool = (slot_i % 2 == 1)
 	if biome_idx == 0:
 		if alt_kind == 0:
-			draw_mini_tree(canvas, Color(0.42, 0.88, 0.62), Color(1.0, 0.66, 0.84))
+			draw_paper_sprite(canvas, TEX_TREE, 96.0, Color(1.0, 1.0, 1.0), flip_s)
 		elif alt_kind == 1:
 			draw_lamp_post(canvas, Color(1.0, 0.50, 0.80), anim_time)
 		else:
@@ -89,19 +102,19 @@ static func draw_side_prop(canvas: CanvasItem, biome_idx: int, slot_i: int, ch_i
 		if alt_kind == 0:
 			draw_lamp_post(canvas, Color(0.32, 0.84, 0.98), anim_time)
 		elif alt_kind == 1:
-			draw_mini_tree(canvas, Color(0.54, 0.78, 0.98), Color(0.96, 0.60, 0.88))
+			draw_paper_sprite(canvas, TEX_TREE, 94.0, Color(0.90, 0.96, 1.0), flip_s)
 		else:
 			draw_ice_crystal(canvas, Color(0.76, 0.90, 1.0))
 	elif biome_idx == 2:
 		if alt_kind == 0:
 			draw_ice_crystal(canvas, Color(0.68, 0.95, 1.0))
 		elif alt_kind == 1:
-			draw_mini_tree(canvas, Color(0.48, 0.86, 0.98), Color(0.86, 0.97, 1.0))
+			draw_paper_sprite(canvas, TEX_TREE, 94.0, Color(0.84, 0.97, 1.0), flip_s)
 		else:
 			draw_lamp_post(canvas, Color(0.44, 0.94, 1.0), anim_time)
 	elif biome_idx == 3:
 		if alt_kind == 0:
-			draw_mini_tree(canvas, Color(0.98, 0.74, 0.24), Color(1.0, 0.92, 0.56))
+			draw_paper_sprite(canvas, TEX_TREE, 94.0, Color(1.0, 0.95, 0.84), flip_s)
 		elif alt_kind == 1:
 			draw_crystal_bush(canvas, Color(0.98, 0.68, 0.22), Color(1.0, 0.44, 0.52))
 		else:
@@ -110,16 +123,16 @@ static func draw_side_prop(canvas: CanvasItem, biome_idx: int, slot_i: int, ch_i
 		if alt_kind == 0:
 			draw_lamp_post(canvas, Color(1.0, 0.52, 0.22), anim_time)
 		elif alt_kind == 1:
-			draw_ice_crystal(canvas, Color(1.0, 0.56, 0.42))
+			draw_paper_sprite(canvas, TEX_TREE, 92.0, Color(1.0, 0.86, 0.90), flip_s)
 		else:
-			draw_crystal_bush(canvas, Color(0.94, 0.36, 0.42), Color(1.0, 0.76, 0.26))
+			draw_ice_crystal(canvas, Color(1.0, 0.56, 0.42))
 	else:
 		if alt_kind == 0:
 			draw_lamp_post(canvas, Color(0.40, 0.98, 0.92), anim_time)
 		elif alt_kind == 1:
-			draw_ice_crystal(canvas, Color(0.82, 0.62, 1.0))
+			draw_paper_sprite(canvas, TEX_TREE, 94.0, Color(0.88, 0.95, 1.0), flip_s)
 		else:
-			draw_mini_tree(canvas, Color(0.36, 0.92, 0.88), Color(0.90, 0.56, 1.0))
+			draw_ice_crystal(canvas, Color(0.82, 0.62, 1.0))
 
 static func draw_ambient_particles(canvas: CanvasItem, ch_idx: int, biome_idx: int, particle_col: Color, wy_bot: float, chapter_h: float, w: float, anim_time: float, world_to_screen_y: Callable) -> void:
 	for i in range(9):

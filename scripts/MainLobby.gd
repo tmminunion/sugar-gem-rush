@@ -7,6 +7,7 @@ const SagaMapCanvasScript = preload("res://scripts/SagaMapCanvas.gd")
 const CandyModal = preload("res://scripts/board/CandyModalFrame.gd")
 const BoardUi = preload("res://scripts/board/BoardUiTheme.gd")
 const HudMission = preload("res://scripts/board/HudMissionWidget.gd")
+const LobbyShopModalScript = preload("res://scripts/lobby/LobbyShopModal.gd")
 
 var _selected_level: int = 1
 var _map: Control = null
@@ -18,6 +19,8 @@ var _logo_t: float = 0.0
 var _coins_lbl: Label = null
 var _chapter_lbl: Label = null
 var _play_btn: Button = null
+var _daily_btn: Button = null
+var _shop_modal: Control = null
 
 var _popup_dim: Control = null
 var _pop_title: Control = null
@@ -204,9 +207,41 @@ func _build_ui() -> void:
 	bot_margin.add_theme_constant_override("margin_bottom", 22)
 	add_child(bot_margin)
 
+	var bot_vb := VBoxContainer.new()
+	bot_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bot_vb.add_theme_constant_override("separation", 8)
+	bot_margin.add_child(bot_vb)
+
+	# Baris tombol cepat Peti Harian & Toko/Kostum Kila di atas Dock Utama
+	var quick_row := HBoxContainer.new()
+	quick_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	quick_row.add_theme_constant_override("separation", 10)
+	bot_vb.add_child(quick_row)
+
+	_daily_btn = _sweet_btn("PETI GRATIS!", Color(0.98, 0.62, 0.10), Color(1.0, 0.94, 0.72), 14, Vector2(158, 42))
+	_daily_btn.pressed.connect(func():
+		Sfx.play("click")
+		if _shop_modal != null:
+			_shop_modal.call("open_tab", "daily")
+	)
+	quick_row.add_child(_daily_btn)
+
+	var q_spacer := Control.new()
+	q_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	q_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	quick_row.add_child(q_spacer)
+
+	var shop_btn := _sweet_btn("TOKO & KOSTUM", Color(0.62, 0.24, 0.92), Color(0.92, 0.80, 1.0), 14, Vector2(168, 42))
+	shop_btn.pressed.connect(func():
+		Sfx.play("click")
+		if _shop_modal != null:
+			_shop_modal.call("open_tab", "shop")
+	)
+	quick_row.add_child(shop_btn)
+
 	var dock := PanelContainer.new()
 	dock.add_theme_stylebox_override("panel", _sweet_box(Color(1.0, 0.93, 0.97, 0.95), Color(1.0, 0.56, 0.80), 30, 3, 14.0, 12.0))
-	bot_margin.add_child(dock)
+	bot_vb.add_child(dock)
 
 	var dock_row := HBoxContainer.new()
 	dock_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -240,6 +275,11 @@ func _build_ui() -> void:
 
 	# 4. Modal Preview Level saat node peta disentuh
 	_build_level_popup()
+
+	# 5. Modal Peti Harian, Toko Skill, & Kostum Wayang Kila
+	_shop_modal = LobbyShopModalScript.new()
+	add_child(_shop_modal)
+	_shop_modal.connect("state_changed", Callable(self, "_on_shop_state_changed"))
 
 func _build_level_popup() -> void:
 	_popup_dim = ColorRect.new()
@@ -317,6 +357,13 @@ func _refresh_hud() -> void:
 		_coins_lbl.text = "◈ %d" % SaveData.coins
 	if _play_btn != null:
 		_play_btn.text = "PLAY LEVEL %02d ▶" % _selected_level
+	if _daily_btn != null:
+		_daily_btn.text = "PETI GRATIS!" if SaveData.can_claim_daily() else "PETI HARIAN"
+
+func _on_shop_state_changed() -> void:
+	_refresh_hud()
+	if _map != null:
+		_map.queue_redraw()
 
 func _on_map_chapter_changed(ch: Dictionary) -> void:
 	if _chapter_lbl != null:

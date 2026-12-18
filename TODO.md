@@ -1,7 +1,7 @@
 # TODO — Kilara (Original 3D Crystal Puzzle)
 
-> **Status:** Versi **`1.1.2`** — Rebrand penuh 100% orisinil ke **Kilara** (`id.nufat.kilara`), **Curved Planet Infinity Loop Lobby** dengan **Karakter Wayang Kertas Kila Besar (`assets/kila_standee.png`)** berdiri di atas alas lipatan kertas + goyang/melompat hidup, **Bulatan Medali 3D Besar (`62 / 54 / 46px`) + Angka 3D Ekstrusi Bevel Estetik**, **Bintang 5-Sudut 3D & Mahkota Permata**, efek **Paper Standee Pop-Up ("kertas berdiri")**, 16 Variasi Arena, 3 Tantangan, Sprite 3D SDF Glossy, & Bright Glass HUD.
-> **Fokus Berikutnya:** **BGM Prosedural (`scripts/BgmManager.gd`) & Phase 4 — Ekspansi Booster Shop / Daily Reward**.
+> **Status:** Versi **`1.2.0`** — **Living Paper-Craft World + Peti Harian, Toko Skill & Kostum Kila**: Prop ilustrasi wayang kertas (`assets/props/prop_house.png`, `prop_tree.png`, `prop_castle.png`, `prop_windmill.png`) di seluruh 6 bioma Planet Kilara, Karakter Wayang Kertas Kila Besar (`assets/kila_standee.png`) di lobi, Top HUD & layar Victory/Defeat, **Peti Kristal Harian (Streak 7 Hari)**, **Toko Booster 6 Skill** tersambung ke `GameBoard.gd`, & **4 Kostum Aura Kila** (`Klasik`, `Sakura`, `Aurora`, `Ratu Emas`).
+> **Fokus Berikutnya:** **2-Layer Crystal Frost & Ekspansi Biome 7–8**.
 
 ---
 
@@ -68,7 +68,13 @@
 
 ---
 
-## Phase 4: Fitur Lanjutan & Ekspansi (Planned)
-- [ ] **Booster Shop & Daily Reward (`scripts/lobby/`):** Belanja booster memakai `SaveData.coins` + bonus login harian.
+## Phase 4: Living Paper-Craft Props, Peti Harian, Toko Skill & Kostum Kila (`v1.2.0`) (Done)
+- [x] **Prop Ilustrasi Wayang Kertas Bioma (`assets/props/*.png`, `scripts/saga/SagaPropsRenderer.gd`):** 4 prop ilustrasi *die-cut paper standee* orisinal (`prop_house.png`, `prop_tree.png`, `prop_castle.png`, `prop_windmill.png`) transparan bebas green-halo terintegrasi ke seluruh 6 bioma Planet Kilara dengan pop-up lipatan kertas & ayunan scroll.
+- [x] **Peti Harta Harian, Toko Booster & Kostum Kila (`scripts/lobby/LobbyShopModal.gd`, `scripts/SaveData.gd`, `scripts/MainLobby.gd`, `scripts/GameBoard.gd`):**
+  - Peti Kristal Harian 3D dengan streak 7 hari (hadiah koin + 1 skill bonus acak gratis tiap hari).
+  - Toko 6 Booster Skill (`hammer`, `nova`, `bomb`, `shuffle`, `prism`, `moves`) tersambung langsung ke stok footer gameplay (kuota gratis level terpakai dulu, baru cadangan toko).
+  - 4 Kostum Aura Wayang Kertas Kila (`Klasik`, `Sakura`, `Aurora`, `Ratu Emas`) aktif real-time di peta planet, Floating Pin, Top HUD, & Modal Victory/Defeat (`HudMissionWidget.gd` -> `KilaPortrait`).
+
+## Phase 5: Ekspansi Lanjutan (Planned)
 - [ ] **2-Layer Crystal Frost (`frost_hp: 2 → 1 → 0`):** Blok es kristal 2 lapis yang terkikis bertahap.
 - [ ] **Ekspansi Biome 7–8 di `scripts/saga/SagaBiomes.gd` & `SagaPropsRenderer.gd`.**
