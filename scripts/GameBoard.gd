@@ -9,6 +9,7 @@ signal next_level(level_id: int)
 
 const BoardUi = preload("res://scripts/board/BoardUiTheme.gd")
 const ChallengeArt = preload("res://scripts/board/ChallengeRenderer.gd")
+const HudMission = preload("res://scripts/board/HudMissionWidget.gd")
 
 var _lv: Dictionary = {}
 var _rows: int = 7
@@ -80,6 +81,7 @@ var _frost_added: int = 0
 var _board_canvas: Control = null
 var _moves_lbl: Label = null
 var _score_lbl: Label = null
+var _level_lbl: Label = null
 var _bar_track: Panel = null
 var _bar_fill: ColorRect = null
 var _star_lbls: Array = []
@@ -107,103 +109,116 @@ func _load_textures() -> void:
 		_tex_blocker = load("res://assets/gems/blocker_licorice.png") as Texture2D
 
 func _build_ui() -> void:
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 4)
-	margin.add_theme_constant_override("margin_right", 4)
-	margin.add_theme_constant_override("margin_top", 18)
-	margin.add_theme_constant_override("margin_bottom", 18)
-	add_child(margin)
-
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 12)
-	margin.add_child(root)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_theme_constant_override("separation", 6)
+	add_child(root)
 
-	# 1. Top Bright Candy-Esports HUD Bar (Target Besar & Jelas)
-	var hud_card := PanelContainer.new()
-	hud_card.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(1.0, 0.95, 0.98, 0.96), Color(1.0, 0.56, 0.78), 28, 3, 12.0, 10.0, 7))
-	root.add_child(hud_card)
+	# 1. Top Hero Candy-Esports Mission Banner (2 Baris: Bar Progres + Tray Misi Besar + Maskot Kila)
+	var banner_host := Control.new()
+	banner_host.custom_minimum_size = Vector2(0, 168)
+	banner_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.add_child(banner_host)
 
-	var hud_row := HBoxContainer.new()
-	hud_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	hud_row.add_theme_constant_override("separation", 10)
-	hud_card.add_child(hud_row)
+	var banner_bg := HudMission.BannerBackdrop.new()
+	banner_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	banner_host.add_child(banner_bg)
 
-	var back_b := BoardUi.esports_3d_btn("◀", Color(0.98, 0.22, 0.54), Color(1.0, 0.80, 0.90), 20, Vector2(52, 64), 22)
+	var hud_pad := MarginContainer.new()
+	hud_pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud_pad.add_theme_constant_override("margin_left", 14)
+	hud_pad.add_theme_constant_override("margin_right", 14)
+	hud_pad.add_theme_constant_override("margin_top", 20)
+	hud_pad.add_theme_constant_override("margin_bottom", 14)
+	banner_host.add_child(hud_pad)
+
+	var hud_vb := VBoxContainer.new()
+	hud_vb.add_theme_constant_override("separation", 8)
+	hud_pad.add_child(hud_vb)
+
+	# Baris 1: Tombol Kembali, Level, Star Progress Bar, Skor, Tombol Ulang (selalu pas 720px!)
+	var top_strip := HBoxContainer.new()
+	top_strip.alignment = BoxContainer.ALIGNMENT_CENTER
+	top_strip.add_theme_constant_override("separation", 8)
+	hud_vb.add_child(top_strip)
+
+	var back_b := BoardUi.esports_3d_btn("◀", Color(0.98, 0.22, 0.54), Color(1.0, 0.84, 0.92), 18, Vector2(44, 40), 18)
 	back_b.pressed.connect(func():
 		Sfx.play("click")
 		back_to_lobby.emit()
 	)
-	hud_row.add_child(back_b)
+	top_strip.add_child(back_b)
 
-	# Badge MOVES besar & kontras tinggi
-	var mv_card := PanelContainer.new()
-	mv_card.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.96, 0.16, 0.48), Color(1.0, 0.88, 0.94), 22, 3, 12.0, 6.0, 6))
-	mv_card.custom_minimum_size = Vector2(88, 76)
-	hud_row.add_child(mv_card)
-
-	var mv_vb := VBoxContainer.new()
-	mv_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	mv_vb.add_theme_constant_override("separation", -4)
-	mv_card.add_child(mv_vb)
-	mv_vb.add_child(BoardUi.make_label("MOVES", 11, Color(1.0, 0.92, 0.96), HORIZONTAL_ALIGNMENT_CENTER))
-	_moves_lbl = BoardUi.make_label("22", 40, Color(1.0, 1.0, 1.0), HORIZONTAL_ALIGNMENT_CENTER, Color(0.52, 0.04, 0.22), 5)
-	mv_vb.add_child(_moves_lbl)
-
-	var mid_vb := VBoxContainer.new()
-	mid_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mid_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	mid_vb.add_theme_constant_override("separation", 8)
-	hud_row.add_child(mid_vb)
-
-	var star_row := HBoxContainer.new()
-	star_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	star_row.add_theme_constant_override("separation", 6)
-	mid_vb.add_child(star_row)
+	var lv_pill := PanelContainer.new()
+	lv_pill.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(1.0, 1.0, 1.0, 0.92), Color(0.96, 0.52, 0.74), 16, 2, 10.0, 3.0, 2))
+	top_strip.add_child(lv_pill)
+	_level_lbl = BoardUi.make_label("LV 01", 14, Color(0.84, 0.14, 0.46), HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 2)
+	lv_pill.add_child(_level_lbl)
 
 	_bar_track = Panel.new()
-	_bar_track.custom_minimum_size = Vector2(180, 18)
+	_bar_track.custom_minimum_size = Vector2(120, 18)
 	_bar_track.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_bar_track.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.92, 0.84, 0.90), Color(1.0, 0.62, 0.80), 9, 2, 0.0, 0.0, 2))
-	star_row.add_child(_bar_track)
+	_bar_track.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_bar_track.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.56, 0.18, 0.36, 0.85), Color(1.0, 0.78, 0.88), 9, 2, 0.0, 0.0, 2))
+	top_strip.add_child(_bar_track)
 
 	_bar_fill = ColorRect.new()
-	_bar_fill.color = Color(1.0, 0.72, 0.14)
+	_bar_fill.color = Color(1.0, 0.76, 0.14)
 	_bar_fill.position = Vector2(2, 2)
 	_bar_fill.size = Vector2(0, 14)
 	_bar_track.add_child(_bar_fill)
 
 	_star_lbls.clear()
 	for s in range(3):
-		var sl := BoardUi.make_label("★", 24, Color(0.78, 0.74, 0.82), HORIZONTAL_ALIGNMENT_CENTER, Color(0.36, 0.22, 0.34, 0.75), 3)
-		star_row.add_child(sl)
+		var sl := BoardUi.make_label("★", 24, Color(0.82, 0.66, 0.76), HORIZONTAL_ALIGNMENT_CENTER, Color(0.46, 0.14, 0.30, 0.85), 3)
+		top_strip.add_child(sl)
 		_star_lbls.append(sl)
 
-	# Kartu TARGET besar & sangat jelas (ikon besar + angka tebal)
-	var target_pill := PanelContainer.new()
-	target_pill.custom_minimum_size = Vector2(0, 58)
-	target_pill.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(1.0, 0.99, 0.96, 0.99), Color(0.96, 0.50, 0.74), 22, 3, 14.0, 6.0, 5))
-	mid_vb.add_child(target_pill)
+	var sc_pill := PanelContainer.new()
+	sc_pill.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(1.0, 0.98, 0.94, 0.95), Color(0.98, 0.64, 0.34), 16, 2, 9.0, 3.0, 2))
+	top_strip.add_child(sc_pill)
+	_score_lbl = BoardUi.make_label("0/7000", 13, Color(0.76, 0.24, 0.08), HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 2)
+	sc_pill.add_child(_score_lbl)
 
-	var t_row := HBoxContainer.new()
-	t_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	t_row.add_theme_constant_override("separation", 12)
-	target_pill.add_child(t_row)
-
-	_obj_box = HBoxContainer.new()
-	_obj_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_obj_box.add_theme_constant_override("separation", 12)
-	t_row.add_child(_obj_box)
-
-	_score_lbl = BoardUi.make_label("0/7000", 16, Color(0.86, 0.16, 0.48), HORIZONTAL_ALIGNMENT_RIGHT, Color(1.0, 1.0, 1.0), 3)
-	t_row.add_child(_score_lbl)
-
-	var retry_b := BoardUi.esports_3d_btn("↻", Color(0.10, 0.68, 1.0), Color(0.76, 0.95, 1.0), 22, Vector2(52, 64), 22)
+	var retry_b := BoardUi.esports_3d_btn("↻", Color(0.10, 0.68, 1.0), Color(0.80, 0.96, 1.0), 20, Vector2(44, 40), 18)
 	retry_b.pressed.connect(func():
 		Sfx.play("click")
 		replay_level.emit(int(_lv.get("id", 1)))
 	)
-	hud_row.add_child(retry_b)
+	top_strip.add_child(retry_b)
+
+	# Baris 2: Hero MOVES Besar (kiri) + Kartu MISI Krem Besar (tengah) + Potret Maskot Kila (kanan)
+	var hero_row := HBoxContainer.new()
+	hero_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	hero_row.add_theme_constant_override("separation", 10)
+	hud_vb.add_child(hero_row)
+
+	var mv_card := PanelContainer.new()
+	mv_card.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.96, 0.18, 0.50), Color(1.0, 0.92, 0.96), 24, 3, 10.0, 4.0, 6))
+	mv_card.custom_minimum_size = Vector2(92, 78)
+	hero_row.add_child(mv_card)
+
+	var mv_vb := VBoxContainer.new()
+	mv_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	mv_vb.add_theme_constant_override("separation", -6)
+	mv_card.add_child(mv_vb)
+	mv_vb.add_child(BoardUi.make_label("MOVES", 11, Color(1.0, 0.92, 0.96), HORIZONTAL_ALIGNMENT_CENTER, Color(0.56, 0.04, 0.24), 2))
+	_moves_lbl = BoardUi.make_label("22", 46, Color(1.0, 1.0, 1.0), HORIZONTAL_ALIGNMENT_CENTER, Color(0.54, 0.04, 0.26), 6)
+	mv_vb.add_child(_moves_lbl)
+
+	var mission_tray := PanelContainer.new()
+	mission_tray.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mission_tray.custom_minimum_size = Vector2(0, 78)
+	mission_tray.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(1.0, 0.97, 0.94, 0.99), Color(0.96, 0.58, 0.78), 24, 3, 10.0, 6.0, 6))
+	hero_row.add_child(mission_tray)
+
+	_obj_box = HBoxContainer.new()
+	_obj_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_obj_box.add_theme_constant_override("separation", 8)
+	mission_tray.add_child(_obj_box)
+
+	var kila_portrait := HudMission.KilaPortrait.new()
+	hero_row.add_child(kila_portrait)
 
 	# 2. Board Canvas
 	_board_canvas = Control.new()
@@ -214,9 +229,15 @@ func _build_ui() -> void:
 	root.add_child(_board_canvas)
 
 	# 3. Bottom Modern Esports Booster Dock
+	var dock_pad := MarginContainer.new()
+	dock_pad.add_theme_constant_override("margin_left", 8)
+	dock_pad.add_theme_constant_override("margin_right", 8)
+	dock_pad.add_theme_constant_override("margin_bottom", 14)
+	root.add_child(dock_pad)
+
 	var dock_card := PanelContainer.new()
-	dock_card.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(0.97, 0.99, 1.0, 0.94), Color(0.32, 0.82, 1.0), 28, 3, 12.0, 10.0, 6))
-	root.add_child(dock_card)
+	dock_card.add_theme_stylebox_override("panel", BoardUi.esports_card(Color(1.0, 0.95, 0.98, 0.96), Color(1.0, 0.56, 0.78), 28, 3, 12.0, 10.0, 6))
+	dock_pad.add_child(dock_card)
 
 	var b_row := HBoxContainer.new()
 	b_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1221,6 +1242,8 @@ func _on_booster_prism() -> void:
 		_execute_clear_cells(targets, 0, {})
 
 func _update_hud() -> void:
+	if _level_lbl != null:
+		_level_lbl.text = "LV %02d" % int(_lv.get("id", 1))
 	if _moves_lbl != null:
 		_moves_lbl.text = str(_moves_left)
 	if _score_lbl != null:
@@ -1246,57 +1269,40 @@ func _update_hud() -> void:
 	if _obj_box != null:
 		for ch in _obj_box.get_children():
 			ch.queue_free()
-		var has_special_obj: bool = false
+		var items: Array = []
 		for ci in _collect_targets.keys():
-			has_special_obj = true
 			var need: int = int(_collect_targets[ci])
 			var rem: int = maxi(0, need - int(_collect_done.get(ci, 0)))
-			var hb := HBoxContainer.new()
-			hb.alignment = BoxContainer.ALIGNMENT_CENTER
-			hb.add_theme_constant_override("separation", 5)
-			_obj_box.add_child(hb)
-			if int(ci) < _tex_gems.size() and _tex_gems[int(ci)] != null:
-				var tr := TextureRect.new()
-				tr.texture = _tex_gems[int(ci)] as Texture2D
-				tr.custom_minimum_size = Vector2(38, 38)
-				tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				hb.add_child(tr)
-			var c_col: Color = Color(0.12, 0.72, 0.30) if rem == 0 else Color(0.14, 0.22, 0.42)
-			hb.add_child(BoardUi.make_label("✓" if rem == 0 else str(rem), 26, c_col, HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 3))
+			var gtex: Texture2D = (_tex_gems[int(ci)] as Texture2D) if int(ci) < _tex_gems.size() else null
+			items.append({"kind": "gem", "count": rem, "done": rem == 0, "tex": gtex, "urgent": false})
 		if _ice_total > 0:
-			has_special_obj = true
-			var ic_col: Color = Color(0.12, 0.72, 0.30) if _ice_left == 0 else Color(0.08, 0.48, 0.82)
-			_obj_box.add_child(BoardUi.make_label("❄ %d" % _ice_left if _ice_left > 0 else "❄ ✓", 24, ic_col, HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 3))
+			items.append({"kind": "ice", "count": _ice_left, "done": _ice_left == 0, "tex": null, "urgent": false})
 		if _blocker_total > 0:
-			has_special_obj = true
-			var bl_col: Color = Color(0.12, 0.72, 0.30) if _blocker_left == 0 else Color(0.28, 0.22, 0.46)
-			_obj_box.add_child(BoardUi.make_label("🌀 %d" % _blocker_left if _blocker_left > 0 else "🌀 ✓", 24, bl_col, HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 3))
+			items.append({"kind": "blocker", "count": _blocker_left, "done": _blocker_left == 0, "tex": _tex_blocker, "urgent": false})
 		if _special_target > 0:
-			has_special_obj = true
 			var s_rem: int = maxi(0, _special_target - _special_done)
-			var sp_col: Color = Color(0.12, 0.72, 0.30) if s_rem == 0 else Color(0.90, 0.46, 0.04)
-			_obj_box.add_child(BoardUi.make_label("⚡ %d" % s_rem if s_rem > 0 else "⚡ ✓", 24, sp_col, HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 3))
+			items.append({"kind": "special", "count": s_rem, "done": s_rem == 0, "tex": null, "urgent": false})
 		if _lock_total > 0:
-			has_special_obj = true
-			var lk_col: Color = Color(0.12, 0.72, 0.30) if _lock_left == 0 else Color(0.10, 0.48, 0.78)
-			_obj_box.add_child(BoardUi.make_label("⛓ %d" % _lock_left if _lock_left > 0 else "⛓ ✓", 22, lk_col, HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 3))
+			items.append({"kind": "lock", "count": _lock_left, "done": _lock_left == 0, "tex": null, "urgent": false})
 		if _slime_total > 0:
-			has_special_obj = true
-			var sl_col: Color = Color(0.12, 0.72, 0.30) if _slime_left == 0 else Color(0.82, 0.14, 0.56)
-			_obj_box.add_child(BoardUi.make_label("🍯 %d" % _slime_left if _slime_left > 0 else "🍯 ✓", 22, sl_col, HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 3))
+			items.append({"kind": "slime", "count": _slime_left, "done": _slime_left == 0, "tex": null, "urgent": false})
 		var min_bomb: int = 999
 		for rr in range(_rows):
 			for cc in range(_cols):
 				if _is_active(rr, cc) and int(_bombs[rr][cc]) > 0:
 					min_bomb = mini(min_bomb, int(_bombs[rr][cc]))
 		if min_bomb < 999:
-			has_special_obj = true
-			_obj_box.add_child(BoardUi.make_label("💣 %d" % min_bomb, 22, Color(0.94, 0.12, 0.18) if min_bomb <= 3 else Color(0.84, 0.48, 0.04), HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 3))
-		if not has_special_obj:
-			_obj_box.add_child(BoardUi.make_label("🎯 TARGET", 16, Color(0.24, 0.36, 0.62), HORIZONTAL_ALIGNMENT_CENTER, Color(1, 1, 1), 2))
-		if _score_lbl != null:
-			_score_lbl.add_theme_font_size_override("font_size", 22 if not has_special_obj else 16)
+			items.append({"kind": "bomb", "count": min_bomb, "done": false, "tex": null, "urgent": min_bomb <= 3})
+		if items.is_empty():
+			var s_rem2: int = maxi(0, _target_score - _score)
+			items.append({"kind": "score", "count": s_rem2, "done": s_rem2 == 0, "tex": null, "urgent": false})
+		var is_compact: bool = items.size() >= 5
+		_obj_box.add_theme_constant_override("separation", 4 if is_compact else 10)
+		for it_v in items:
+			var it: Dictionary = it_v as Dictionary
+			var tile := HudMission.MissionTile.new()
+			tile.setup(String(it["kind"]), int(it["count"]), bool(it["done"]), it["tex"] as Texture2D, is_compact, bool(it["urgent"]))
+			_obj_box.add_child(tile)
 
 func _draw_board() -> void:
 	if _board_canvas == null or _grid.is_empty():
