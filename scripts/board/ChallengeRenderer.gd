@@ -116,3 +116,12 @@ static func draw_relic_exit(canvas: CanvasItem, cell_r: Rect2, t: float) -> void
 		Vector2(cx, by + 4.5),
 	])
 	canvas.draw_colored_polygon(tri, Color(1.0, 0.84, 0.16, 0.72 + pulse * 0.26))
+
+static func draw_chameleon_overlay(canvas: CanvasItem, ctr: Vector2, cw: float, next_col: Color, t: float) -> void:
+	var r: float = cw * 0.44
+	var ang0: float = t * 2.4
+	canvas.draw_arc(ctr, r, ang0, ang0 + PI * 0.85, 18, Color(1.0, 0.36, 0.78, 0.82), 2.4, true)
+	canvas.draw_arc(ctr, r, ang0 + PI, ang0 + PI * 1.85, 18, Color(0.24, 0.92, 1.0, 0.82), 2.4, true)
+	var dot_p := ctr + Vector2(cw * 0.27, cw * 0.26)
+	canvas.draw_circle(dot_p, 7.6, Color(1.0, 1.0, 1.0, 0.96))
+	canvas.draw_circle(dot_p, 5.4, next_col)

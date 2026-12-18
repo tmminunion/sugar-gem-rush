@@ -67,6 +67,11 @@ var _bonus_active: bool = false
 var _skip_bonus: bool = false
 var _skip_lbl: Label = null
 var _active_skill: String = ""
+var _seen_touch: bool = false
+var _kila_portrait: Control = null
+var _kila_charge: float = 0.0
+var _chameleon_total: int = 0
+var _chameleon: Array = []
 var _skill_stocks: Dictionary = {"hammer": 2, "nova": 1, "bomb": 1, "shuffle": 2, "prism": 1, "moves": 1}
 var _skill_free_left: Dictionary = {"hammer": 2, "nova": 1, "bomb": 1, "shuffle": 2, "prism": 1, "moves": 1}
 var _skill_btns: Dictionary = {}
@@ -242,8 +247,8 @@ func _build_ui() -> void:
 	_obj_box.add_theme_constant_override("separation", 6)
 	mission_tray.add_child(_obj_box)
 
-	var kila_portrait := HudMission.KilaPortrait.new()
-	hero_row.add_child(kila_portrait)
+	_kila_portrait = HudMission.KilaPortrait.new()
+	hero_row.add_child(_kila_portrait)
 
 	# 2. Board Canvas
 	_board_canvas = Control.new()
@@ -323,7 +328,18 @@ func start_level(lv_def: Dictionary) -> void:
 	_bomb_timer_init = clampi(int(_lv.get("bomb_timer", 14)), 11, 18)
 	_bomb_exploded = false
 	_slime_cleared_this_turn = false
+
+	# 3. Kristal Bunglon berganti warna tiap akhir giliran
+	for r in range(_rows):
+		for c in range(_cols):
+			if _is_active(r, c) and bool(_chameleon[r][c]) and int(_grid[r][c]) >= 0 and not bool(_locked[r][c]):
+				_grid[r][c] = (int(_grid[r][c]) + 1) % _num_colors
+				_vis_scale[r][c] = Vector2(1.16, 0.88)
+				var n_col: Color = EsportsTheme.GEM_COLORS[clampi(int(_grid[r][c]), 0, EsportsTheme.GEM_COLORS.size() - 1)] as Color
+				_vfx.spawn_particles(_cell_center(r, c), n_col, 4)
 	_slime_idle_turns = 0
+	_kila_charge = 0.0
+	_chameleon_total = maxi(0, int(_lv.get("chameleon_count", 0)))
 
 	_mask = BoardShapes.build_mask(_shape, _rows, _cols)
 	_init_board_data()
@@ -343,6 +359,7 @@ func _init_board_data() -> void:
 	_ice.clear()
 	_locked.clear()
 	_bombs.clear()
+	_chameleon.clear()
 	_vis_pos.clear()
 	_vis_scale.clear()
 	var active_coords: Array = []
@@ -353,6 +370,7 @@ func _init_board_data() -> void:
 		var ir: Array = []
 		var lr: Array = []
 		var br_arr: Array = []
+		var cr_arr: Array = []
 		var vp: Array = []
 		var vs: Array = []
 		for c in range(_cols):
@@ -376,6 +394,7 @@ func _init_board_data() -> void:
 			ir.append(0)
 			lr.append(false)
 			br_arr.append(0)
+			cr_arr.append(false)
 			vp.append(Vector2.ZERO)
 			vs.append(Vector2.ONE)
 		_grid.append(gr)
@@ -384,6 +403,7 @@ func _init_board_data() -> void:
 		_ice.append(ir)
 		_locked.append(lr)
 		_bombs.append(br_arr)
+		_chameleon.append(cr_arr)
 		_vis_pos.append(vp)
 		_vis_scale.append(vs)
 
@@ -507,6 +527,34 @@ func _init_board_data() -> void:
 		_relic_left = r_placed
 		_relic_total = r_placed
 
+	if _chameleon_total > 0:
+		var ch_cands: Array = []
+		for p_v in active_coords:
+			var p: Vector2i = p_v as Vector2i
+			if int(_grid[p.x][p.y]) >= 0 and not bool(_locked[p.x][p.y]) and int(_bombs[p.x][p.y]) == 0 and int(_specials[p.x][p.y]) == MatchEngine.SP_NONE:
+				ch_cands.append(p)
+		ch_cands.shuffle()
+		var ch_cnt: int = mini(_chameleon_total, ch_cands.size())
+		for i in range(ch_cnt):
+			var chp: Vector2i = ch_cands[i] as Vector2i
+			_chameleon[chp.x][chp.y] = true
+
+	var streak_bonus: int = 2 if SaveData.win_streak >= 4 else (1 if SaveData.win_streak >= 2 else 0)
+	if streak_bonus > 0:
+		var st_cands: Array = []
+		for p_v in active_coords:
+			var p: Vector2i = p_v as Vector2i
+			if int(_grid[p.x][p.y]) >= 0 and not bool(_locked[p.x][p.y]) and int(_bombs[p.x][p.y]) == 0 and int(_specials[p.x][p.y]) == MatchEngine.SP_NONE and not bool(_chameleon[p.x][p.y]):
+				st_cands.append(p)
+		st_cands.shuffle()
+		var sp_placed: int = 0
+		for i in range(mini(streak_bonus, st_cands.size())):
+			var sp_p: Vector2i = st_cands[i] as Vector2i
+			_specials[sp_p.x][sp_p.y] = MatchEngine.SP_NOVA if i % 2 == 0 else MatchEngine.SP_PULSE
+			sp_placed += 1
+		if sp_placed > 0:
+			_vfx.show_callout("STREAK x%d! +%d SPESIAL" % [SaveData.win_streak, sp_placed], Color(1.0, 0.78, 0.14))
+
 	_ensure_valid_swap(false)
 
 func _snap_visual_positions_with_drop() -> void:
@@ -619,27 +667,29 @@ func _on_board_input(event: InputEvent) -> void:
 		return
 	if _busy or _game_ended:
 		return
-	if event is InputEventMouseButton:
-		var mb := event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_LEFT:
-			if mb.pressed:
-				_handle_press(mb.position)
-			else:
-				_drag_cell = Vector2i(-1, -1)
-	elif event is InputEventMouseMotion:
-		var mm := event as InputEventMouseMotion
-		if _drag_cell.x >= 0 and not _drag_swapped and (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
-			_handle_drag(mm.position)
-	elif event is InputEventScreenTouch:
+	if event is InputEventScreenTouch:
+		_seen_touch = true
 		var st := event as InputEventScreenTouch
 		if st.pressed:
 			_handle_press(st.position)
 		else:
 			_drag_cell = Vector2i(-1, -1)
 	elif event is InputEventScreenDrag:
+		_seen_touch = true
 		var sd := event as InputEventScreenDrag
 		if _drag_cell.x >= 0 and not _drag_swapped:
 			_handle_drag(sd.position)
+	elif event is InputEventMouseButton and not _seen_touch:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				_handle_press(mb.position)
+			else:
+				_drag_cell = Vector2i(-1, -1)
+	elif event is InputEventMouseMotion and not _seen_touch:
+		var mm := event as InputEventMouseMotion
+		if _drag_cell.x >= 0 and not _drag_swapped and (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+			_handle_drag(mm.position)
 
 func _handle_press(pos: Vector2) -> void:
 	_idle_time = 0.0
@@ -650,7 +700,12 @@ func _handle_press(pos: Vector2) -> void:
 		return
 	if _active_skill != "":
 		var sk: String = _active_skill
+		if sk == "hammer" and int(_grid[cell.x][cell.y]) == -4:
+			Sfx.play("error", -5.0)
+			_vfx.show_callout("MAHKOTA TAK BISA DIPALU!", Color(1.0, 0.78, 0.14))
+			return
 		_active_skill = ""
+		_busy = true
 		_consume_skill_stock(sk)
 		_selected = Vector2i(-1, -1)
 		_update_hud()
@@ -743,6 +798,9 @@ func _swap_cells_internal(a: Vector2i, b: Vector2i) -> void:
 	var tb: int = int(_bombs[a.x][a.y])
 	_bombs[a.x][a.y] = _bombs[b.x][b.y]
 	_bombs[b.x][b.y] = tb
+	var tch: bool = bool(_chameleon[a.x][a.y])
+	_chameleon[a.x][a.y] = _chameleon[b.x][b.y]
+	_chameleon[b.x][b.y] = tch
 	var tp: Vector2 = _vis_pos[a.x][a.y] as Vector2
 	_vis_pos[a.x][a.y] = _vis_pos[b.x][b.y]
 	_vis_pos[b.x][b.y] = tp
@@ -1139,6 +1197,7 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 		if col_i != -4:
 			_grid[p.x][p.y] = -1
 			_specials[p.x][p.y] = MatchEngine.SP_NONE
+			_chameleon[p.x][p.y] = false
 
 	var ice_hit_once: Dictionary = {}
 	for p_v in cleared_list:
@@ -1193,6 +1252,7 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 	var eff_mult: int = maxi(1, total_mult)
 	var gained: int = cleared_list.size() * 45 * eff_mult * (combo_idx + 1)
 	_score += gained
+	_kila_charge = minf(1.0, _kila_charge + float(cleared_list.size()) * 0.018)
 
 	var avg_p: Vector2 = pos_sum / float(maxi(1, cleared_list.size()))
 	var pop_txt: String = "+%d" % gained if eff_mult <= 1 else "+%d  x%d!" % [gained, eff_mult]
@@ -1259,6 +1319,8 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 
 	_frost_tick()
 	_challenge_turn_tick()
+	if _kila_charge >= 1.0 and not _game_ended and not _objectives_met():
+		_trigger_kila_overdrive()
 	_ensure_valid_swap(true)
 	_busy = false
 	_check_end_state()
@@ -1274,10 +1336,11 @@ func _apply_gravity_and_refill() -> void:
 		var existing: Array = []
 		for r in active_rows:
 			if int(_grid[r][c]) >= 0 or int(_grid[r][c]) == -4:
-				existing.append({"col": int(_grid[r][c]), "sp": int(_specials[r][c]), "bomb": int(_bombs[r][c]), "pos": _vis_pos[r][c]})
+				existing.append({"col": int(_grid[r][c]), "sp": int(_specials[r][c]), "bomb": int(_bombs[r][c]), "cham": bool(_chameleon[r][c]), "pos": _vis_pos[r][c]})
 				_grid[r][c] = -1
 				_specials[r][c] = MatchEngine.SP_NONE
 				_bombs[r][c] = 0
+				_chameleon[r][c] = false
 		var idx: int = 0
 		for r in active_rows:
 			if idx < existing.size():
@@ -1285,11 +1348,13 @@ func _apply_gravity_and_refill() -> void:
 				_grid[r][c] = int(it["col"])
 				_specials[r][c] = int(it["sp"])
 				_bombs[r][c] = int(it["bomb"])
+				_chameleon[r][c] = bool(it["cham"])
 				_vis_pos[r][c] = it["pos"]
 			else:
 				_grid[r][c] = _pick_refill_color()
 				_specials[r][c] = MatchEngine.SP_NONE
 				_bombs[r][c] = 0
+				_chameleon[r][c] = false
 				var drop_n: int = idx - existing.size() + 1
 				var cc: Vector2 = _cell_center(r, c)
 				_vis_pos[r][c] = Vector2(cc.x, br.position.y - float(drop_n) * ch)
@@ -1360,6 +1425,7 @@ func _check_end_state() -> void:
 		_play_victory_bonus_finale()
 	elif _bomb_exploded or _moves_left <= 0:
 		_game_ended = true
+		SaveData.record_level_fail()
 		Sfx.play("lose", -2.0)
 		var reason: String = "bomb" if _bomb_exploded else "moves"
 		EndModal.show_modal(_modal_layer, _lv, false, _score, _target_score, 0, 0, 0, LevelCatalog.get_level_count(),
@@ -1616,10 +1682,33 @@ func _on_booster_shuffle() -> void:
 	_ensure_valid_swap(false)
 	_busy = false
 
+func _trigger_kila_overdrive() -> void:
+	_kila_charge = 0.0
+	var cands: Array = []
+	for r in range(_rows):
+		for c in range(_cols):
+			if _is_active(r, c) and int(_grid[r][c]) >= 0 and int(_specials[r][c]) == MatchEngine.SP_NONE and not bool(_locked[r][c]) and int(_bombs[r][c]) == 0:
+				cands.append(Vector2i(r, c))
+	cands.shuffle()
+	var spawned: int = 0
+	for i in range(mini(2, cands.size())):
+		var p: Vector2i = cands[i] as Vector2i
+		_specials[p.x][p.y] = MatchEngine.SP_NOVA if i == 0 else MatchEngine.SP_PULSE
+		_vis_scale[p.x][p.y] = Vector2(1.45, 1.45)
+		var cp: Vector2 = _cell_center(p.x, p.y)
+		_vfx.add_ring(cp, Color(1.0, 0.36, 0.74), 130.0, 0.48)
+		_vfx.spawn_confetti_burst(cp, 18)
+		spawned += 1
+	if spawned > 0:
+		Sfx.play("rainbow", -2.0)
+		_vfx.show_callout("AURA KILA OVERDRIVE!", Color(0.96, 0.24, 0.64))
+		_update_hud()
+
 func _on_booster_prism() -> void:
 	if _busy or _game_ended or int(_skill_stocks.get("prism", 0)) <= 0:
 		Sfx.play("error", -5.0)
 		return
+	_busy = true
 	_consume_skill_stock("prism")
 	_update_hud()
 	var best_col: int = MatchEngine.most_common_color(_grid, _mask, _rows, _cols)
@@ -1636,6 +1725,8 @@ func _on_booster_prism() -> void:
 		_vfx.spawn_confetti(br, 36)
 		_vfx.show_callout("PRISM BLAST!", Color(1.0, 0.58, 0.12))
 		_execute_clear_cells(targets, 0, {})
+	else:
+		_busy = false
 
 func _on_booster_moves() -> void:
 	if _busy or _game_ended or int(_skill_stocks.get("moves", 0)) <= 0:
@@ -1682,6 +1773,8 @@ func _update_hud() -> void:
 		_vfx.spawn_confetti_burst(top_burst, 24)
 		_vfx.show_callout("BINTANG %d!" % cur_stars, Color(1.0, 0.76, 0.08))
 		Sfx.play("star", -3.0)
+	if _kila_portrait != null and _kila_portrait.has_method("set_charge"):
+		_kila_portrait.call("set_charge", _kila_charge)
 	for sk_id in _skill_btns.keys():
 		var sb_n: Control = _skill_btns[sk_id] as Control
 		if sb_n != null and sb_n.has_method("set_state"):
@@ -1914,8 +2007,17 @@ func _draw_board() -> void:
 				var lrect := Rect2(br.position.x + float(c) * cw + 3.0 + shake.x, br.position.y + float(r) * ch + 3.0 + shake.y, cw - 6.0, ch - 6.0)
 				ChallengeArt.draw_crystal_lock(_board_canvas, lrect, _t)
 
+			if bool(_chameleon[r][c]) and col_i >= 0:
+				ChallengeArt.draw_chameleon_overlay(_board_canvas, ctr, cw, (col_i + 1) % _num_colors, _t)
+
 			if int(_bombs[r][c]) > 0:
 				ChallengeArt.draw_bomb_badge(_board_canvas, ctr, cw, int(_bombs[r][c]), _t)
+
+	if _active_skill != "":
+		var pulse_a: float = 0.55 + 0.40 * absf(sin(_t * 6.5))
+		var sk_col: Color = Color(0.98, 0.24, 0.56, pulse_a) if _active_skill == "hammer" else (Color(0.14, 0.84, 1.0, pulse_a) if _active_skill == "nova" else Color(1.0, 0.48, 0.14, pulse_a))
+		var aim_rect := Rect2(br.position - Vector2(6.0, 6.0) + shake, br.size + Vector2(12.0, 12.0))
+		BoardUi.draw_rounded_box(_board_canvas, aim_rect, Color(0, 0, 0, 0), sk_col, 16, 4)
 
 	# 5. Lasers, Flying Comets, Particles, Popups & Callouts
 	_vfx.draw_foreground(_board_canvas, br, _tex_comet, shake)

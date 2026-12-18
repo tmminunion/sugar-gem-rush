@@ -446,6 +446,8 @@ func _open_level_popup(level_id: int) -> void:
 	]
 	if best > 0:
 		extras.append("BEST %d" % best)
+	if SaveData.win_streak >= 2:
+		extras.append("STREAK x%d" % SaveData.win_streak)
 	_pop_meta.text = "   ·   ".join(extras)
 	_pop_play_btn.text = "MAIN LEVEL %02d" % level_id
 	_popup_dim.visible = true

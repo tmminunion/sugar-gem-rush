@@ -14,6 +14,7 @@ var selected_skin: String = "classic"
 var unlocked_skins: Array = ["classic"]
 var last_daily_claim: String = ""
 var daily_streak: int = 0
+var win_streak: int = 0
 
 const SKILL_CATALOG: Array = [
 	{"id": "hammer", "name": "Palu Kristal", "desc": "Hancurkan 1 petak pilihan", "qty": 2, "cost": 90, "accent": Color(0.96, 0.24, 0.54)},
@@ -107,11 +108,13 @@ func load_data() -> void:
 		selected_skin = "classic"
 	last_daily_claim = String(cfg.get_value("daily", "last_claim", ""))
 	daily_streak = clampi(int(cfg.get_value("daily", "streak", 0)), 0, 7)
+	win_streak = maxi(0, int(cfg.get_value("progress", "win_streak", 0)))
 
 func save_data() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("progress", "unlocked_level", unlocked_level)
 	cfg.set_value("progress", "coins", coins)
+	cfg.set_value("progress", "win_streak", win_streak)
 	cfg.set_value("progress", "level_stars", level_stars)
 	cfg.set_value("progress", "level_scores", level_scores)
 	cfg.set_value("audio", "sfx_enabled", sfx_enabled)
@@ -222,8 +225,14 @@ func record_level_clear(level_id: int, score: int, stars: int, max_levels: int, 
 	var base_coins: int = 50 + stars * 35 + (40 if prev_stars == 0 else 0)
 	var reward_coins: int = int(round(float(base_coins) * maxf(1.0, coin_mult)))
 	coins += reward_coins
+	win_streak += 1
 	save_data()
 	return reward_coins
+
+func record_level_fail() -> void:
+	if win_streak != 0:
+		win_streak = 0
+		save_data()
 
 func toggle_sfx() -> bool:
 	sfx_enabled = not sfx_enabled

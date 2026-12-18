@@ -197,6 +197,7 @@ func get_level(level_id: int) -> Dictionary:
 	var slime_count: int = 0
 	var double_ice_count: int = 0
 	var relic_count: int = 0
+	var chameleon_count: int = 0
 	var bomb_count: int = 0
 	var bomb_timer: int = 15
 	var rows_n: int = 10 if (diff_key == "very_hard" or diff_key == "bonus") else (9 if (diff_key == "hard" or diff_key == "medium") else (9 if d == 3 else 8))
@@ -242,6 +243,7 @@ func get_level(level_id: int) -> Dictionary:
 			ice_count = clampi(14 + mild_step, 14, 19)
 			double_ice_count = clampi(6 + int(mild_step / 2), 6, 9)
 			relic_count = 3
+			chameleon_count = clampi(3 + int(mild_step >= 3), 3, 4)
 			blocker_count = clampi(7 + int(mild_step / 2), 7, 9)
 			lock_count = clampi(5 + int(mild_step / 2), 5, 7)
 			bomb_count = 1
@@ -253,6 +255,7 @@ func get_level(level_id: int) -> Dictionary:
 			lock_count = clampi(6 + int(mild_step / 2), 6, 8)
 			slime_count = clampi(6 + int(mild_step / 2), 6, 8)
 			relic_count = clampi(3 + int(mild_step >= 3), 3, 4)
+			chameleon_count = 4
 			blocker_count = clampi(5 + int(mild_step / 2), 5, 7)
 			bomb_count = 2
 			bomb_timer = clampi(12 - int(mild_step >= 2), 11, 12)
@@ -265,6 +268,7 @@ func get_level(level_id: int) -> Dictionary:
 			ice_count = clampi(12 + mild_step, 12, 16)
 			double_ice_count = clampi(4 + int(mild_step / 2), 4, 7)
 			relic_count = 2
+			chameleon_count = 2
 			blocker_count = clampi(6 + int(mild_step / 2), 6, 8)
 			special_target = clampi(3 + int(mild_step / 2), 3, 4)
 		else:
@@ -273,6 +277,7 @@ func get_level(level_id: int) -> Dictionary:
 			lock_count = clampi(6 + int(mild_step / 2), 6, 8)
 			slime_count = clampi(5 + int(mild_step / 2), 5, 7)
 			relic_count = 2
+			chameleon_count = 3
 			bomb_count = clampi(1 + int(mild_step >= 2), 1, 2)
 			bomb_timer = clampi(13 - int(mild_step >= 3), 12, 13)
 			special_target = 3
@@ -336,6 +341,7 @@ func get_level(level_id: int) -> Dictionary:
 		"ice_count": ice_count,
 		"double_ice_count": double_ice_count,
 		"relic_count": relic_count,
+		"chameleon_count": chameleon_count,
 		"blocker_count": blocker_count,
 		"special_target": special_target,
 		"lock_count": lock_count,

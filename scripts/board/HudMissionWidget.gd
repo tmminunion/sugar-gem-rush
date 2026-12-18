@@ -217,6 +217,11 @@ class MissionTile extends Control:
 class KilaPortrait extends Control:
 	const KILA_TEX: Texture2D = preload("res://assets/kila_standee.png")
 	var _t: float = 0.0
+	var charge: float = 0.0
+
+	func set_charge(v: float) -> void:
+		charge = clampf(v, 0.0, 1.0)
+		queue_redraw()
 
 	func _ready() -> void:
 		custom_minimum_size = Vector2(86, 94)
@@ -236,11 +241,14 @@ class KilaPortrait extends Control:
 		var tint_c: Color = skin.get("tint", Color(1.0, 1.0, 1.0))
 		var sp_c: Color = skin.get("sparkle", Color(1.0, 0.90, 0.30))
 
-		# Bingkai medali emas-kristal berkilau sesuai kostum Kila
-		draw_circle(ctr + Vector2(0, 3.5), r + 3.5, Color(0.18, 0.08, 0.30, 0.22))
-		draw_circle(ctr, r + 3.5, Color(1.0, 1.0, 1.0))
-		draw_circle(ctr, r + 1.0, aura_c)
+		# Bingkai medali emas-kristal berkilau + Cincin Aura Overdrive Kila
+		draw_circle(ctr + Vector2(0, 3.5), r + 4.5, Color(0.18, 0.08, 0.30, 0.22))
+		draw_circle(ctr, r + 4.5, Color(1.0, 1.0, 1.0))
+		draw_circle(ctr, r + 1.5, aura_c.darkened(0.20))
 		draw_circle(ctr, r - 2.6, Color(0.92, 0.97, 1.0))
+		if charge > 0.01:
+			var arc_col: Color = Color(1.0, 0.84, 0.14) if charge >= 0.75 else Color(0.18, 0.92, 1.0)
+			draw_arc(ctr, r + 2.8, -PI * 0.5, -PI * 0.5 + TAU * charge, 36, arc_col, 4.2, true)
 
 		if KILA_TEX != null:
 			var aspect: float = float(KILA_TEX.get_width()) / float(maxi(1, KILA_TEX.get_height()))

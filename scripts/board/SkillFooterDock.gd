@@ -15,6 +15,8 @@ class SkillOrbButton extends Control:
 	var active_mode: bool = false
 	var _t: float = 0.0
 	var _press_scale: float = 1.0
+	var _seen_touch: bool = false
+	var _last_tap_ms: int = 0
 
 	func setup(p_id: String, p_title: String, p_accent: Color, p_hi: Color, p_stock: int, p_max: int) -> void:
 		skill_id = p_id
@@ -41,15 +43,21 @@ class SkillOrbButton extends Control:
 
 	func _gui_input(event: InputEvent) -> void:
 		var tapped: bool = false
-		if event is InputEventMouseButton:
-			var mb := event as InputEventMouseButton
-			if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
-				tapped = true
-		elif event is InputEventScreenTouch:
+		if event is InputEventScreenTouch:
+			_seen_touch = true
 			var st := event as InputEventScreenTouch
 			if st.pressed:
 				tapped = true
+		elif event is InputEventMouseButton and not _seen_touch:
+			var mb := event as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+				tapped = true
 		if tapped:
+			var now_ms: int = Time.get_ticks_msec()
+			if now_ms - _last_tap_ms < 220:
+				accept_event()
+				return
+			_last_tap_ms = now_ms
 			_press_scale = 0.88
 			queue_redraw()
 			triggered.emit(skill_id)
