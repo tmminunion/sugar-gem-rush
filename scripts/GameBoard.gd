@@ -73,6 +73,9 @@ var _drag_swapped: bool = false
 var _idle_time: float = 0.0
 var _hint_pair: Array = []
 var _t: float = 0.0
+var _hop_cell: Vector2i = Vector2i(-1, -1)
+var _hop_t: float = 0.0
+var _hop_cd: float = 1.6
 var _moves_made: int = 0
 var _rush_given: int = 0
 var _frost_every: int = 0
@@ -500,7 +503,7 @@ func _process(delta: float) -> void:
 				var prev_y: float = cur.y
 				cur = cur.lerp(target, minf(1.0, delta * 10.5))
 				if absf(target.y - prev_y) > 4.0 and absf(target.y - cur.y) <= 4.0:
-					_vis_scale[r][c] = Vector2(1.18, 0.84)
+					_vis_scale[r][c] = Vector2(1.25, 0.77)
 				_vis_pos[r][c] = cur
 			_vis_scale[r][c] = (_vis_scale[r][c] as Vector2).lerp(Vector2.ONE, minf(1.0, delta * 8.5))
 
@@ -516,6 +519,21 @@ func _process(delta: float) -> void:
 				_shimmer_cell = Vector2i(rr, cc)
 				_shimmer_t = 1.0
 				break
+
+	# Lompatan kecil acak agar gem di papan terasa hidup & tidak kaku
+	if _hop_t > 0.0:
+		_hop_t = maxf(0.0, _hop_t - delta * 2.15)
+	elif not _busy and not _game_ended and not _grid.is_empty():
+		_hop_cd -= delta
+		if _hop_cd <= 0.0:
+			_hop_cd = randf_range(1.25, 2.25)
+			for _try_h in range(12):
+				var hr: int = randi() % _rows
+				var hc: int = randi() % _cols
+				if _is_active(hr, hc) and int(_grid[hr][hc]) >= 0 and not bool(_locked[hr][hc]) and Vector2i(hr, hc) != _selected:
+					_hop_cell = Vector2i(hr, hc)
+					_hop_t = 1.0
+					break
 
 	if _board_canvas != null:
 		_board_canvas.queue_redraw()
@@ -782,6 +800,8 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 			var cp_n: Vector2 = _cell_center(cur.x, cur.y)
 			_vfx.add_laser(Vector2(br.position.x, cp_n.y), Vector2(br.end.x, cp_n.y), lcol)
 			_vfx.add_laser(Vector2(cp_n.x, br.position.y), Vector2(cp_n.x, br.end.y), lcol)
+			_vfx.add_ring(cp_n, lcol, 130.0, 0.44)
+			_vfx.spawn_confetti_burst(cp_n, 16)
 			for cc in range(_cols):
 				var np := Vector2i(cur.x, cc)
 				if _is_active(np.x, np.y) and not to_clear.has(np):
@@ -793,6 +813,10 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 					to_clear[np2] = true
 					queue.append(np2)
 		elif sp == MatchEngine.SP_PULSE:
+			var cp_p: Vector2 = _cell_center(cur.x, cur.y)
+			_vfx.add_ring(cp_p, lcol, 165.0, 0.50)
+			_vfx.add_ring(cp_p, Color(1.0, 0.94, 0.52), 115.0, 0.38)
+			_vfx.spawn_confetti_burst(cp_p, 22)
 			for dr in range(-2, 3):
 				for dc in range(-2, 3):
 					if absi(dr) + absi(dc) > 2:
@@ -803,6 +827,8 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 						queue.append(np3)
 		elif sp == MatchEngine.SP_COMET:
 			var st_p: Vector2 = _cell_center(cur.x, cur.y)
+			_vfx.add_ring(st_p, Color(1.0, 0.88, 0.30), 150.0, 0.48)
+			_vfx.spawn_confetti_burst(st_p, 20)
 			for dir_v in [Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
 				var dirv: Vector2i = dir_v as Vector2i
 				var last: Vector2i = cur
@@ -817,6 +843,10 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 				if last != cur:
 					_vfx.add_flying(st_p, _cell_center(last.x, last.y), Color(1.0, 0.85, 0.24))
 		elif sp == MatchEngine.SP_PRISM:
+			var cp_pr: Vector2 = _cell_center(cur.x, cur.y)
+			_vfx.add_ring(cp_pr, Color(1.0, 0.42, 0.84), 210.0, 0.62)
+			_vfx.spawn_confetti_burst(cp_pr, 30)
+			_vfx.spawn_confetti(br, 36)
 			var best_col: int = MatchEngine.most_common_color(_grid, _mask, _rows, _cols)
 			for rr in range(_rows):
 				for cc in range(_cols):
@@ -854,6 +884,10 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 				var gcol_f: Color = EsportsTheme.GEM_COLORS[clampi(col_i, 0, EsportsTheme.GEM_COLORS.size() - 1)] as Color
 				_vfx.add_flying(cp, hud_target, gcol_f, gtex)
 				Sfx.play("chime", -8.0)
+				if prev_c + 1 == int(_collect_targets[col_i]):
+					_vfx.add_ring(cp, gcol_f, 125.0, 0.48)
+					_vfx.spawn_confetti_burst(hud_target, 16)
+					_vfx.add_popup(cp, "TARGET OK!", Color(0.28, 1.0, 0.62))
 		if int(_bombs[p.x][p.y]) > 0:
 			_bombs[p.x][p.y] = 0
 			_score += 800
@@ -890,13 +924,29 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 				_vfx.spawn_particles(_cell_center(nr, nc), Color(0.86, 0.24, 0.68), 10)
 				_vfx.add_burst(_cell_center(nr, nc), Color(1.0, 0.54, 0.88), 0.32)
 
+	# Efek gelombang kenyal pada gem tetangga saat ledakan 4+ gem atau spesial
+	if cleared_list.size() >= 4 or triggered_sp != MatchEngine.SP_NONE:
+		for p_v in cleared_list:
+			var p: Vector2i = p_v as Vector2i
+			for d_v in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
+				var d: Vector2i = d_v as Vector2i
+				var nr: int = p.x + d.x
+				var nc: int = p.y + d.y
+				if _is_active(nr, nc) and int(_grid[nr][nc]) >= 0:
+					_vis_scale[nr][nc] = Vector2(1.16, 0.86)
+
 	for sp_pos_v in spawns.keys():
 		var sp_pos: Vector2i = sp_pos_v as Vector2i
 		var sd: Dictionary = spawns[sp_pos_v] as Dictionary
-		_grid[sp_pos.x][sp_pos.y] = int(sd["color"])
+		var sp_col_i: int = int(sd["color"])
+		_grid[sp_pos.x][sp_pos.y] = sp_col_i
 		_specials[sp_pos.x][sp_pos.y] = int(sd["sp"])
-		_vis_pos[sp_pos.x][sp_pos.y] = _cell_center(sp_pos.x, sp_pos.y)
-		_vis_scale[sp_pos.x][sp_pos.y] = Vector2(1.45, 1.45)
+		var sp_cp: Vector2 = _cell_center(sp_pos.x, sp_pos.y)
+		_vis_pos[sp_pos.x][sp_pos.y] = sp_cp
+		_vis_scale[sp_pos.x][sp_pos.y] = Vector2(1.55, 1.55)
+		var sp_col: Color = EsportsTheme.GEM_COLORS[clampi(sp_col_i, 0, EsportsTheme.GEM_COLORS.size() - 1)] as Color
+		_vfx.add_ring(sp_cp, sp_col, 115.0, 0.44)
+		_vfx.spawn_confetti_burst(sp_cp, 14)
 
 	var eff_mult: int = maxi(1, total_mult)
 	var gained: int = cleared_list.size() * 45 * eff_mult * (combo_idx + 1)
@@ -925,15 +975,24 @@ func _execute_clear_cells(initial_cells: Array, combo_idx: int, spawns: Dictiona
 		Sfx.play_combo_pop(combo_idx)
 		if combo_idx >= 3 or eff_mult >= 8:
 			_vfx.show_callout("BRILLIANT!", Color(1.0, 0.24, 0.58))
+			_vfx.spawn_confetti(br, 44)
+			_vfx.add_ring(avg_p, Color(1.0, 0.32, 0.68), 185.0, 0.55)
+			_vfx.add_shake(5.5)
 		elif combo_idx >= 2 or eff_mult >= 4:
 			_vfx.show_callout("DAZZLING!", Color(1.0, 0.72, 0.12))
+			_vfx.spawn_confetti(br, 26)
+			_vfx.add_ring(avg_p, Color(1.0, 0.78, 0.18), 150.0, 0.48)
+			_vfx.add_shake(3.5)
 		elif combo_idx >= 1 or eff_mult >= 2:
 			_vfx.show_callout("SPARKLE!", Color(0.18, 0.78, 0.98))
+			_vfx.spawn_confetti_burst(avg_p, 14)
+			_vfx.add_ring(avg_p, Color(0.22, 0.86, 1.0), 120.0, 0.42)
 
 	if combo_idx == 2 and _rush_given < 3 and not _game_ended:
 		_rush_given += 1
 		_moves_left += 1
 		_vfx.show_callout("RUSH +1 MOVE!", Color(0.18, 0.88, 0.48))
+		_vfx.spawn_confetti(br, 32)
 
 	_update_hud()
 	await get_tree().create_timer(0.26).timeout
@@ -1376,12 +1435,42 @@ func _draw_board() -> void:
 			var sc: Vector2 = _vis_scale[r][c] as Vector2
 			var is_sel: bool = (_selected == Vector2i(r, c))
 			var is_hint: bool = (_hint_pair.size() == 2 and (Vector2i(r, c) == _hint_pair[0] or Vector2i(r, c) == _hint_pair[1]))
+			var is_locked_cell: bool = bool(_locked[r][c])
+
+			# Animasi napas kenyal (organic jelly breathing) + melayang lembut per-sel agar gem hidup
+			if not is_locked_cell:
+				var phase: float = float(r) * 0.72 + float(c) * 1.13
+				var breath: float = sin(_t * 2.55 + phase)
+				sc.x *= (1.0 + breath * 0.025)
+				sc.y *= (1.0 - breath * 0.025)
+				ctr.y -= absf(breath) * 1.5
+
+			# Lompatan ceria acak pada satu gem
+			if _hop_t > 0.0 and _hop_cell == Vector2i(r, c):
+				var hp: float = 1.0 - _hop_t
+				var jump_arc: float = sin(hp * PI)
+				ctr.y -= jump_arc * ch * 0.20
+				var sq: float = sin(hp * TAU) * 0.09
+				sc.x *= (1.0 - sq)
+				sc.y *= (1.0 + sq)
+
 			if is_sel:
-				sc *= 1.15
-				_board_canvas.draw_circle(ctr, cw * 0.48, Color(0.32, 0.92, 1.0, 0.34))
-				_board_canvas.draw_arc(ctr, cw * 0.46, 0.0, TAU, 32, Color(1.0, 0.96, 0.56, 0.95), 3.0, true)
+				var wob: float = sin(_t * 10.5) * 0.06
+				sc.x *= (1.14 + wob)
+				sc.y *= (1.14 - wob)
+				_board_canvas.draw_circle(ctr, cw * 0.49, Color(0.32, 0.92, 1.0, 0.34))
+				_board_canvas.draw_arc(ctr, cw * 0.47, 0.0, TAU, 32, Color(1.0, 0.96, 0.56, 0.96), 3.2, true)
+				for si in range(4):
+					var ang: float = _t * 3.4 + float(si) * (PI * 0.5)
+					var sp_pt: Vector2 = ctr + Vector2(cos(ang), sin(ang)) * (cw * 0.47)
+					_board_canvas.draw_circle(sp_pt, 3.6, Color(1.0, 0.98, 0.72, 0.96))
 			elif is_hint:
-				sc *= (1.0 + sin(_t * 8.0) * 0.10)
+				var other: Vector2i = (_hint_pair[1] as Vector2i) if Vector2i(r, c) == _hint_pair[0] else (_hint_pair[0] as Vector2i)
+				var nudge_dir := Vector2(float(other.y - c), float(other.x - r))
+				var pulse_h: float = sin(_t * 6.5)
+				ctr += nudge_dir * maxf(0.0, pulse_h) * 4.8
+				sc *= (1.03 + pulse_h * 0.08)
+				_board_canvas.draw_arc(ctr, cw * (0.44 + 0.04 * pulse_h), 0.0, TAU, 28, Color(1.0, 0.92, 0.36, 0.55 + 0.35 * absf(pulse_h)), 2.6, true)
 
 			var draw_w: float = cw * 0.96 * sc.x
 			var draw_h: float = ch * 0.96 * sc.y
@@ -1391,7 +1480,19 @@ func _draw_board() -> void:
 			BoardUi.draw_gem_contact_shadow(_board_canvas, ctr, draw_w, draw_h)
 
 			if sp == MatchEngine.SP_PULSE:
-				_board_canvas.draw_arc(ctr, draw_w * (0.50 + 0.05 * sin(_t * 5.0)), 0.0, TAU, 36, Color(0.48, 0.96, 1.0, 0.92), 3.5, true)
+				var pr1: float = draw_w * (0.48 + 0.06 * sin(_t * 5.5))
+				var pr2: float = draw_w * (0.41 + 0.05 * cos(_t * 5.5))
+				_board_canvas.draw_arc(ctr, pr1, 0.0, TAU, 36, Color(0.48, 0.96, 1.0, 0.90), 3.6, true)
+				_board_canvas.draw_arc(ctr, pr2, 0.0, TAU, 32, Color(1.0, 0.88, 0.38, 0.78), 2.4, true)
+			elif sp == MatchEngine.SP_PRISM:
+				var hue_p: float = fmod(_t * 0.55, 1.0)
+				_board_canvas.draw_arc(ctr, draw_w * (0.49 + 0.04 * sin(_t * 6.0)), 0.0, TAU, 36, Color.from_hsv(hue_p, 0.72, 1.0, 0.88), 3.5, true)
+				for pi in range(4):
+					var pa: float = _t * 2.8 + float(pi) * (PI * 0.5)
+					var pp: Vector2 = ctr + Vector2(cos(pa), sin(pa)) * (draw_w * 0.49)
+					_board_canvas.draw_circle(pp, 3.8, Color.from_hsv(fmod(hue_p + float(pi) * 0.25, 1.0), 0.65, 1.0, 0.96))
+			elif sp == MatchEngine.SP_COMET:
+				_board_canvas.draw_arc(ctr, draw_w * (0.47 + 0.04 * sin(_t * 7.0)), 0.0, TAU, 30, Color(1.0, 0.86, 0.32, 0.72), 2.6, true)
 
 			var tex: Texture2D = null
 			if sp == MatchEngine.SP_PRISM and _tex_prism != null:
